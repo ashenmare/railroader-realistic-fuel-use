@@ -8,7 +8,7 @@ using Model.Physics;
 
 namespace RealisticFuelUse
 {
-    // One locomotive DESIGN's figures (0.4.2), game-free: what the purchase window's rows and the feed's `designs` map show, worked from
+    // One locomotive DESIGN's figures, game-free: what the purchase window's rows and the feed's `designs` map show, worked from
     // a definition alone (no car on the map). Steam: the most steam the fire makes at the Grate limit setting, the working pressure,
     // the default for superheated, the grate and the heating surface (each sourced or estimated) and the driver sizes. A diesel has the
     // driver size only.
@@ -19,7 +19,7 @@ namespace RealisticFuelUse
         internal double MaxSteam, Psi, Grate, Hs;      // lb/h, psig, sq ft, sq ft (steam)
         internal bool GrateSourced, HsSourced, Sh;     // sourced: the player's file, the shipped table or (heating surface) the game's own definition
         internal double[] Drivers = new double[0];     // inches: steam the main driver wheelset then each articulated engine set's; diesel its wheel
-        // 1.0.0: fuel a mile (PriceTerms.PerMile, DieselGalPerMile). Steam: the water (gal) and coal as fired (lb) pulling the engine's rated load at the road speeds (25 and 35 mph), the
+        // Fuel a mile (PriceTerms.PerMile, DieselGalPerMile). Steam: the water (gal) and coal as fired (lb) pulling the engine's rated load at the road speeds (25 and 35 mph), the
         // mean of the two; diesel: gallons at full power at 25 mph. NaN when not worked (no pull, no wheel). ConvertFee: what the shop charges to convert a coal engine to oil with this mod's settings, 0 when it has no twin.
         internal double WaterGalPerMile = double.NaN, CoalLbPerMile = double.NaN, DieselGalPerMile = double.NaN;
         internal int ConvertFee;
@@ -41,7 +41,7 @@ namespace RealisticFuelUse
         private static Cfg _for;
         private static Dictionary<object, Design> _byDef;       // by the definition object (reference identity): the window has the definition, not its identifier
         private static Dictionary<string, object> _feed;        // the feed's `designs` map, made with the same pass; plain Dictionary/List (the Mod Feeds rule): readers don't change an answer
-        private static Dictionary<object, float> _oilCoal;    // 1.0.0: a car definition with an oil fuel slot -> the lb of coal that slot stands for in the price (Pricing)
+        private static Dictionary<object, float> _oilCoal;    // A car definition with an oil fuel slot -> the lb of coal that slot stands for in the price (Pricing)
         private static bool _retry;                              // the last pass couldn't list the designs: one more try on the next read
         internal static int Builds;                              // how many passes (the checks watch it)
 
@@ -63,7 +63,7 @@ namespace RealisticFuelUse
         {
             Builds++;
             bool listFailed = false;
-            _retry = false;   // 1.0.0: the prices ask for a design from inside this pass (the conversion fee reads a price): a stale retry flag would start a second pass inside the first
+            _retry = false;   // The prices ask for a design from inside this pass (the conversion fee reads a price): a stale retry flag would start a second pass inside the first
             var byDef = new Dictionary<object, Design>(RefEq.Instance);
             var list = new List<Design>();
             var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -91,7 +91,7 @@ namespace RealisticFuelUse
             catch (Exception e) { listFailed = true; Main.WarnOnce("fail-designs", "Realistic Steam and Fuel Use: couldn't list the locomotive designs: " + PathClean.CleanText(e.Message)); }
             if (bad > 0) Main.WarnOnce("fail-designs-some", "Realistic Steam and Fuel Use: " + bad + " locomotive design(s) couldn't be worked out and are left out (the purchase window shows no extra rows for them, the feed no entry).");
             list.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
-            // 1.0.0: the designs are in place before anything reads a price, because the price of a steam engine reads its design (Pricing.cs) and the conversion fee reads the price
+            // The designs are in place before anything reads a price, because the price of a steam engine reads its design (Pricing.cs) and the conversion fee reads the price
             if (!listFailed) FillOilCoal(oilCoal, defById);
             _byDef = byDef; _for = c; _oilCoal = oilCoal;
             _feed = new Dictionary<string, object>();
@@ -99,7 +99,7 @@ namespace RealisticFuelUse
             var feed = new Dictionary<string, object>();
             foreach (Design d in list) feed[d.Id] = Entry(d, c);
             _feed = feed;
-            _retry = listFailed && !retrying;   // 0.4.2: the empty map after a failure is tried once more on the next read (never a retry every tick); the warning is once either way
+            _retry = listFailed && !retrying;   // The empty map after a failure is tried once more on the next read (never a retry every tick); the warning is once either way
         }
 
         // The fee the shop would charge to convert each coal engine that has an oil twin in the library (the pack's), on the engine's price as this mod prices it (Convert: OilTwin.Labor of the
@@ -254,10 +254,13 @@ namespace RealisticFuelUse
                 }
             }
             double hs = Burn.HsOrEstimate(def.TotalHeatingSurface, te0);
-            double grate = Burn.Grate(te0, def.TotalHeatingSurface, swept, pmax);
+            double grate = Burn.GrateFor(spec.Grate, spec.Hs, te0, def.TotalHeatingSurface, swept, pmax, out string _);   // as Steam.Make: the data's grate, else from the evaporating surface, else the total
             if (spec.Hs > 0) hs = spec.Hs;
             if (spec.Grate > 0) grate = spec.Grate;
             Boiler b = Boiler.Make(hs, grate, pmax, spec.Water, spec.Steel, spec.Ua, tune, oil);
+            // a modern engine's boiler while the rule is in force, as the engine's own record has it (Steam.Make)
+            if (spec.Modern == true && !(def is ArticulatedSteamLocomotiveDefinition) && SuperHook.Live
+                && SuperHook.Find(def.PistonDiameterInches, def.PistonStrokeInches, mainDrv, def.TotalHeatingSurface) != null) b.Modernize(true, spec.Fwh == true, spec.SteamLbH);
             return b;
         }
 
@@ -274,12 +277,12 @@ namespace RealisticFuelUse
                 Sh = Steam.DefaultSuperheat(spec, def, meta?.Name, meta?.Description),
                 Drivers = drivers.ToArray(),
             };
-            // 1.0.0: the fuel a mile at the game's road speeds, pulling what the engine can (the tractive effort the game rates it by at that speed): the mean of the two speeds
+            // The fuel a mile at the game's road speeds, pulling what the engine can (the tractive effort the game rates it by at that speed): the mean of the two speeds
             bool compound = d.Compound = Steam.IsCompound(spec, def);
             double galSum = 0, coalSum = 0; int n = 0;
             foreach (float mph in PriceTerms.RoadMph)
             {
-                PriceTerms.PerMile(TractiveEffortRating.AvailableTE(def, mph), mph, b.Pw, d.Sh, b.Grate, compound, out double g, out double cl);
+                PriceTerms.PerMile(TractiveEffortRating.AvailableTE(def, mph), mph, b.Pw, d.Sh, b.Grate, compound, out double g, out double cl, b.RateFactor, b.Gain);
                 if (g > 0) { galSum += g; coalSum += cl; n++; }
             }
             if (n == PriceTerms.RoadMph.Length) { d.WaterGalPerMile = galSum / n; d.CoalLbPerMile = coalSum / n; }

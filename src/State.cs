@@ -10,27 +10,28 @@ namespace RealisticFuelUse
     // vanilla engine: fire Hot at full pressure, diesel running, superheat from the definition, auto start-stop on.
     //
     //   StateKey   (host writes only)  { m: fire mode 0 Hot 1 Banked 2 Out, p: psi at t, t: game second it was written
-    //                                    (whole seconds, floored), u: psi per game hour it is moving at (signed, 0.2.0; a client
-    //                                    carries the pressure on at it between writes), T: the store's temperature F at t (0.2.0),
-    //                                    r: a relight's pace 1 Out to Hot 2 Banked to Hot (0.2.0; absent: none), rm: its minutes,
-    //                                    fixed at the change (0.2.0), rd: an Out to Hot relight's start, the air's F less 70 when it was lit
-    //                                    (0.6.0 weather; absent: 0, the old 70 F start), lit: that
-    //                                    relight's fire was lit already (0.2.0), nm: true while the engine can't start its
-    //                                    train (the host's verdict, Move; 0.2.0), sh: superheated (absent:
-    //                                    from the definition; a saved value is ignored since 0.5.5, the Fire tab's switch is gone), shf: a superheater the shop
-    //                                    fitted (0.5.5, Bool; absent: none; the shop's job writes it, nothing removes it), off: diesel shut down, by: 1 by hand 2 by auto start-stop,
+    //                                    (whole seconds, floored), u: psi per game hour it is moving at (signed; a client
+    //                                    carries the pressure on at it between writes), T: the store's temperature F at t,
+    //                                    r: a relight's pace 1 Out to Hot 2 Banked to Hot (absent: none), rm: its minutes,
+    //                                    fixed at the change, rd: an Out to Hot relight's start, the air's F less 70 when it was lit
+    //                                    (weather; absent: 0, the old 70 F start), lit: that
+    //                                    relight's fire was lit already, nm: true while the engine can't start its
+    //                                    train (the host's verdict, Move), sh: superheated (absent:
+    //                                    from the definition; a saved value is ignored, the Fire tab's switch is gone), shf: a superheater the shop
+    //                                    fitted (Bool; absent: none; the shop's job writes it, nothing removes it), bst: a booster bought for the engine (Bool;
+    //                                    absent: none; the host's Buy writes it, its Remove takes it off; BoosterHook), off: diesel shut down, by: 1 by hand 2 by auto start-stop,
     //                                    auto: false when this engine's auto start-stop is off, dry: the game second the
     //                                    tender's coal ran out while the fire burned (Tender), whole seconds,
-    //                                    hold: true while the handbrake hold is on (Hold; absent: off), 0.1.5,
-    //                                    wm, wt: the Auto Engineer order's speed (mph) a steam engine is waiting to resume and the game second it was kept (Relight; absent: none), 1.3.0,
-    //                                    b: lb of water the fireman has borrowed from the glass, gb: true while any is (0.3.0;
-    //                                    absent: none), fw: lb of coal a sq ft of grate on the grate (since 0.4.2; absent: worked out),
+    //                                    hold: true while the handbrake hold is on (Hold; absent: off),
+    //                                    wm, wt, wx: left in a save by earlier versions, read by nothing now (ignored),
+    //                                    b: lb of water the fireman has borrowed from the glass, gb: true while any is
+    //                                    (absent: none), fw: lb of coal a sq ft of grate on the grate (absent: worked out),
     //                                    fw0: an Out bed's start, ob: true while an Out bed burns (the tab's shape; absent: none),
-    //                                    wk: steam, the game second the engine is to be at working pressure by (wake up, 0.5.0; Int,
+    //                                    wk: steam, the game second the engine is to be at working pressure by (wake up; Int,
     //                                    whole seconds; absent: none; the host lights the fire a relight before it and clears it),
     //                                    wkn: why the last wake up didn't light it, 1 no coal 2 no water 3 no tender (House.Lack;
     //                                    absent: none; cleared by the next wake up or fire change) }
-    //                                  0.5.0: "auto" is the whole of a diesel's auto start-stop (the railroad-wide setting is gone):
+    //                                  "auto" is the whole of a diesel's auto start-stop (the railroad-wide setting is gone):
     //                                  absent or true is on, false is off
     //   DrawKey    (host writes only)  { c: coal lb/h, w: water gal/h, f: diesel gal/h, s: steam used lb/h, m: steam the fire
     //                                    makes lb/h }, the host's current draw, rounded, for the window on a client
@@ -48,15 +49,15 @@ namespace RealisticFuelUse
         internal const string StateKey = "_ashenmare.realistic-fuel-use";
         internal const string DrawKey = "_ashenmare.realistic-fuel-use.draw";
         internal const string RequestKey = "ashenmare.realistic-fuel-use.request";
-        // 0.5.5: the host's answer to the last request it took: { code: Int, ok: Bool, why: String, t: Int whole game seconds }. A "_" key is host-write-only,
+        // The host's answer to the last request it took: { code: Int, ok: Bool, why: String, t: Int whole game seconds }. A "_" key is host-write-only,
         // so a client can't forge one; it replicates like any car key. Written only when a request is taken.
         internal const string ResultKey = "_ashenmare.realistic-fuel-use.request-result";
         // a diesel's steam generator tank, { w: Float gallons } (host writes only, a "_" key; written when the level has moved 10 gal or reached empty or full), read by every machine for the
         // Generator row and the car's weight. Absent: a full tank. The train heat switch is the state dictionary's "th" (Bool, false: Off; absent: On), so the tab rebuilds when it flips (Shape).
-        internal const string GenKey = "_ashenmare.realistic-fuel-use.gen";   // legacy (before 1.1.0): a dictionary {w: gallons}; read when GenGalKey is absent, cleared when GenGalKey is first written
-        // 1.1.0, the contract for other mods (aux-fuel-cars.json engineTanks, FEEDS.md): the generator tank's level in gallons as a plain Float, host-written, and its capacity in gallons (0 or absent: no tank). A mod on the host may raise the level up to the capacity; the mod re-reads it every step.
+        internal const string GenKey = "_ashenmare.realistic-fuel-use.gen";   // legacy: a dictionary {w: gallons}; read when GenGalKey is absent, cleared when GenGalKey is first written
+        // The contract for other mods (aux-fuel-cars.json engineTanks, FEEDS.md): the generator tank's level in gallons as a plain Float, host-written, and its capacity in gallons (0 or absent: no tank). A mod on the host may raise the level up to the capacity; the mod re-reads it every step.
         internal const string GenGalKey = "_ashenmare.realistic-fuel-use.gen-gal", GenCapKey = "_ashenmare.realistic-fuel-use.gen-cap";
-        // 0.5.3: the engine's start and stop sound choice (SoundPick): a string any player at the control level may write, the game's own property path, saved with the car
+        // The engine's start and stop sound choice (SoundPick): a string any player at the control level may write, the game's own property path, saved with the car
         internal const string SoundKey = "ashenmare.realistic-fuel-use.sound";
 
         // null when unset (Automatic), else the string saved; one longer than SoundMaxChars (a pack's name never is; a client can write any string) reads as unset
@@ -101,7 +102,7 @@ namespace RealisticFuelUse
         // (the old rule; a save that tells its time is cooled by the model instead, Legacy.OutColdT).
         internal const double LegacyColdSeconds = 86400.0;
 
-        // The boiler as saved: the 0.2.0 temperature, pace and lit fire; a 0.1.x save (no T) at the pressure its own curve
+        // The boiler as saved: the temperature, pace and lit fire; a save made by version 0.1.x or older (no T) at the pressure its own curve
         // reads now, the store at that pressure's temperature (0 psi: boiling, 212 F; an Out engine at no pressure: 212 F at the
         // moment it read none, cooled to now by the boiler's own model, the 0.1.x curve having no temperature under boiling), and a fire it had rising goes on
         // rising at its pace (a lit fire when that is the Banked to Hot pace). Absent: the vanilla engine, hot at full pressure.
@@ -116,12 +117,12 @@ namespace RealisticFuelUse
             double t = Num(d, "T", double.NaN);
             if (!double.IsNaN(t))
             {
-                s.T = Math.Max(Boiler.TFloor, Math.Min(b.Ts, t));   // 0.6.0 weather: a store may be under 70 F now (a cold night), never under the floor
+                s.T = Math.Max(Boiler.TFloor, Math.Min(b.Ts, t));   // A store may be under 70 F now (a cold night), never under the floor
                 Value r, lit;
                 s.Pace = Has(d, "r", out r) && r.Type == KeyValue.Runtime.ValueType.Int && (r.IntValue == 1 || r.IntValue == 2) ? r.IntValue : 0;
                 s.PaceMin = Num(d, "rm", 0);
                 if (!(s.PaceMin >= 1)) s.Pace = 0;
-                s.PaceDT = s.Pace == 1 ? Math.Max(Boiler.TFloor - Boiler.Tair, Math.Min(60.0, Num(d, "rd", 0.0))) : 0.0;   // 0.6.0 weather: the air a relight was lit in, less 70 F (absent: 0, the old start)
+                s.PaceDT = s.Pace == 1 ? Math.Max(Boiler.TFloor - Boiler.Tair, Math.Min(60.0, Num(d, "rd", 0.0))) : 0.0;   // The air a relight was lit in, less 70 F (absent: 0, the old start)
                 s.Lit = Has(d, "lit", out lit) && lit.Type == KeyValue.Runtime.ValueType.Bool && lit.BoolValue;
                 if (s.Mode == FireMode.Out) s.Pace = 0;
                 // the coal on the grate ("fw", lb a sq ft; an Out bed's start "fw0"). An early 0.4.2 save held an Out bed as heat
@@ -138,13 +139,13 @@ namespace RealisticFuelUse
                 else
                 {
                     s.M = fw >= 0 && !double.IsInfinity(fw) ? Math.Min(fw, FwMax) : double.NaN;   // a saved 0 is a fire with no bed yet (its light-up pays for it), not an unknown one
-                    // 1.6.3: the full a bed built back after an Out is still measured against ("fw0" kept for a lit fire while it builds; 1.6.2 never wrote one here and ignores one)
+                    // The full a bed built back after an Out is still measured against ("fw0" kept for a lit fire while it builds; a save made by version 1.6.2 or older has none here and the reader ignores one)
                     double g0 = Num(d, "fw0", 0.0);
                     if (s.M > 0 && g0 > 0 && !double.IsInfinity(g0)) s.Start = Math.Min(g0, FwMax);
                 }
-                double borrowed = Num(d, "b", 0.0);   // 0.3.0: the glass as it was, never past the reserve
+                double borrowed = Num(d, "b", 0.0);   // the glass as it was, never past the reserve
                 if (borrowed > 0 && b.Feed) s.Water = b.Mw - Math.Min(b.Reserve, borrowed);
-                if (!b.Feed) { double w = Num(d, "w", double.NaN); if (w > 0 && !double.IsInfinity(w)) s.Water = Math.Min(w, 2.0 * b.Mw); }   // 0.6.0: a fireless store's water as it was
+                if (!b.Feed) { double w = Num(d, "w", double.NaN); if (w > 0 && !double.IsInfinity(w)) s.Water = Math.Min(w, 2.0 * b.Mw); }   // a fireless store's water as it was
                 return s;
             }
             legacy = true;
@@ -221,7 +222,7 @@ namespace RealisticFuelUse
         }
 
         // The coal on the grate as the host last wrote it ("fw", lb a sq ft; the host writes a Hot or Banked fire's after each BedWriteStep of change): NaN when none is saved.
-        // The steam smoke's client reads the coal being added from it (0.5.3).
+        // The steam smoke's client reads the coal being added from it.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static double ReadBed(IKeyValueProperties kv)
         {
@@ -265,27 +266,7 @@ namespace RealisticFuelUse
             else d.Remove("hold");
         }
 
-        // 1.3.0: the Auto Engineer order a steam engine is waiting to resume (Steam.Rec.WantMph and WantT, Relight): its speed in mph ("wm") and the game second it was
-        // kept ("wt"), so a save made while the engine waits for pressure can resume after the load. Absent when nothing is kept.
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static bool ReadWant(IKeyValueProperties kv, out int mph, out int at)
-        {
-            Value v, t;
-            var d = Read(kv);
-            mph = 0; at = 0;
-            if (!Has(d, "wm", out v) || v.Type != KeyValue.Runtime.ValueType.Int || v.IntValue <= 0) return false;
-            mph = v.IntValue;
-            at = Has(d, "wt", out t) && t.Type == KeyValue.Runtime.ValueType.Int ? t.IntValue : -1;   // -1: no time kept, the load's own second stands in
-            return true;
-        }
-
-        internal static void PutWant(Dictionary<string, Value> d, int mph, int at)
-        {
-            if (mph > 0) { d["wm"] = Value.Int(mph); d["wt"] = Value.Int(at); }
-            else { d.Remove("wm"); d.Remove("wt"); }
-        }
-
-        // Steam from a hot engine (0.6.0, Warm.cs): the receiver's switch "hs", the donor's number on the receiver ("hd") and the receiver's on the donor ("hg"), and the
+        // Steam from a hot engine (Warm.cs): the receiver's switch "hs", the donor's number on the receiver ("hd") and the receiver's on the donor ("hg"), and the
         // rate in lb an hour on either ("hr"). The host writes them; a client only reads (a client's own request is a code, Control).
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static bool ReadShareOn(IKeyValueProperties kv)
@@ -318,7 +299,7 @@ namespace RealisticFuelUse
             if (rate > 0 && (!string.IsNullOrEmpty(from) || !string.IsNullOrEmpty(to))) d["hr"] = Value.Int(rate); else d.Remove("hr");
         }
 
-        // Wake up (0.5.0): the ready-by game second, NaN when none is set; and why the last one didn't light the fire (House.Lack, 0: none).
+        // Wake up: the ready-by game second, NaN when none is set; and why the last one didn't light the fire (House.Lack, 0: none).
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static double ReadWake(IKeyValueProperties kv, out int lack)
         {
@@ -357,7 +338,7 @@ namespace RealisticFuelUse
             return sb.ToString();
         }
 
-        private static readonly string[] ShapeKeys = { "m", "shf", "off", "by", "auto", "gb", "ob", "hs", "hd", "hg", "th" };
+        private static readonly string[] ShapeKeys = { "m", "shf", "bst", "off", "by", "auto", "gb", "ob", "hs", "hd", "hg", "th" };
 
         // the train heat switch of an engine ("th" in the state dictionary): true when it is Off. Absent or any other value is On.
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -403,12 +384,28 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void WriteGenCap(IKeyValueProperties kv, double gal) => kv[GenCapKey] = Value.Float((float)Math.Max(0.0, gal));
 
-        // 0.5.5: a superheater the shop fitted ("shf", true); false when absent or of another kind
+        // A superheater the shop fitted ("shf", true); false when absent or of another kind
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static bool ReadFitted(IKeyValueProperties kv)
         {
             Value v;
             return Has(Read(kv), "shf", out v) && v.Type == KeyValue.Runtime.ValueType.Bool && v.BoolValue;
+        }
+
+        // A booster bought for the engine ("bst", true); false when absent or of another kind. Read every physics step of an engine that may have one (BoosterHook): two dictionary reads, nothing allocated.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static bool ReadBooster(IKeyValueProperties kv)
+        {
+            Value v;
+            return Has(Read(kv), "bst", out v) && v.Type == KeyValue.Runtime.ValueType.Bool && v.BoolValue;
+        }
+
+        // Host only: fitted writes "bst" true, removed takes the key out (the vanilla reading)
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void WriteBooster(IKeyValueProperties kv, bool fitted)
+        {
+            if (ReadBooster(kv) == fitted) return;
+            Write(kv, d => { if (fitted) d["bst"] = Value.Bool(true); else d.Remove("bst"); });
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -421,7 +418,7 @@ namespace RealisticFuelUse
             autoOn = !(Has(d, "auto", out v) && v.Type == KeyValue.Runtime.ValueType.Bool && !v.BoolValue);
         }
 
-        // Whether this diesel has a saved auto start-stop choice of its own (0.5.0, World.MoveAuto: before it, on was never saved).
+        // Whether this diesel has a saved auto start-stop choice of its own (World.MoveAuto: before it, on was never saved).
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static bool HasAuto(IKeyValueProperties kv)
         {
@@ -444,7 +441,7 @@ namespace RealisticFuelUse
         // enough that an older copy of the mod reads a valid fire from them.
         internal static void PutBoiler(Dictionary<string, Value> d, BoilerState s, double p, double now, double u, double borrowed, double store = double.NaN)
         {
-            if (!double.IsNaN(store)) d["w"] = Value.Float((float)store); else d.Remove("w");   // 0.6.0: a fireless store's water, lb (the only store whose water changes)
+            if (!double.IsNaN(store)) d["w"] = Value.Float((float)store); else d.Remove("w");   // a fireless store's water, lb (the only store whose water changes)
             if (borrowed > 0) { d["b"] = Value.Float((float)borrowed); d["gb"] = Value.Bool(true); } else { d.Remove("b"); d.Remove("gb"); }
             d["m"] = Value.Int((int)s.Mode);
             d["p"] = Value.Float((float)p);
@@ -452,7 +449,7 @@ namespace RealisticFuelUse
             d["u"] = Value.Float((float)u);
             d["T"] = Value.Float((float)s.T);
             if (s.Pace > 0) { d["r"] = Value.Int(s.Pace); d["rm"] = Value.Float((float)s.PaceMin); } else { d.Remove("r"); d.Remove("rm"); }
-            if (s.Pace == 1 && s.PaceDT != 0.0) d["rd"] = Value.Float((float)s.PaceDT); else d.Remove("rd");   // 0.6.0 weather
+            if (s.Pace == 1 && s.PaceDT != 0.0) d["rd"] = Value.Float((float)s.PaceDT); else d.Remove("rd");   // weather: the air's F less 70 at the lit relight
             if (s.Lit) d["lit"] = Value.Bool(true); else d.Remove("lit");
             d.Remove("bed");   // the early 0.4.2 heat bed: replaced by the coal on the grate
             if (s.Mode == FireMode.Out)
@@ -463,7 +460,7 @@ namespace RealisticFuelUse
             else
             {
                 if (!double.IsNaN(s.M) && !double.IsInfinity(s.M)) d["fw"] = Value.Float((float)Math.Max(0.0, s.M)); else d.Remove("fw");   // 0 is saved too (no free bed on reload)
-                if (s.Start > 0 && !double.IsInfinity(s.Start) && s.M > 0) d["fw0"] = Value.Float((float)s.Start); else d.Remove("fw0");   // 1.6.3: the full a lit bed is still built back toward
+                if (s.Start > 0 && !double.IsInfinity(s.Start) && s.M > 0) d["fw0"] = Value.Float((float)s.Start); else d.Remove("fw0");   // the full a lit bed is still built back toward
                 d.Remove("ob");
             }
         }

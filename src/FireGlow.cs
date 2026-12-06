@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace RealisticFuelUse
 {
-    // The firebox glow (0.5.4), on the game. The game's FireboxEffectController gives the firebox its glow (a material colour, a flicker speed in the shader's _Speed and a light) and
+    // The firebox glow, on the game. The game's FireboxEffectController gives the firebox its glow (a material colour, a flicker speed in the shader's _Speed and a light) and
     // only knows two states: the engine has fuel (the full look, kept in its private _color, _speed and _lightIntensity) or it has none (black, a tenth of the flicker, no light;
     // HasFuelDidChange). This follows the fire: once a second per steam engine, on every machine (a look, so no host rule), from the fire state the engine's record already holds
     // (SteamSmokeHooks.Feed: the mode, the burn and the firings, the same on every machine), the factors of FireGlowModel scale those three values on each controller of the engine's model.

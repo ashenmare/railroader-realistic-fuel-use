@@ -11,13 +11,13 @@ using UnityEngine;
 
 namespace RealisticFuelUse
 {
-    // Since 1.4.0: real air leaks in the game's air graph, modeled on Diesel Compressor RPM by Doc (MIT). The
+    // Real air leaks in the game's air graph, modeled on Diesel Compressor RPM by Doc (MIT). The
     // game's air never leaks; here the host, once a second, takes air out of every car and locomotive in the world, so a long train really draws on its pump and the pump's steam
     // (Steam.Tick: charged while the pump runs) pays for it. Two leaks, the numbers and the formulas his defaults (Burn.AirLeak has them, game-free):
     //  1. the brake pipe and its gladhand hoses: (base 1.2 + 0.15 x connected hose ends) x lerp(1.85, 0.75, condition) psi a minute out of each car's BrakeLine;
     //  2. an unattended brake cylinder: 2.2 x lerp(1.60, 0.80, condition) psi a minute out of BrakeCylinder when the cut has no cut-in, fueled locomotive with main reservoir over 20 psi and
     //     its brake pipe is not charging the car (pipe under 20 psi, or not above the auxiliary reservoir by more than 0.1): the car is also taken out of rest (a car on a grade then rolls).
-    //     1.6.0: out of rest means the at-rest countdown alone (Unrest below), never the car's stopped clock. 1.4.0 to 1.5.2 called Car.ResetAtRest() here, once a second for every bleeding
+    //     Out of rest means the at-rest countdown alone (Unrest below), never the car's stopped clock. An earlier version called Car.ResetAtRest() here, once a second for every bleeding
     //     car, and that also clears _velocityZeroTime, the start of Car.StoppedDuration: a train whose engines were shut down (no supply, so its cylinders bleed)
     //     never counted as stopped for the 10 seconds a platform asks, so its station steam, its water fill and its platform fuel stopped, and the game's own boarding with them.
     // The air is taken from the car's own Reservoir.Pressure, which the air graph copies in at the top of each update (SetAirGraph.SyncToGraph); a graph that is asleep (idle for 100 ticks,
@@ -25,7 +25,7 @@ namespace RealisticFuelUse
     // A postfix on TrainController.FixedUpdate with a one second accumulator: the leak needs no more than a second's tick, there is no once-a-second event for a car with no locomotive, and a
     // car standing alone on a grade is what the bleed is for. Host only (the game's air runs on every machine and the host's pressures reach the others). Off when the mod or the setting
     // is off, and while Diesel Compressor RPM is running (his leaks, no double leak, Compat).
-    // Since 1.6.2: THE CYLINDER BLEED IS TAKEN ONCE A MINUTE A CUT, NOT ONCE A SECOND. The game's own Car.FixedUpdate clears a car's at-rest countdown at every
+    // THE CYLINDER BLEED IS TAKEN ONCE A MINUTE A CUT, NOT ONCE A SECOND. The game's own Car.FixedUpdate clears a car's at-rest countdown at every
     // drop of its cylinder from over 0.1 psi, and a car is at rest only 3 s after the countdown starts, so a cut bled every second was never at rest:
     // the game integrated it at every physics step (IntegrationSet.ShouldSkipTick false) and ran its air graph at every step
     // (CanSkipAirWhenInactive), for the whole bleed, for every parked cut in the world (about 200 of 278 cars in one save). Now each set bleeds at one
@@ -41,14 +41,14 @@ namespace RealisticFuelUse
         private static float _timer;
         private static int _loggedBled = -1;            // the number of cars bled in the round last put in the debug log (-1: none yet)
         private static int _loggedGen = -1;             // the debug log's generation at that line (a log switched on writes its first round)
-        // 1.6.2: the bleed's turns. Since[k]: the seconds gone by since the sets of turn k last bled. The round: the sweeps of one pass through the turns.
+        // The bleed's turns. Since[k]: the seconds gone by since the sets of turn k last bled. The round: the sweeps of one pass through the turns.
         private static readonly double[] Since = new double[Burn.AirLeak.BleedEvery];
         private static int _roundBled, _roundWoke;
         private static string _pipeCar, _cylCar;        // the debug line's two sample cars of the round (written only with the debug log on)
         private static float _pipeWas, _pipeNow, _cylWas, _cylNow;
         private static double _cylSeconds;
         private static readonly Dictionary<object, bool> Supply = new Dictionary<object, bool>(RefEq.Instance);
-        // 1.6.0: clears a car's at-rest countdown and nothing else, the game's own line for a cylinder that loses pressure (Car.FixedUpdate). Null when this game's Car
+        // Clears a car's at-rest countdown and nothing else, the game's own line for a cylinder that loses pressure (Car.FixedUpdate). Null when this game's Car
         // has no such field: then nothing is cleared here (the game's own line still takes a car out of rest at every drop from over 0.1 psi).
         internal static Action<Car> Unrest;
 
@@ -112,8 +112,7 @@ namespace RealisticFuelUse
             catch (Exception e)
             {
                 try { Main.Log?.Warning("Realistic Steam and Fuel Use: air leaks stay off (their hook wouldn't go on; the rest of the mod works): " + PathClean.CleanText(e.Message)); } catch (Exception) { }
-                try { harmony.Unpatch(FixedM, HarmonyPatchType.All, harmony.Id); } catch (Exception) { }
-                On = false;
+                On = false;   // nothing is ever unpatched (src/PatchOnce.cs): what went on stays and does nothing
             }
         }
 
@@ -130,8 +129,9 @@ namespace RealisticFuelUse
         // every physics step: one add and a compare; the sweep runs when a second has gone by
         private static void AfterFixed()
         {
-            bool leaks = Live, tie = TieDown.Live;   // 1.6.0: tying down standing cars rides on this hook, with its own clock and its own switch
-            if (!tie) TieDown.Idle();                  // 1.6.2: what the cars do while the tie-down is not watching is not seen: its marks' sizes are another session's after it
+            if (!Switch.Live) return;
+            bool leaks = Live, tie = TieDown.Live;   // Tying down standing cars rides on this hook, with its own clock and its own switch
+            if (!tie) TieDown.Idle();                  // What the cars do while the tie-down is not watching is not seen: its marks' sizes are another session's after it
             if (!leaks && !tie) return;
             float dt;
             try { dt = StepSeam != null ? StepSeam() : Time.fixedDeltaTime; }
@@ -150,7 +150,7 @@ namespace RealisticFuelUse
         }
 
         // One pass over every car: no allocation after the first (the cars are indexed, not enumerated; the supply table is kept and cleared). The brake pipe leaks at every sweep;
-        // a set's cylinders bleed at its own turn, one sweep in Burn.AirLeak.BleedEvery, for the seconds since its last turn (1.6.2, S3).
+        // a set's cylinders bleed at its own turn, one sweep in Burn.AirLeak.BleedEvery, for the seconds since its last turn.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Sweep(double seconds)
         {
@@ -199,9 +199,9 @@ namespace RealisticFuelUse
             return any;
         }
 
-        // A locomotive that feeds its cut: not cut out, makes air, main reservoir over 20 psi. 1.6.0: a cut-in unit that is shut down still feeds when a unit joined to its main
-        // reservoir makes air (MuAir). Since 1.6.2 the tie-down asks this same question, so a train that bleeds is a train that is tied.
-        // 1.6.4: a slug of Locomotive Traction has no compressor of its own (its own prime mover says it always has fuel, which would read as a unit that makes air): it never feeds a cut.
+        // A locomotive that feeds its cut: not cut out, makes air, main reservoir over 20 psi. A cut-in unit that is shut down still feeds when a unit joined to its main
+        // reservoir makes air (MuAir). The tie-down asks a different question (TieDown.CanMakeAir: a lit fire or a running engine), so a cut with a lit engine that has little air yet bleeds and is not tied.
+        // A slug of Locomotive Traction has no compressor of its own (its own prime mover says it always has fuel, which would read as a unit that makes air): it never feeds a cut.
         internal static bool Feeds(LocomotiveAirSystem la) =>
             (object)la.MainReservoir != null && !Slug.Is(la.car) && Burn.AirLeak.Supplies(la.IsCutOut, la.HasFuel || MuAir.Fed(la), la.MainReservoir.Pressure);
 

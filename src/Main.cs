@@ -19,23 +19,23 @@ namespace RealisticFuelUse
         public int outToHotMinutes = 120;
         public int bankedToHotMinutes = 30;
         public bool dieselIdleBurn = true;
-        // 0.5.0: no autoStartStop here any more (each diesel has its own switch, on unless turned off). A settings.json that still
+        // No autoStartStop here any more (each diesel has its own switch, on unless turned off). A settings.json that still
         // has the key reads as before: the read ignores a key that is no field, and a save in Preferences > Mods keeps it in the file.
         public string controlLevel = Requests.LevelNames[Requests.DefaultLevelIndex];
-        public int restartSteamPercent = 15;   // 0.1.4: extra working steam while the Auto Engineer's cocks are open after a stand
-        public int openCocksPercent = 15;      // 0.1.4: extra working steam while a player has the cocks open
-        // 1.4.0: real air leaks, modeled on Diesel Compressor RPM (AirLeaks, Burn.AirLeak); the host's. airLeakPercent (0.1.4 to 1.3.0, a steam tax for an assumed leak) is gone: a settings.json that
+        public int restartSteamPercent = 15;   // Extra working steam while the Auto Engineer's cocks are open after a stand
+        public int openCocksPercent = 15;      // Extra working steam while a player has the cocks open
+        // Real air leaks, modeled on Diesel Compressor RPM (AirLeaks, Burn.AirLeak); the host's. airLeakPercent (a steam tax for an assumed leak, written by version 1.3.0 or older) is gone: a settings.json that
         // still has it is read once into airLeaks (Burn.AirLeak.Migrated: 0 is off, anything else on); the read ignores a key that is no field
         public bool airLeaks = true;
         public double brakePipeLeakPsiMin = Burn.AirLeak.PipeBase;     // psi a minute a car's brake pipe loses, before its hose ends and condition
         public double cylinderBleedPsiMin = Burn.AirLeak.BleedBase;    // psi a minute an unattended brake cylinder loses, before condition
-        // 1.6.0: real air pumps (Burn.Pump: each engine's own pumps, a diesel's following its RPM), a multiplier on every pump's rate, and MU main reservoirs joined (MuAir); the host's
+        // Real air pumps (Burn.Pump: each engine's own pumps, a diesel's following its RPM), a multiplier on every pump's rate, and MU main reservoirs joined (MuAir); the host's
         public bool realAirPumps = true;
         public double airPumpRate = Burn.Pump.MultDefault;             // times every pump's rate, 0.25 to 4
         public bool joinMuReservoirs = true;
-        public bool tieDownCars = true;                                // 1.6.0: a cut left standing with no locomotive gets hand brakes (TieDown); the host's
-        public bool bleedDefaultMoved = true;                          // 1.5.2: the bleed's old default (2.2) moved to 0.3 once; a file without this key is moved at load (Burn.AirLeak.MigrateBleed), then gets it
-        public int minimumPressurePercent = 0; // 0.2.0: no start under this share of working pressure; 0 = off (Move.Need)
+        public bool tieDownCars = true;                                // A cut left standing with no locomotive gets hand brakes (TieDown); the host's
+        public bool bleedDefaultMoved = true;                          // The bleed's old default moved to 0.3 once; a file without this key is moved at load (Burn.AirLeak.MigrateBleed), then gets it
+        public int minimumPressurePercent = 0; // No start under this share of working pressure; 0 = off (Move.Need)
         // The model's judgment numbers, each default the number it replaced
         public int grateLimit = Tuning.GrateCapDefault;              // lb coal per sq ft of grate an hour the fire can burn
         public int bankedLevelPercent = Tuning.BankDefault;          // pressure a banked fire holds, % of working
@@ -46,51 +46,55 @@ namespace RealisticFuelUse
         // The crew
         public bool packEngineData = true;                            // read engine data that mod packs ship for us (EngineData, Packs)
         public bool hookUp = true;                                    // the Auto Engineer drives steam by the 1916 rule, hooks up, drops down and starts gently (Rule, HookUp)
+        public bool pistonCurve = true;                               // a steam engine's pull falls gently at high piston speed, not the game's steep drop (Piston, PistonHook); the host's
+        public bool superPower = true;                                // an engine this mod's table marks modern pulls and steams as such engines did on test (SuperPower, SuperHook); the host's
+        public bool booster = true;                                   // a trailing truck booster can be bought for an engine and pulls while cut in (Booster, BoosterHook); off, none pulls and the row is gone, the bought ones kept; the host's
+        public int boosterPricePercent = Booster.PricePercentDefault; // the booster's price, % of its period price (0 is free; Booster.Price); the host's
         public string injectorTrick = Tuning.InjectorNames[Tuning.InjectorDefault];   // Off, Cautious or Bold (Balance.Sub)
         public int slackStartCars = Tuning.SlackDefault;              // cars behind the engines that take starting resistance (Move)
-        public double injectorSize = Tuning.InjSizeDefault / 100.0;   // 0.5.5: the most the injectors feed, x the fire's top steam (Boiler repay), 1.3 to 1.5
-        // 0.5.5: the Auto Engineer's rate of acceleration (AccelCap): a comfortable figure in mph a second that a light train is held to from a stop, x1.5 for a passenger train; the host's
+        public double injectorSize = Tuning.InjSizeDefault / 100.0;   // The most the injectors feed, x the fire's top steam (Boiler repay), 1.3 to 1.5
+        // The Auto Engineer's rate of acceleration (AccelCap): a comfortable figure in mph a second that a light train is held to from a stop, x1.5 for a passenger train; the host's
         public bool aeAccelLimit = true;
         public double aeAccelMphps = 0.30;                            // AccelCap.DefaultMphps (a literal here: Settings is game-free); the slider is 0.10 to 1.50
         public bool aeAccelDiesels = true;
         // this computer's own (read here, never published to the other players through World's cfg)
         public bool engineHouseButton = true;                         // the Engine House button on the top toolbar (ToolbarButton)
-        // 0.5.2: this mod's copy of the house's one toolbar-menu switch (HouseToolbar.cs, ToolbarHook): the switch is shared with the other
+        // This mod's copy of the house's one toolbar-menu switch (HouseToolbar.cs, ToolbarHook): the switch is shared with the other
         // ashenmare mods and wins over this file's value at load. On: beside another ashenmare mod the Engine House is a row in one shared button.
         public bool toolbarMenu = true;
-        // 0.5.3: the Auto Engineer steps a throttle no faster than the planner's own interval (the host's planner, so this computer's own); the diesel
+        // The Auto Engineer steps a throttle no faster than the planner's own interval (the host's planner, so this computer's own); the diesel
         // exhaust's smoke ("Diesel smoke", Vanilla, Realistic or Smoky; local, visual; its saved key stays "smoke", so a file saved by the first 0.5.3 build
         // carries over) and the steam locomotive's ("Steam smoke", saved as "steamSmoke"; the same three levels)
         public bool notchesLikeACrew = true;
-        public int notchDelaySeconds = 2;                             // 0.5.5: the seconds between a diesel's throttle steps, 2 (the game's) to 10 (Notch.Seconds clamps); needs notchesLikeACrew; the host's
+        public int notchDelaySeconds = 2;                             // The seconds between a diesel's throttle steps, 2 (the game's) to 10 (Notch.Seconds clamps); needs notchesLikeACrew; the host's
         public string smoke = SmokeLevel.Names[SmokeLevel.Default];
         public string steamSmoke = SmokeLevel.Names[SmokeLevel.Default];
-        // 0.5.3: the diesel engine sounds (the whole sound, start-up and shutdown too) of an optional audio pack (Sounds.cs, SoundPlay.cs; this computer's own), and their volume, % of the pack's own
+        // The diesel engine sounds (the whole sound, start-up and shutdown too) of an optional audio pack (Sounds.cs, SoundPlay.cs; this computer's own), and their volume, % of the pack's own
         public bool engineSounds = true;
         public int engineSoundVolume = 100;
-        public bool fireboxDoor = true;                               // 0.5.3: on an engine with a firebox door, the host swings it open while the fireman fires (FireboxDoor); the host's own setting
-        public bool fireGlow = true;                                  // 0.5.4: the firebox glow follows the fire (FireGlow); a look, this computer's own
+        public bool fireboxDoor = true;                               // On an engine with a firebox door, the host swings it open while the fireman fires (FireboxDoor); the host's own setting
+        public bool fireGlow = true;                                  // The firebox glow follows the fire (FireGlow); a look, this computer's own
         public bool generatorTank = true;                              // a diesel's steam generator has a water tank that drains as it heats and fills at passenger stops (GenTank); the host's
         public int generatorFillGalPerMin = 100;                      // the gallons a minute a passenger stop's hydrant fills the tank (Heat.TankFillGalPerMin is the default); the host's
-        public bool platformFuel = true;                              // 1.5.0: a station's diesel stand tops up the fuel tanks of a train standing at the stop (PlatformFuel; Bryson's by default); the host's
-        public int platformFuelGalPerMin = Platform.RateDefault;      // 1.5.0: the gallons a minute the stand passes, shared by the units at the stop; the host's
+        public bool platformFuel = true;                              // A station's diesel stand tops up the fuel tanks of a train standing at the stop (PlatformFuel; Bryson's by default); the host's
+        public int platformFuelGalPerMin = Platform.RateDefault;      // The gallons a minute the stand passes, shared by the units at the stop; the host's
         public bool keepHeatingRunning = true;                        // auto start-stop does not stop a diesel whose steam generator is heating cars now (AutoStop.HeatHolds); the host's
-        public int idleStopMinutes = 10;                             // 0.5.4: a diesel standing still this many GAME minutes untouched is stopped by auto start-stop (AutoStop); the host's
-        public int superheatRepairPercent = 15;                       // 0.5.4: and an ordinary repair of it takes this many percent more repair parts per percent repaired (Upkeep); the host's
-        public int convertLaborPercent = OilTwin.DefaultLaborPercent;   // 0.5.5: the shop's labor for an oil conversion, % of the engine's price (OilConvert); the host's
+        public int idleStopMinutes = 10;                             // A diesel standing still this many GAME minutes untouched is stopped by auto start-stop (AutoStop); the host's
+        public int superheatRepairPercent = 15;                       // And an ordinary repair of it takes this many percent more repair parts per percent repaired (Upkeep); the host's
+        public int convertLaborPercent = OilTwin.DefaultLaborPercent;   // The shop's labor for an oil conversion, % of the engine's price (OilConvert); the host's
         public int convertLaborMinimum = OilTwin.DefaultLaborMinimum;   // and the least it costs, dollars
-        public int superheaterFeePercent = Superheater.DefaultPercent;   // 0.5.5: the shop's fee for adding a superheater, % of the engine's price (SuperheatShop); the host's
+        public int superheaterFeePercent = Superheater.DefaultPercent;   // The shop's fee for adding a superheater, % of the engine's price (SuperheatShop); the host's
         public int superheaterFeeMinimum = Superheater.DefaultMinimum;   // and the least it costs, dollars
-        public string steamHoseSize = Share.HoseNames[Share.HoseDefault];   // 0.6.0: the hose between two engines, 2 in or 2.5 in bore (Share.HoseFull); the host's
-        public string passengerHeat = Heat.SettingNames[Heat.SettingDefault];   // 0.6.0: steam heat for passenger cars (PaxHeat): Auto (on with Passenger Classes installed), On or Off; the host's
-        public bool arriveCold = true;                                   // 0.6.0: a steam engine bought new or used arrives cold and dead, and a fireless one empty (ArrivalHook); the host's, read at the purchase
-        public bool arrivePartial = false;                               // 0.6.0: and with a random share of a full load of coal and water (Arrival.Pick); the host's
+        public string steamHoseSize = Share.HoseNames[Share.HoseDefault];   // The hose between two engines, 2 in or 2.5 in bore (Share.HoseFull); the host's
+        public string passengerHeat = Heat.SettingNames[Heat.SettingDefault];   // Steam heat for passenger cars (PaxHeat): Auto (on with Passenger Classes installed), On or Off; the host's
+        public bool arriveCold = true;                                   // A steam engine bought new or used arrives cold and dead, and a fireless one empty (ArrivalHook); the host's, read at the purchase
+        public bool arrivePartial = false;                               // And with a random share of a full load of coal and water (Arrival.Pick); the host's
         public int arriveMinPercent = Arrival.PartMinDefault;            // the least that share is, % of a full load
         public int arriveMaxPercent = Arrival.PartMaxDefault;            // and the most
-        public bool heaterCarFirst = true;                               // 1.3.0: a steam heater car heats the train first, an engine only what the car can't (PaxHeat, Heat.Serve's first array); the host's
-        public int arriveDieselFuelPercent = 100;                        // 1.3.0: a bought diesel locomotive arrives with this share of its tank (100: the game's full tank, nothing written); the host's
-        public bool shareSteam = true;                                   // 0.6.0: a hot engine warms or charges the engine coupled to it (Warm); the host's
-        public int steamChargeMinutes = Fireless.ChargeMinutesDefault;   // 0.6.0: the minutes a full charge takes at the steam charging point (SteamCharger, read as the map loads); the host's
+        public bool heaterCarFirst = true;                               // A steam heater car heats the train first, an engine only what the car can't (PaxHeat, Heat.Serve's first array); the host's
+        public int arriveDieselFuelPercent = 100;                        // A bought diesel locomotive arrives with this share of its tank (100: the game's full tank, nothing written); the host's
+        public bool shareSteam = true;                                   // A hot engine warms or charges the engine coupled to it (Warm); the host's
+        public int steamChargeMinutes = Fireless.ChargeMinutesDefault;   // The minutes a full charge takes at the steam charging point (SteamCharger, read as the map loads); the host's
         public bool whistleFollowsPressure = true;                    // a steam whistle is weaker and flat under Burn.WhistleKnee of working pressure (Steam.Blow, Steam.Pitch)
         // The shared debug log's switch (DebugLog.cs): one switch for every ashenmare mod, so this is only this mod's copy of it (this computer's own).
         public bool debugLog = false;
@@ -101,25 +105,34 @@ namespace RealisticFuelUse
     // the mod. Game-free.
     internal sealed class Cfg
     {
-        internal readonly bool On, Honest, Fire, Diesel, HookUp;
+        internal readonly bool On, Honest, Fire, Diesel, HookUp, PistonCurve, SuperPower, Booster;
+        internal readonly int BoosterPct;   // the booster's price, % of its period price (the host's, so a client's greyed button shows the host's price)
         // The mod's steam model is working on the engines: on with Honest steam or Fire states (the per-second step takes over; with both off the game's own runs and the mod's cylinder count, weight on the drivers and exhaust beats are the game's)
         internal bool SteamModel => On && (Honest || Fire);
         internal readonly int Level, OutMin, BankMin, RestartPct, CocksPct, MinPct;
         internal readonly Tuning Tune;   // the model's judgment numbers (clamped by Tuning)
 
-        // retiredAuto: the railroad-wide auto start-stop setting's old place (gone in 0.5.0, read by nothing); retiredLeak: airLeakPercent's (gone in 1.4.0, read by nothing); the parameters stay so the
+        // retiredAuto: the railroad-wide auto start-stop setting's old place (read by nothing); retiredLeak: airLeakPercent's (read by nothing); the parameters stay so the
         // list keeps its shape for the game-code gate, which makes a Cfg by its parameter types.
         internal Cfg(bool on, bool honest, bool fire, bool diesel, bool retiredAuto, int level, int outMin, int bankMin,
                      int restartPct, int cocksPct, int retiredLeak, int minPct,
                      int grateCap, int bankedPct, int hotLossPct, int litPct, int startLb, int coolPct,
                      bool hookUp = true, int injector = Tuning.InjectorDefault, int slackCars = Tuning.SlackDefault,
-                     int injectorSize = Tuning.InjSizeDefault)
+                     int injectorSize = Tuning.InjSizeDefault, bool pistonCurve = true, bool superPower = true,
+                     bool booster = true, int boosterPricePct = RealisticFuelUse.Booster.PricePercentDefault)
         {
             Tune = new Tuning(grateCap, bankedPct, hotLossPct, litPct, startLb, coolPct, injector, slackCars, injectorSize);
             On = on; Honest = on && honest; Fire = on && fire; Diesel = on && diesel;
             // Hook Up rides the per-second step, which the game's own runs unless Honest steam or Fire states is on: with both off it
             // is off, here, in the feed and for the clients
             HookUp = on && hookUp && (honest || fire);
+            // the piston speed curve is the pull's own, not the steam model's: it needs neither Honest steam nor Fire states
+            PistonCurve = on && pistonCurve;
+            // the modern engines' pull and boiler: the pull's own too, and a switch of its own (a marked engine's curve carries its piston speed whatever the piston curve's switch says)
+            SuperPower = on && superPower;
+            // the booster: a pull of its own on the engines that have one bought, needing neither the steam model nor the other two switches
+            Booster = on && booster;
+            BoosterPct = Math.Max(RealisticFuelUse.Booster.PricePercentMin, Math.Min(RealisticFuelUse.Booster.PricePercentMax, boosterPricePct));
             Level = level; OutMin = Math.Max(1, outMin); BankMin = Math.Max(1, bankMin);
             RestartPct = Math.Max(0, Math.Min(100, restartPct)); CocksPct = Math.Max(0, Math.Min(100, cocksPct));
             MinPct = Math.Max(0, Math.Min(100, minPct));
@@ -134,14 +147,14 @@ namespace RealisticFuelUse
                     s.outToHotMinutes, s.bankedToHotMinutes, s.restartSteamPercent, s.openCocksPercent, 0,
                     s.minimumPressurePercent, s.grateLimit, s.bankedLevelPercent, s.hotStandingLossPercent, s.litRelightPercent,
                     s.startingResistance, s.coolingLossPercent, s.hookUp, Tuning.InjectorOf(s.injectorTrick), s.slackStartCars,
-                    (int)Math.Round(s.injectorSize * 100.0));
+                    (int)Math.Round(s.injectorSize * 100.0), s.pistonCurve, s.superPower, s.booster, s.boosterPricePercent);
 
         internal string Describe() =>
             !On ? "off" : "honest steam " + Honest + ", fire states " + Fire + " (Out to Hot " + OutMin + " min, Banked to Hot "
                           + BankMin + " min), restart steam " + RestartPct + "%, open cocks " + CocksPct + "%, minimum pressure " + (MinPct > 0 ? MinPct + "%" : "off") + ", grate limit " + Tune.GrateCap
                           + ", banked level " + Math.Round(Tune.BankFraction * 100) + "%, hot standing loss " + Math.Round(Tune.HotLoss * 100)
                           + "%, lit relight " + Math.Round(Tune.LitFactor * 100) + "%, starting resistance " + Tune.StartLbPerTon
-                          + ", cooling " + Math.Round(Tune.CoolMult * 100) + "%, hook up " + HookUp + ", injector trick "
+                          + ", cooling " + Math.Round(Tune.CoolMult * 100) + "%, hook up " + HookUp + ", piston curve " + PistonCurve + ", modern steam " + SuperPower + ", booster " + Booster + " (price " + BoosterPct + "%), injector trick "
                           + Tuning.InjectorNames[Tune.Injector].ToLowerInvariant() + ", injector size " + Tune.InjectorShare.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ", slack start " + Tune.SlackCars + " cars, diesel idle burn " + Diesel + ", controls level " + Level;
     }
 
@@ -150,6 +163,10 @@ namespace RealisticFuelUse
     internal static class Switch
     {
         internal static volatile bool Live;
+        // The LOAD-ONLY gate. True from the end of OnModLoad's patching to the first line of OnModUnload; nothing else changes it (a stand-down after repeated errors and a
+        // failed world load clear Live, never this). The two hooks that answer whatever the mod's switches say, because the game asks before any world or setting exists (the fireless fuel
+        // id, the steam charging point's map object), gate on this one: they keep answering through a stand-down, as they always did, and do nothing once the mod is unloaded.
+        internal static volatile bool Loaded;
         internal static int MainThreadId = -1;   // the feed answers only on the thread that loaded the mod (Unity's main thread)
     }
 
@@ -158,7 +175,7 @@ namespace RealisticFuelUse
     // try runs, so the lifecycle methods here name no game-typed class of ours and reach them only through the NoInlining
     // trampolines below, each called inside a try. Settings, Cfg, Switch and Logic are game-free.
     // Railroader.Modding's IModEntryPoint, IWorldLifecycle, IModContext (ModDirectory, Log) and IModLogger, as
-    // the other house mods use them (map 2.18: OnModLoad at boot, OnWorldLoad after the restore, unloads in reverse order).
+    // the other house mods use them (map OnModLoad at boot, OnWorldLoad after the restore, unloads in reverse order).
     public sealed class Main : IModEntryPoint, IWorldLifecycle
     {
         private const string HarmonyId = "ashenmare.realistic-fuel-use";
@@ -167,7 +184,7 @@ namespace RealisticFuelUse
         internal static IModLogger Log;
         internal static Settings Settings = new Settings();
         private static readonly HashSet<string> Logged = new HashSet<string>();
-        private Harmony _harmony;
+        private static Harmony _harmony;   // kept for the process: nothing is ever unpatched (src/PatchOnce.cs)
         private static bool _ready;
 
         internal static void WarnOnce(string key, string text) { if (Logged.Add(key)) Log?.Warning(text); }
@@ -197,9 +214,12 @@ namespace RealisticFuelUse
             Logged.Clear();
             _ready = false;
             Switch.Live = false;
+            Switch.Loaded = false;
             Cfg.Now = Cfg.Off;
-            _harmony = new Harmony(HarmonyId);
-            try { _harmony.UnpatchAll(HarmonyId); } catch (Exception) { }
+            // The patch-once rule (src/PatchOnce.cs): a load patches only what this process has not patched yet and never takes a patch off. The game reloads every
+            // pack when a mod is ticked in game (OnModUnload, then OnModLoad again on this same assembly), and an unpatch followed by a re-patch of a detoured method crashed the game.
+            // Switch.Live stays false from the first line of this load until the patches are in and the settings, feeds and registrations below are read again.
+            if (_harmony == null) _harmony = new Harmony(HarmonyId);
             string missing;
             try { missing = ResolveGame(); }
             catch (Exception e)
@@ -212,15 +232,25 @@ namespace RealisticFuelUse
                 Log.Warning("Realistic Steam and Fuel Use is incompatible with this game version (not found: " + missing + "); nothing is patched");
                 return;
             }
-            try { PatchGame(_harmony); }
-            catch (Exception e)
+            string held;
+            if (PatchOnce.Begin(HarmonyId, out held))
             {
-                try { _harmony.UnpatchAll(HarmonyId); } catch (Exception) { }
-                Log.Warning("Realistic Steam and Fuel Use is incompatible with this game version (the hooks wouldn't go on); nothing is patched: "
-                            + PathClean.CleanText(e.ToString(), 4000));
+                try { PatchGame(_harmony); PatchOnce.Done(HarmonyId); }
+                catch (Exception e)
+                {
+                    PatchOnce.Failed(HarmonyId);   // whatever went on stays, inert (Switch.Live stays false); a reload says so and does not try again
+                    Log.Warning("Realistic Steam and Fuel Use is incompatible with this game version (the hooks wouldn't go on); its hooks do nothing: "
+                                + PathClean.CleanText(e.ToString(), 4000));
+                    return;
+                }
+            }
+            else if (held != null)
+            {
+                Log.Warning("Realistic Steam and Fuel Use can't start again in this game (" + held + "); its hooks do nothing");
                 return;
             }
             _ready = true;
+            Switch.Loaded = true;
             Switch.Live = true;
             // The feed goes on the shared list (ModFeeds.cs) so any mod can find and read it. ModFeeds and Api name no game
             // type at class level, so this is safe here; a refusal (another mod holds the id) is one log line.
@@ -228,7 +258,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
             Log.Info("Realistic Steam and Fuel Use loaded: " + Cfg.From(Settings).Describe());
             if (DebugLog.On) LogSettings("load", Cfg.From(Settings));
-            // 0.5.2: the shared toolbar's switch, before the settings section reads the file (the copy of it there is made to match first). The
+            // The shared toolbar's switch, before the settings section reads the file (the copy of it there is made to match first). The
             // registry names no game type; this mod's row goes in with the window (HouseUi.Start below).
             try { ToolbarHook.Start(context.ModDirectory, settingsPath); }
             catch (Exception) { WarnOnce("load-toolbar-hook", "Realistic Steam and Fuel Use: the shared toolbar button is unavailable"); }
@@ -254,11 +284,11 @@ namespace RealisticFuelUse
         }
 
         // The off state first, so every hook is inert from here; then the game's own values back (air pump rates, the
-        // diesel fuel flags), then the patches off, each in its own try. What the mod saved stays in the save as keys
+        // diesel fuel flags). The patches stay on, doing nothing, until the game restarts. What the mod saved stays in the save as keys
         // the game ignores (README).
         public void OnModUnload()
         {
-            Switch.Live = false;
+            Switch.Live = false; Switch.Loaded = false;   // the master gate first: from here every hook is inert (the game's own answers) and stays so until the game restarts; nothing is taken off (src/PatchOnce.cs)
             try { DebugLog.Forget(Id); } catch (Exception) { }
             try { ModFeeds.Withdraw(Api.Feed); } catch (Exception) { }
             Switch.MainThreadId = -1;
@@ -269,9 +299,7 @@ namespace RealisticFuelUse
             {
                 try { LeaveWorld(); } catch (Exception) { }
             }
-            try { _harmony?.UnpatchAll(HarmonyId); }
-            catch (Exception e) { Log?.Warning("Realistic Steam and Fuel Use: couldn't take its hooks off: " + PathClean.CleanText(e.Message)); }
-            _harmony = null;
+            if (_ready) Log?.Info("Realistic Steam and Fuel Use unloaded; its hooks stay until the game restarts");
             _ready = false;
         }
 
@@ -419,10 +447,10 @@ namespace RealisticFuelUse
             Settings = saved.ToObject<Settings>() ?? new Settings();
             MigrateLeaks(saved, Settings);
             Log?.Info("Realistic Steam and Fuel Use: " + Cfg.From(Settings).Describe());
-            // 0.5.2: the toolbar row is this mod's copy of the shared switch too (an edit here sets it, a stale value says nothing)
+            // The toolbar row is this mod's copy of the shared switch too (an edit here sets it, a stale value says nothing)
             ToolbarHook.Applied(saved);
             // The row is this mod's copy of the shared switch: when the saved file has it and it differs from the switch, the player
-            // just changed it here; a file without the key says nothing about it. 1.6.2: the row is a Mirror field of the settings section (Revision 11), so it always shows the
+            // just changed it here; a file without the key says nothing about it. The row is a Mirror field of the settings section (Revision 11), so it always shows the
             // live switch and what arrives here under the key is the live value unless the player changed the row (a row that showed off over a live log, when no settings.json
             // existed yet, used to be saved as off with any other setting and switched the shared log off for every mod).
             try
@@ -432,7 +460,7 @@ namespace RealisticFuelUse
             }
             catch (Exception) { }
             if (DebugLog.On) LogSettings("settings", Cfg.From(Settings));
-            if (DebugLog.On) ArrivalLine();   // 1.3.0: whether the delivery hook is on, and why not
+            if (DebugLog.On) ArrivalLine();   // Whether the delivery hook is on, and why not
             try { ApplyHouse(); } catch (Exception) { }   // the Engine House button follows its setting at once
             if (!_ready) return;
             try { Republish(); }
@@ -488,7 +516,7 @@ namespace RealisticFuelUse
         // Every setting that changes what the model does, so the numbers in the log can be checked against what they ran on.
         internal static void LogSettings(string name, Cfg c)
         {
-            DebugLog.Event(Id, name, "enabled", c.On, "honest", c.Honest, "fire", c.Fire, "dieselIdle", c.Diesel, "hookUp", c.HookUp,
+            DebugLog.Event(Id, name, "enabled", c.On, "honest", c.Honest, "fire", c.Fire, "dieselIdle", c.Diesel, "hookUp", c.HookUp, "pistonCurve", c.PistonCurve, "superPower", c.SuperPower, "booster", c.Booster, "boosterPricePct", c.BoosterPct,
                 "injector", Tuning.InjectorNames[c.Tune.Injector], "level", c.Level, "outMin", c.OutMin, "bankMin", c.BankMin,
                 "restartPct", c.RestartPct, "cocksPct", c.CocksPct, "airLeaks", Settings.airLeaks, "realPumps", Settings.realAirPumps, "pumpRate", Settings.airPumpRate, "joinMu", Settings.joinMuReservoirs, "tieDown", Settings.tieDownCars, "pipeLeak", Settings.brakePipeLeakPsiMin, "cylBleed", Settings.cylinderBleedPsiMin, "minPct", c.MinPct,
                 "grateLimit", c.Tune.GrateCap, "bankedPct", Math.Round(c.Tune.BankFraction * 100), "hotLossPct", Math.Round(c.Tune.HotLoss * 100),
@@ -499,17 +527,17 @@ namespace RealisticFuelUse
 
         // Mono puts the file's whole path, and so the player's account name, into an IO exception's message, and
         // Player.log goes with bug reports: both logs below take it through PathClean.
-        // The file's text as settings. 1.4.0: a file with the old airLeakPercent and no airLeaks key sets airLeaks once (Burn.AirLeak.Migrated); the old key is read by nothing else.
+        // The file's text as settings. A file with the old airLeakPercent and no airLeaks key sets airLeaks once (Burn.AirLeak.Migrated); the old key is read by nothing else.
         internal static Settings Read(string text)
         {
             Settings s = JsonConvert.DeserializeObject<Settings>(text) ?? new Settings();
             JObject o = JObject.Parse(text);
             MigrateLeaks(o, s);
-            s.cylinderBleedPsiMin = Burn.AirLeak.MigrateBleed(HasBleedMarker(o), o.Property("cylinderBleedPsiMin", StringComparison.OrdinalIgnoreCase) != null, s.cylinderBleedPsiMin);   // 1.5.2: the load only, never a save in Preferences
+            s.cylinderBleedPsiMin = Burn.AirLeak.MigrateBleed(HasBleedMarker(o), o.Property("cylinderBleedPsiMin", StringComparison.OrdinalIgnoreCase) != null, s.cylinderBleedPsiMin);   // The load only, never a save in Preferences
             return s;
         }
 
-        // 1.5.2: the key the file gets once the old bleed default has been moved. The same case-insensitive read the settings class gets.
+        // The key the file gets once the old bleed default has been moved. The same case-insensitive read the settings class gets.
         internal static bool HasBleedMarker(JObject o) => o.TryGetValue("bleedDefaultMoved", StringComparison.OrdinalIgnoreCase, out _);
 
         // Writes the marker (and the moved bleed) into the file, atomically, keeping every other key. A file that can't be written is read the same way next load.
@@ -576,7 +604,7 @@ namespace RealisticFuelUse
     {
         private static object _section;   // a SettingsSection
 
-        // The rows of the Preferences > Mods section. On its own (1.6.2) so the game-code gate can make the real section from the real rows without the Preferences patch
+        // The rows of the Preferences > Mods section. On its own so the game-code gate can make the real section from the real rows without the Preferences patch
         // (the rows that prove the two shared-switch rows cannot lie, GameCheck.cs MirrorRows).
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static SettingField[] Fields()
@@ -606,6 +634,10 @@ namespace RealisticFuelUse
                 SettingField.Int("coolingLossPercent", "Boiler cooling (%)", Tuning.CoolDefault, Tuning.CoolMin, Tuning.CoolMax, 5, true, "Heat loss: standing, banked and cooling."),
                 SettingField.Bool("packEngineData", "Engine data from mod packs", true, false, "Read engine figures that mod packs ship for us."),
                 SettingField.Bool("hookUp", "Hook Up", true, true, "The Auto Engineer drives steam like a crew. Needs Honest steam or Fire states."),
+                SettingField.Bool("pistonCurve", "Gentle piston speed loss", true, true, "Steam power fades gently at high piston speed. The host sets it."),
+                SettingField.Bool("superPower", "Modern steam power", true, true, "Big modern steam engines pull and steam as they did on test. The host sets it."),
+                SettingField.Bool("booster", "Trailing truck boosters", true, true, "Buy a booster for an engine with a trailing truck. It helps start and pull up to 35 mph. The host sets it."),
+                SettingField.Int("boosterPricePercent", "Booster price (%)", Booster.PricePercentDefault, Booster.PricePercentMin, Booster.PricePercentMax, 10, true, "Of the period price. 0 is free. The host sets it."),
                 SettingField.Choice("injectorTrick", "Injector trick", Tuning.InjectorNames, Tuning.InjectorDefault, true, "Let the water glass drop on a hard pull."),
                 SettingField.FloatSlider("injectorSize", "Injector size", Tuning.InjSizeDefault / 100.0, Tuning.InjSizeMin / 100.0, Tuning.InjSizeMax / 100.0, 0.05, 2, true,
                     "How much the injectors can feed, against the fire's top steam.", "1.3", "1.5"),

@@ -19,7 +19,7 @@ using UnityEngine;
 
 namespace RealisticFuelUse
 {
-    // Oil conversion (0.5.5): a coal steam engine standing on a repair track that can overhaul is rebuilt, where it stands, with its tender, as the oil-fired
+    // Oil conversion: a coal steam engine standing on a repair track that can overhaul is rebuilt, where it stands, with its tender, as the oil-fired
     // twin pair (the Oil Conversion pack's Scripts/Data.rl, a separate pack: without it no twin is loaded and no entry is offered), and back. Host only (the host owns the cars and the money). Both cars keep their ids, road numbers, places in the train and
     // everything the game keeps in their properties (couplings, anglecocks, handbrake, condition, paint); the air pressures and the switch list entries are copied by hand.
     // What changes: the tender's fuel slot (a tank engine's own) is refilled with the new fuel, enough to relight the engine from cold and run it a few miles light (Carry
@@ -119,11 +119,13 @@ namespace RealisticFuelUse
 
         // ---- the menu ----
 
-        internal static void HandlePrefix(Car car) { _menuCar = null; if (Live) _menuCar = car; }
-        internal static void HandleFinalizer() { _menuCar = null; }
+        // the master gate first in each (an unloaded mod's hooks stay on and do nothing, src/PatchOnce.cs): OilConvert.Live is the feature's own latch and is set again by ResetWorld at a world load
+        internal static void HandlePrefix(Car car) { if (!Switch.Live) return; _menuCar = null; if (Live) _menuCar = car; }
+        internal static void HandleFinalizer() { if (!Switch.Live) return; _menuCar = null; }
 
         internal static void ShowPrefix(UI.ContextMenu.ContextMenu __instance)
         {
+            if (!Switch.Live) return;
             Car car = _menuCar;
             _menuCar = null;
             if (car == null || !Live || _failures >= 3) return;
@@ -148,7 +150,7 @@ namespace RealisticFuelUse
                 AddButton(menu, OilTwin.Entry(toOil), () => AskSafe(carId));
                 if (DebugLog.On) DebugLog.Event(Main.Id, "convert-menu", "car", carId, "model", model, "to", target);
             }
-            SuperheatShop.AddEntry(menu, (SteamLocomotive)car);   // 0.5.5: the same shop's other job, on any steam engine without a superheater
+            SuperheatShop.AddEntry(menu, (SteamLocomotive)car);   // The same shop's other job, on any steam engine without a superheater
         }
 
         // The model a conversion goes to (a coal model to its oil twin, a twin to its stock model), and which way that is.
@@ -404,7 +406,7 @@ namespace RealisticFuelUse
             // the fuel slot of the car that carries it loses its load (the coal in the bunker, or the oil in the tank; the water stays) ...
             o.TwinProps = new Dictionary<string, IPropertyValue>(o.Props);
             if (slot >= 0) o.TwinProps.Remove("load." + slot);
-            // ... and then holds the fuel the shop leaves, the new fuel's own load (id, quantity) as the game writes one (CarLoadInfo.AsPropertyValue, C92)
+            // ... and then holds the fuel the shop leaves, the new fuel's own load (id, quantity) as the game writes one (CarLoadInfo.AsPropertyValue)
             if (put > 0 && putSlot >= 0) o.TwinProps["load." + putSlot] = PropertyValueConverter.RuntimeToSnapshot(new CarLoadInfo(putId, put).AsPropertyValue);
             return o;
         }
@@ -465,25 +467,35 @@ namespace RealisticFuelUse
             if (failType != null)
             {
                 restored = true;
-                using (StateManager.TransactionScope())
+                // The put-back is split like the removal and the build: the half-built twins come off in a scope of their own, and each original goes back in another (the same multiplayer rule as above:
+                // one transaction must not remove and add one id). A null scope is no client connected (StateManager.TransactionScope returns null then).
+                IDisposable drop = StateManager.TransactionScope();
+                try
                 {
                     foreach (One o in list)
                     {
                         o.Now = null;
-                        try
-                        {
-                            if (tc.TryGetCarForId(o.Id, out _)) tc.RemoveCar(o.Id);      // a half-built twin
-                            try { o.Now = Place(tc, o.Original, o.Props); }
-                            catch (Exception)
-                            {   // the road number may still be held by the half-built twin: the car comes back under a new one
-                                if (tc.TryGetCarForId(o.Id, out _)) tc.RemoveCar(o.Id);
-                                Snapshot.Car renumbered = o.Original; renumbered.roadNumber = null;
-                                o.Now = Place(tc, renumbered, o.Props);
-                            }
-                        }
+                        try { if (tc.TryGetCarForId(o.Id, out _)) tc.RemoveCar(o.Id); }      // a half-built twin
                         catch (Exception) { }
-                        if (o.Now == null) restored = false;
                     }
+                }
+                finally { drop?.Dispose(); }
+                foreach (One o in list)
+                {
+                    try
+                    {
+                        try { o.Now = PlaceAlone(tc, o.Original, o.Props); }
+                        catch (Exception)
+                        {   // the road number may still be held by the half-built twin: the car comes back under a new one
+                            IDisposable again = StateManager.TransactionScope();
+                            try { if (tc.TryGetCarForId(o.Id, out _)) tc.RemoveCar(o.Id); }
+                            finally { again?.Dispose(); }
+                            Snapshot.Car renumbered = o.Original; renumbered.roadNumber = null;
+                            o.Now = PlaceAlone(tc, renumbered, o.Props);
+                        }
+                    }
+                    catch (Exception) { }
+                    if (o.Now == null) restored = false;
                 }
             }
             foreach (One o in list)
@@ -583,6 +595,14 @@ namespace RealisticFuelUse
         {
             if (State.Read(car.KeyValueObject) == null) return;
             State.Write(car.KeyValueObject, d => { d.Remove("fw"); d.Remove("fw0"); d.Remove("ob"); d.Remove("dry"); });
+        }
+
+        // Place in a transaction of its own (the put-back: the removal of the half-built twin has committed already)
+        private static Car PlaceAlone(TrainController tc, Snapshot.Car snapshot, Dictionary<string, IPropertyValue> props)
+        {
+            IDisposable scope = StateManager.TransactionScope();
+            try { return Place(tc, snapshot, props); }
+            finally { scope?.Dispose(); }
         }
 
         // One car onto the track from a snapshot, the way RebuildCars does it, with the clients told in the order they need: the car first

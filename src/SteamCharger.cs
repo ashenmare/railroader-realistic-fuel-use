@@ -9,7 +9,7 @@ using RollingStock;
 
 namespace RealisticFuelUse
 {
-    // The steam charging point (0.6.0, fireless engines). A fireless engine's fuel slot is the load ashenmare/hp-steam; the game's refuelling spouts are prefab
+    // The steam charging point (for fireless engines). A fireless engine's fuel slot is the load ashenmare/hp-steam; the game's refuelling spouts are prefab
     // builtins whose load is baked into the prefab, and a pack cannot add a prefab, so this mod turns ONE water column of its own map patch (Scripts/Data.rl, the
     // map object MapObjectId) into a steam spout when the game configures it: a postfix on CarLoaderBuiltin.Configure sets the instance's load, its rate, its
     // hover filter and its title. Every other spout is untouched. The supply is the industry the map object names (the steam plant, also in Data.rl), so a charge
@@ -30,7 +30,7 @@ namespace RealisticFuelUse
         internal const string Title = "Steam Charge";
         // The rate is Fireless.ChargeRate(Main.Settings.steamChargeMinutes) lb a second (the loop adds it once a second): 10 at the default 15 minutes, so a full 8,997 lb charge
         // takes 15 minutes at normal time. The setting is read when the map object is configured (a world load), the host's.
-        // the counts the game's Configure has in 0.6.3 (see C94)
+        // the counts the game's Configure has in game version 0.6.3
         internal const int LoadIdReads = 3, SetFilterCalls = 1, SetSourceCalls = 1;
 
         internal static CarLoadTargetLoader Spout;   // the loader of the spout this mod made (PlantSteam asks where it is); Unity's null once the game destroys it with its world
@@ -82,7 +82,7 @@ namespace RealisticFuelUse
             return fp;
         }
 
-        // The IL of Configure read from the game's dll: how many times it reads loader.loadId and calls the two setters. Null when they are the counts C94 names.
+        // The IL of Configure read from the game's dll: how many times it reads loader.loadId and calls the two setters. Null when they are the counts the game's Configure is known to have.
         internal static string Fingerprint(MethodBase configure, FieldInfo loadId, MethodInfo setFilter, MethodInfo setSource)
         {
             MethodBody body = configure.GetMethodBody();
@@ -154,7 +154,7 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void AfterConfigure(CarLoaderBuiltin __instance, bool __result)
         {
-            if (!__result || _off) return;
+            if (!Switch.Loaded || !__result || _off) return;   // Loaded, not Live: the charging point stands through a stand-down (the map and the load are the pack's), and does nothing once the mod is unloaded
             try { Apply(__instance); }
             catch (Exception e)
             {

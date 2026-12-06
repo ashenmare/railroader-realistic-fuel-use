@@ -9,7 +9,7 @@ using Model.Physics;
 
 namespace RealisticFuelUse
 {
-    // What a steam engine costs (since 1.0.0). Two postfixes and a prefix on the game's EquipmentPricing, and nothing else:
+    // What a steam engine costs. Two postfixes and a prefix on the game's EquipmentPricing, and nothing else:
     //  - TryExplain, the breakdown of a locomotive's price (the shop, the Used Equipment lot, the trade-in and the conversion fee all read it through PriceFor): for a steam engine the thirst
     //    term is worked again with this mod's own water a mile (Design.WaterGalPerMile: the steam model pulling the engine's rated load at the road speeds) in place of the game's guess
     //    (GallonsPerMile), through the game's own formula and its own 0.85 to 1.15 band (PriceTerms.Thirst). The capability (Road, Yard) and everything else of the breakdown stays as it was
@@ -63,6 +63,7 @@ namespace RealisticFuelUse
         // The game's cache holds a price worked under the settings and designs of its time: emptied when either has moved since this mod last looked.
         private static void BeforePrice()
         {
+            if (!Switch.Live) return;
             try
             {
                 Cfg c = Cfg.Now;
@@ -83,6 +84,7 @@ namespace RealisticFuelUse
 
         private static void AfterExplain(CarDefinition definition, ref PriceBreakdown breakdown, ref bool __result)
         {
+            if (!Switch.Live) return;
             try
             {
                 if (!__result || !(definition is SteamLocomotiveDefinition)) return;
@@ -98,7 +100,7 @@ namespace RealisticFuelUse
                 float oilCoal = Designs.OilCoalOf(definition);
                 if (oilCoal > 0f && !GameThirst)
                     supplies = PriceTerms.Round(PriceTerms.Capacity(EquipmentPricing.CapacityOf(definition, "rr/water"), EquipmentPricing.CapacityOf(definition, "rr/coal") + oilCoal), 50);
-                if (DebugLog.On) Dbg.PriceTerms(breakdown.Water, water, breakdown.ThirstMultiplier, thirst, breakdown.OnboardSupplies, supplies);   // 1.6.2: the terms this mod changed, once for each engine design while the log is on
+                if (DebugLog.On) Dbg.PriceTerms(breakdown.Water, water, breakdown.ThirstMultiplier, thirst, breakdown.OnboardSupplies, supplies);   // the terms this mod changed, once for each engine design while the log is on
                 breakdown = new PriceBreakdown(breakdown.Road, breakdown.Yard, water, thirst, supplies, breakdown.DieselPremium);
             }
             catch (Exception) { }   // the game's breakdown stands
@@ -106,6 +108,7 @@ namespace RealisticFuelUse
 
         private static void AfterPrice(CarDefinition definition, ref int __result)
         {
+            if (!Switch.Live) return;
             try
             {
                 if ((object)definition == null || definition is LocomotiveDefinition || GameThirst) return;
@@ -113,7 +116,7 @@ namespace RealisticFuelUse
                 if (!(oilCoal > 0f) || !definition.CarType.IsTender) return;
                 int game = __result;
                 __result = PriceTerms.Round(PriceTerms.Capacity(EquipmentPricing.CapacityOf(definition, "rr/water"), EquipmentPricing.CapacityOf(definition, "rr/coal") + oilCoal), 50);
-                if (DebugLog.On) Dbg.Price("oil-tender", game, __result);   // 1.6.2: one line for each price changed, once a session
+                if (DebugLog.On) Dbg.Price("oil-tender", game, __result);   // one line for each price changed, once a session
             }
             catch (Exception) { }
         }

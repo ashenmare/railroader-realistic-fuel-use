@@ -7,7 +7,7 @@ using UI.Common;
 
 namespace RealisticFuelUse
 {
-    // Adding a superheater (0.5.5): a steam engine without one, standing on a repair track that can overhaul, is fitted with one for a fee. It is not a twin swap: the
+    // Adding a superheater: a steam engine without one, standing on a repair track that can overhaul, is fitted with one for a fee. It is not a twin swap: the
     // job writes the car's own Bool "shf" in this mod's state dictionary (State.ReadFitted), which the game's rebuild copies like every other property, so it survives
     // an oil conversion both ways. Steam.Fitted and Steam.Superheated are the only readers. Add only: nothing takes it off. Host only, like the money.
     //

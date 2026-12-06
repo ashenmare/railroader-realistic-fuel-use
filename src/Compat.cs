@@ -5,7 +5,7 @@ using HarmonyLib;
 
 namespace RealisticFuelUse
 {
-    // 1.4.0: Diesel Compressor RPM by Doc (MIT), another mod that runs the air: it leaks the brake line itself and writes every pump's rate. When it is loaded and its hooks are on, this mod's
+    // Diesel Compressor RPM by Doc (MIT), another mod that runs the air: it leaks the brake line itself and writes every pump's rate. When it is loaded and its hooks are on, this mod's
     // own air leaks stand down (one leak model, his) and the steam pump's rate is left to him (Steam.SetAir writes nothing); this mod keeps the HasFuel gate and the pump's steam charge.
     // Found by reflection, no reference: his assembly "DieselCompressorRpm" holding the type "DieselCompressorRpm.DieselCompressorManager", AND his Harmony id on one of two game methods
     // (the steam pump's once-a-second step, and TrainController.FixedUpdate: the two places he patches for the pump and the leaks). The second test is for a mod-set change: an

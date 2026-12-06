@@ -5,7 +5,7 @@ namespace RealisticFuelUse
 {
     internal enum Aspiration { Neutral = 0, Roots = 1, Turbo = 2 }
 
-    // The Smoke setting (0.5.3): Vanilla is the game's own exhaust, Realistic and Smoky are the model below at 0.6 and 1 of its strength.
+    // The Smoke setting: Vanilla is the game's own exhaust, Realistic and Smoky are the model below at 0.6 and 1 of its strength.
     internal static class SmokeLevel
     {
         internal const int Vanilla = 0, Realistic = 1, Smoky = 2, Default = Smoky;
@@ -22,7 +22,7 @@ namespace RealisticFuelUse
         }
     }
 
-    // The diesel smoke (0.5.3), game-free. The game's exhaust controller lags the notch about five seconds and draws its smoke from its
+    // The diesel smoke, game-free. The game's exhaust controller lags the notch about five seconds and draws its smoke from its
     // profile's curves at that one number. This adds the dirt a real diesel shows on top of it, from five causes:
     //   puff    the fuel rack follows the notch at once and the air follows the engine's rpm (a Roots blower is geared to the crank and
     //           barely lags, a turbocharger spools over seconds): Puff x sqrt(notch rpm share - air), so even one notch is visible
@@ -62,9 +62,9 @@ namespace RealisticFuelUse
         internal const float SizeGain = 0.5f;          // size factor = 1 + SizeGain x dirt (was 1; the most at Smoky is 1.35 diesel, 1.3 steam)
         internal const float DarkenMax = 0.8f;         // the share of the colour taken away at DarkenAt dirt and over
         internal const float DarkenAt = 0.25f;
-        internal const float SmokyDarkenMax = 0.9f;    // Smoky a shade darker (was 0.8: half the way from there to black)
+        internal const float SmokyDarkenMax = 0.9f;    // Smoky a shade darker (was Half the way from there to black)
         internal const float SmokyDirtGain = 1.25f;    // Smoky a shade darker (was 1: the dirt a quarter more, before the cap and the shade)
-        internal const float SmokyMaxDirt = 0.7f;      // Smoky a shade darker (was 0.6: a little more opaque while dirty)
+        internal const float SmokyMaxDirt = 0.7f;      // Smoky a shade darker (was A little more opaque while dirty)
         // the game's governor: a first-order lag toward the notch's rpm, GovernorResponseTime 0.9 s for every
         // generated spec, 1.85 times faster coming down (DecelMultiplier). A client's
         // simulation isn't stepped, so there the rpm is this lag worked here, unloaded.
@@ -155,7 +155,7 @@ namespace RealisticFuelUse
         internal static float Shade(float dirt, float scale) { float x = dirt / DarkenAt; if (x > 1f) x = 1f; if (x < 0f) x = 0f; return 1f - (SmokeLevel.IsSmoky(scale) ? SmokyDarkenMax : DarkenMax) * x; }
     }
 
-    // The steam smoke (0.5.3), game-free. The game's chuff controller draws the stack from its profile's curves at one number, the engine's
+    // The steam smoke, game-free. The game's chuff controller draws the stack from its profile's curves at one number, the engine's
     // (lagged) tractive effort, and its white is 1 - 0.75 x effort whatever the fire does. This reads the fire this mod already models (its mode,
     // the coal burned a sq ft of grate an hour, the boiler's pressure, the firings that coal makes) and gives the curves another effort to be read at
     // (effort + dirt), a rate and size factor, and a colour of its own (a worn engine, by the car's own Condition, smokes up to double: the dirt terms and the
@@ -184,9 +184,9 @@ namespace RealisticFuelUse
         internal const float FreshPerFiring = 0.8f, CatchSeconds = 15f;
         internal const float MaxDirt = 0.5f;          // the most the curves' effort is raised by
         internal const float BlackWhite = 0.04f;      // the white of full dark
-        internal const float SmokyBlackWhite = 0.02f; // Smoky a shade darker (was 0.04: half the way to pure black), a burning fire only
+        internal const float SmokyBlackWhite = 0.02f; // Smoky a shade darker (was Half the way to pure black), a burning fire only
         internal const float SmokyHeavyGain = 1.25f;  // Smoky a shade darker (was 1: a firing's puff 0.8 counts 1.0)
-        internal const float SmokyMaxDirt = 0.6f;     // Smoky a shade darker (was 0.5: a little more opaque while dirty)
+        internal const float SmokyMaxDirt = 0.6f;     // Smoky a shade darker (was A little more opaque while dirty)
         internal const float SmokyGoodDark = 0.45f;   // Smoky a clear grey working fire (was 0.2), a burning fire only
         // A hard-working fire reads darker all the time, not only in a firing's puff (a Berkshire working hard shows a solid dark column): the good fire's
         // grey goes from GoodDark / SmokyGoodDark at a burn of CleanLb and under to HardGoodDark / SmokyHardGoodDark at FullLb and over, linear in the burn between (the same ramp as Force).
@@ -278,7 +278,7 @@ namespace RealisticFuelUse
         }
     }
 
-    // The firebox glow (0.5.4): how bright and how lively the glow in the firebox is for the fire's state. The game's own FireboxEffectController shows its full look whenever the
+    // The firebox glow: how bright and how lively the glow in the firebox is for the fire's state. The game's own FireboxEffectController shows its full look whenever the
     // engine has fuel (and black with none); this scales that look, so each factor is a multiple of the game's own value for the engine (1 is the game's look): `color` on the
     // material's colour, `light` on the light's intensity, `speed` on the material's flicker speed. A good fire (a burn up to CleanLb) is the game's look; a hard burn (up to
     // FullLb, the same Force as the smoke) is brighter and flickers faster; a firing is a short flare on top (the door is open); a banked fire is dim and slow; an out fire is dark

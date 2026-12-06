@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace RealisticFuelUse
 {
-    // Diesel start-up and shutdown sounds (0.5.3), on the game. The sounds are the player's own optional audio pack (Sounds.cs finds it and says which
+    // Diesel start-up and shutdown sounds, on the game. The sounds are the player's own optional audio pack (Sounds.cs finds it and says which
     // engine gets which); this plays the one a change asks for, from the locomotive, on the game's own audio: the same pooled source kind, mixer
     // group, distance band, priority, distances and rolloff curve its prime mover sound uses (PrimeMoverAudioPlayer.StartPlaying), so the game's
     // volume settings apply and a far engine costs nothing. Every machine plays its own: Diesel.Tick sees the saved off flag change on each of them.
@@ -120,7 +120,7 @@ namespace RealisticFuelUse
             catch (Exception e) { Failed(PathClean.CleanText(e.ToString(), 2000)); }
         }
 
-        // While the player is held its coroutine does not run, and that coroutine is what tells the engine's exhaust the notch (PrimeMoverAudioPlayer.SetExhaust, C71): so the exhaust is told here,
+        // While the player is held its coroutine does not run, and that coroutine is what tells the engine's exhaust the notch (PrimeMoverAudioPlayer.SetExhaust): so the exhaust is told here,
         // once a second and at the hold, the way the coroutine would (the notch over 8, 0 to 1).
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void Exhaust(Rec r)
@@ -208,7 +208,7 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static object Begin(AudioClip clip, DieselLocomotive loco, float volume)
         {
-            if (ModelOut(loco)) return null;   // 1.5.1: no model, no sound, and no failure (see ModelOut)
+            if (ModelOut(loco)) return null;   // No model, no sound, and no failure (see ModelOut)
             Transform body = loco.BodyTransform;
             PrimeMoverAudioPlayer pl = body.GetComponentInChildren<PrimeMoverAudioPlayer>();
             Transform parent = pl != null ? pl.transform : body;

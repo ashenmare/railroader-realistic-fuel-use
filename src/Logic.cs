@@ -9,7 +9,7 @@ namespace RealisticFuelUse
     //
     // The steam model is the Phase 2 fit (fit/model_honest.py), ported constant for constant.
     // Each constant keeps the fit's tag: [P] a primary source was opened, [F] fitted from sources (the fit script named),
-    // [E] an estimate or assumption, [G] the game's own constant (0.6.2), [R] reasoned here (no source; why beside it).
+    // [E] an estimate or assumption, [G] the game's own constant (as of game version 0.6.2), [R] reasoned here (no source; why beside it).
     // Units: lb, gallons, hours, psi, mph, sq ft, cu ft, lbf; rates per hour.
     internal static class Burn
     {
@@ -21,19 +21,33 @@ namespace RealisticFuelUse
         // a balance choice, not a measurement; charging only the high-pressure set's work would take 36% off the Virginian AE (0.64), the tests
         // say 14%.
         internal const double CompoundSteam = 1032.0 / 1204.0;
+        // A SUPERHEATED compound (the game's l42a, l50 and gn-m2l carry isSuperheated on an articulated, Steam.cs IsCompound) is held at the product it had when the superheat saving was 0.85:
+        // 0.857 x 0.85 = 0.729 of the saturated simple engine's steam, not 0.857 x 0.75 = 0.643. No superheated compound test is in the source corpus (the 0.857 is one
+        // pair of saturated engines, St. Louis 1904, and compounding saves less on a superheated engine, since both cut the same cylinder condensation), so the product that shipped stays until
+        // one turns up. To accept 0.643 later, set SuperheatHeld equal to SuperheatFactor (CompoundFor then equals CompoundSteam).
+        internal const double SuperheatHeld = 0.85;
+        internal static double CompoundFor(bool superheated) => superheated ? CompoundSteam * SuperheatHeld / SuperheatFactor : CompoundSteam;
         internal const double MachineEff = 0.87;        // [G] the game's own; [P] Illinois 958 dbhp/ihp 0.866
         internal const double HpLbfMph = 375.0;         // [G] the game's HorsepowerLbfMph
 
         // Steam per indicated hp-hour, saturated, at boiler psi P.
         // [P] Goss, High Steam Pressures (1907) Table 2: 29.1 at 120 .. 24.7 at 240 psi, linear 32.65 - 0.0348 P
-        // [F] x1.08: halfway between Goss No. 2 (lab, small) and Illinois 958 (x1.15 at 195 psi, 58 tests) (fit_boiler_engine.py)
+        // [F] x1.08, which puts the saturated rate on Illinois 958 (a saturated 2-8-0, 58 tests: the shipped function reads 1.000 of its cells, median 1.007) and about 14 to 16 percent over
+        // the Altoona plant's saturated cells and Goss's lab ones (fit_boiler_engine.py). A level chosen, not "halfway between" two sources: LogicCheck holds it.
         internal static double WSat(double p) => 1.08 * (32.65 - 0.0348 * p);
 
-        internal const double SuperheatFactor = 0.85;   // [P] Goss 1910 Table 2 vs 1907 Table 2: 0.838-0.847 at 160-200 psi
+        // The superheat saving at the superheat service engines ran, about 200 F. [P] Goss, Locomotive Performance (1910) p. 64 gives 0.85 (Table 2 against the 1907 Table 2, 0.838-0.847 at 160-200 psi)
+        // for steam superheated "approximately 150 F", and pp. 82-83 say the saving grows with the superheat ("proportional to the increase in the degree of superheat"); the engines whose shape
+        // this mod is fitted on ran 176 to 254 F (Illinois Bulletin 65, K-29), 97 to 210 F (PRR Bulletin 10, H8sb), 190 to 236 F (Lima A-1, Railway Age 1925-09-12). Nine superheated cells over
+        // saturated cells of the same plant, speed, cutoff and 200 psi give 0.72 to 0.77, median 0.74 (the data's ratio over the ratio of this function's own two cells, times 0.85); E6s over E6
+        // (Railway Mechanical Engineer 1917-04) 0.73 to 0.78; and the figure designers sized boilers with, 20.8 lb a horsepower-hour at about 200 psi and 200 F superheat (Mr. Cole, Railway Age
+        // 1928-03-10), is 27.75 x 0.75 = 20.81 at 200 psi. 0.75 is inside all of them. Not lower: the Lima A-1's road test (20.16) is a Type E engine at 240 psi whose rate, with this saving
+        // and SuperPower.TypeERate, is 0.715 of a saturated engine's, and a 1917 engine does not beat it. A superheated compound is held at the old product (CompoundFor).
+        internal const double SuperheatFactor = 0.75;
 
         // The cutoff and speed shape, held to the tested range (cutoff 0.15 to 0.56, the speed term below).
         // Saturated: [F] Illinois 958 (a saturated 2-8-0, 58 tests): least steam at 0.40, 2.06 either side (LOO 5.5% vs flat 6.2%).
-        // 0.4.0 checked it against every saturated cell the digs hold (156: Illinois 958, Illinois Bulletin 65 Tables 6 to 8, Goss
+        // It was checked against every saturated cell the digs hold (156: Illinois 958, Illinois Bulletin 65 Tables 6 to 8, Goss
         // 1907): rms 3.4% with the speed term free per source (the shipped fixed speed term reads 4.6% on the 156, 4.8% on Illinois 958)
         // and a minimum anywhere from 0.30 to 0.40 fits them alike (3.3 to 3.4%), so it stays as it was.
         // Superheated: [F] least steam at 0.30, 6.0 below it, 1.2 above. PRR Bulletin 10's H8sb (39 tests) and
@@ -51,7 +65,7 @@ namespace RealisticFuelUse
         // Saturated: x1.09 at 10 mph (simulated x1.10; B-1 and H6a at 7 mph x1.14 to x1.18 over 27 to 30 mph, this form 1.14), 1.61 at
         // 2 mph (simulated 1.67), and above 30 mph today's 0.00015 (v - 30)^2 as well (the simulated upturn, x1.016 at 40). Grade B-
         // from 7 mph up (tests), C below (the simulator alone: its 5 mph figure reads 5 to 8 points over this form, and it is known
-        // to overstate there). Added to the cutoff term as 0.4.0 added the old quadratic (the product differs by under 2%).
+        // to overstate there). Added to the cutoff term the way the old quadratic was added (the product differs by under 2%).
         // The speed is held to 2..41 mph: 41 is the tested range's top; 2 mph is the lowest the simulator ran and where this form
         // agrees with it. Under 2 mph the rate per ihp-hour stays at its 2 mph value; the steam drawn is that rate times the ihp,
         // which falls with the speed, so the draw is finite at a crawl (1/v could not blow it up) and gentle at a stand (none: no
@@ -75,7 +89,7 @@ namespace RealisticFuelUse
         }
 
         // Two terms the Illinois shape
-        // above doesn't carry (0.3.1: only X is charged, Ft is off, see PerIhp), each setting-free, each multiplying the steam per ihp-hour.
+        // above doesn't carry (only X is charged, Ft is off, see PerIhp), each setting-free, each multiplying the steam per ihp-hour.
         // X(c), the long cutoffs: Shape's cutoff is clamped to the Illinois tests' 0.56, so a longer cutoff cost nothing more. 1 up
         // to 0.56, above it exp(0.81 [(c - 0.33)^2 - 0.23^2]), 0.23 being 0.56 - 0.33 (continuous at 0.56), the cutoff held to
         // the game's longest 0.85. [F] PRR Test Dept Bulletin 10, class H8sb No. 387 (a superheated
@@ -90,7 +104,7 @@ namespace RealisticFuelUse
             return c <= XKnee ? 1.0 : Math.Exp(XCoef * ((c - XCentre) * (c - XCentre) - (XKnee - XCentre) * (XKnee - XCentre)));
         }
 
-        // Ft(r), throttling (OFF in 0.3.1: kept as a function, charged by nothing; see PerIhp): the regulator the game gives (0..1) held to 0.25..1, steam per ihp-h x exp(0.6 (1 - r)^2): 0.8 1.024,
+        // Ft(r), throttling (off: kept as a function, charged by nothing; see PerIhp): the regulator the game gives (0..1) held to 0.25..1, steam per ihp-h x exp(0.6 (1 - r)^2): 0.8 1.024,
         // 0.7 1.055, 0.5 1.162. [F/E] Goss, Locomotive Performance (1907) Ch. XX, Tables LXXI to LXXV (Purdue Schenectady No. 1,
         // a saturated 4-4-0): cutoff and throttle fitted together, t 0.69 (0.56 to 0.79) coupled, 0.65 with the cutoff fixed by the
         // PRR fit above, and Goss's constant-cutoff table allows 0.3 to 1.0; 0.6 sits inside all three and leans low. No
@@ -106,11 +120,22 @@ namespace RealisticFuelUse
         // and speed, the long cutoff, and the throttle's cost. One place for the charge and the feed's steamLbPerIhpHour.
         // `throttle` is Rule.Throttle's factor, 1 or more: what a part-open regulator costs per ihp-hour at the engine's own cutoff
         // (charged at every cutoff, as physics; an earlier version charged only what it cost beyond the 1916 rule's own way of making
-        // the same pull). Anything under 1, or not a number, counts as 1. Ft (0.3.0's flat throttle term) stays a function nothing charges.
+        // the same pull). Anything under 1, or not a number, counts as 1. Ft (a flat throttle term) stays a function nothing charges.
         internal static double PerIhp(double p, bool superheated, double cutoff, double mph, double throttle) =>
             WSat(p) * (superheated ? SuperheatFactor : 1.0) * Shape(cutoff, mph, superheated) * X(cutoff) * (throttle > 1.0 ? throttle : 1.0);
 
         internal const double HsPerGrate = 53.2;        // [F] fit_grate.py: median of 18 classes with evaporative HS (36.5-64.3)
+        // the game's own grate estimate from the starting pull, for the debug log: 2.3 + 0.000236 te + 1.427e-8 te^2
+        internal static double GameGrate(double te) => 2.3 + 0.000236 * te + 1.427E-08 * te * te;
+
+        // The grate an engine's boiler is worked with: the data's own figure when it gives one, else the estimate (Grate) from the evaporating surface when the data gives one (the fit behind
+        // the estimate was made on evaporating surfaces, HsPerGrate), else from the definition's total, superheater included. `from` says which: "data", "evaporative" or "total".
+        internal static double GrateFor(double dataGrate, double dataHs, double te0, double totalHs, double sweptCuFt, double p, out string from)
+        {
+            if (dataGrate > 0) { from = "data"; return dataGrate; }
+            from = dataHs > 0 ? "evaporative" : "total";
+            return Grate(te0, dataHs > 0 ? dataHs : totalHs, sweptCuFt, p);
+        }
 
         // [F] fit_grate.py log-linear over 41 real classes: grate = 0.0346 V^0.761 P^1.006 (V total swept cu ft), LOO rms 12.8%
         internal static double GrateCv(double sweptCuFt, double p) => Math.Exp(-3.365) * Math.Pow(sweptCuFt, 0.761) * Math.Pow(p, 1.006);
@@ -193,7 +218,7 @@ namespace RealisticFuelUse
         // boiler's own fire limit is the grate-limit setting (Tuning.GrateCap, its default 150).
         internal const double FiringCap = 150.0;
 
-        // Auxiliaries: all estimates; the README says so. 0.2.0: no standing or banked coal figure any
+        // Auxiliaries: all estimates; the README says so. There is no standing or banked coal figure any
         // more; a standing fire burns what covers the boiler's loss and the steam drawn (Balance).
         internal const double BlowerSteamPerHs = 0.05;  // [E] lb steam / sq ft HS / h while standing hot; no source found
         internal const double PumpSteamLbH = 1400.0;    // [E] 9.5 in pump flat out: 36 cu ft / 100 strokes x 60 lb / 100 cu ft
@@ -264,14 +289,14 @@ namespace RealisticFuelUse
             return Math.Abs(v - target) < WhistleGlideDone ? target : v;
         }
 
-        // Air leaks (1.4.0; the game's air never leaks). Real leaks in the air graph, modeled on Diesel Compressor RPM by Doc (MIT): once a second the host takes air out of every car's
+        // Air leaks (the game's air never leaks). Real leaks in the air graph, modeled on Diesel Compressor RPM by Doc (MIT): once a second the host takes air out of every car's
         // brake line and, for a cut with no air supply, out of every brake cylinder, so the pumps really cycle and the pump steam (Steam.Tick) pays for it. The numbers and formulas are his
         // defaults: the brake pipe loses (base + 0.15 per connected hose end) x lerp(1.85, 0.75, condition) psi a minute, and an unattended cylinder loses rate x lerp(1.60, 0.80,
         // condition). Game-free here; AirLeaks.cs applies it to the game's cars.
         internal static class AirLeak
         {
-            internal const double PipeBase = 1.2, BleedBase = 0.3;              // the defaults of the two rates, psi a minute (1.5.2: the bleed's was 2.2 in 1.4.0 to 1.5.1)
-            internal const double BleedOld = 2.2;                               // the bleed's default before 1.5.2: a saved file with exactly this and no marker moves to BleedBase once
+            internal const double PipeBase = 1.2, BleedBase = 0.3;              // the defaults of the two rates, psi a minute (the bleed's old default is BleedOld)
+            internal const double BleedOld = 2.2;                               // the bleed's old default (written into every settings file by versions 1.4.0 to 1.5.1): a saved file with exactly this and no marker moves to BleedBase once
             internal const double PipeMax = 20.0, BleedMax = 30.0;              // the settings' ceilings
             internal const double EndPsiMin = 0.15;                             // each connected hose end adds this, before the condition factor
             internal const double PipeWorst = 1.85, PipeBest = 0.75, BleedWorst = 1.60, BleedBest = 0.80;
@@ -316,34 +341,31 @@ namespace RealisticFuelUse
             internal static bool WakePump(bool cutOut, bool hasFuel, bool running, double mainPsi, double lowerPsi) =>
                 !cutOut && hasFuel && !running && mainPsi <= lowerPsi + PumpMargin;
 
-            // The old airLeakPercent (0.1.4 to 1.3.0) becomes the new switch once, when a saved file has the old key and not the new: 0 meant no leaks (off), anything else the defaults (on).
+            // The old airLeakPercent key (written by versions up to 1.3.0) becomes the new switch once, when a saved file has the old key and not the new: 0 meant no leaks (off), anything else the defaults (on).
             internal static bool Migrated(bool hasOld, int oldPercent, bool hasNew, bool newValue) => hasNew ? newValue : (!hasOld || oldPercent != 0);
 
-            // 1.5.2: the old default, saved by the mod itself into every settings.json (LoadSettings wrote the whole file; a save in Preferences > Mods writes every row), cannot be told from a
+            // The old default, saved by the mod itself into every settings.json (LoadSettings wrote the whole file; a save in Preferences > Mods writes every row), cannot be told from a
             // player's own 2.2 by its value alone. The marker key (bleedDefaultMoved) does it: a file without it is from 1.5.1 or older, where 2.2 exactly is the untouched default and becomes the new
             // one once; any other value is the player's and stays. A file with the marker is never moved again (a player who then picks 2.2 keeps it).
             internal static double MigrateBleed(bool hasMarker, bool hasKey, double saved) => !hasMarker && hasKey && saved == BleedOld ? BleedBase : saved;
 
-            // Tying down a standing cut (1.6.0, TieDown): a cut with no locomotive is tied when it has stood this long by the game's own stopped clock [E: a minute, long enough that
+            // Tying down a standing cut (TieDown): a cut with no locomotive is tied when it has stood this long by the game's own stopped clock [E: a minute, long enough that
             // a cut set down for a moment while switching is not tied, far shorter than any bleed]. A car that is moving has no stopped time.
             internal const double TieAfterSeconds = 60.0;
             internal static bool TieDue(float? stoppedSeconds) => stoppedSeconds.HasValue && stoppedSeconds.Value >= TieAfterSeconds;
-            // 1.6.1: a train whose every locomotive is shut down (none makes air) is tied down like a cut with none, once it has been seen that way for this many once-a-second looks
-            // in a row [E: the same minute; a steam engine's pump gate at a third of its pressure has no hysteresis, so a pressure hovering there must not set and release hand brakes]
-            internal const int TieDeadLooks = 60;
             // The hand brakes a cut gets: the game's own count for it, never under 1 and never more than it has cars
             internal static int TieCount(int gameCount, int cars) => cars <= 0 ? 0 : Math.Max(1, Math.Min(cars, gameCount));
 
             // ---- the tie-down's memory and its verdict, game-free ----
-            // A LOCOMOTIVE'S AIR MEMORY, kept per locomotive (the locomotive is the same object whatever set or cut it is in): +k, it has fed its cut for k looks in a row (up to
-            // TieLiveLooks); -k, it has fed nothing for k looks in a row (up to TieDeadLooks); 0, never looked at (a load). "Feeds" is the air leaks' own test (Supplies: not cut out,
-            // makes air or is fed by a joined unit, main reservoir over 20 psi), so a train whose cylinders bleed is a train that is tied.
+            // A LOCOMOTIVE'S AIR MEMORY, kept per locomotive (the locomotive is the same object whatever set or cut it is in): k, it has been able to make air for k looks in a row (up to
+            // TieLiveLooks); 0, it can't or was never looked at (a load). "Can make air" is TieDown.CanMakeAir: a steam engine with its fire lit, Hot or Banked, at any pressure; a diesel
+            // that is running; never a slug, never an engine that is cut out.
             internal const int TieLiveLooks = 5;   // [E: five seconds of looks; the game's own default is "makes air" until a locomotive's first once-a-second update has run]
             internal static int AirLooks(int was, bool makesAir) =>
-                makesAir ? (was > 0 ? Math.Min(was + 1, TieLiveLooks) : 1) : (was < 0 ? Math.Max(was - 1, -TieDeadLooks) : -1);
-            // THE RELEASE: the hand brakes this mod set come off only when a locomotive coupled to the cut has made air for TieLiveLooks looks in a row AND its main reservoir is at
-            // the brake pipe's feed pressure (the hold rule's own line, Hold.Next: under it the engine cannot charge the train line, so the air cannot be relied on to hold). A locomotive
-            // with no main reservoir to read (another mod's kind) is taken at its looks alone. A pressure that is not a number never releases.
+                makesAir ? (was > 0 ? Math.Min(was + 1, TieLiveLooks) : 1) : 0;
+            // THE RELEASE: the hand brakes this mod set come off only when a locomotive coupled to the cut has been able to make air for TieLiveLooks looks in a row AND its main reservoir is at
+            // the brake pipe's feed pressure (the hold rule's own line, Hold.Next: under it the engine cannot charge the train line, so a relit cut on a grade would let go with no air to hold it).
+            // A locomotive with no main reservoir to read (another mod's kind) is taken at its looks alone. A pressure that is not a number never releases.
             internal static bool TieReady(int airLooks, bool hasMain, double mainPsi, double feedPsi) => airLooks >= TieLiveLooks && (!hasMain || mainPsi >= feedPsi);
 
             // THE MARK on a car (one saved Int): bit 0, this mod set this car's hand brake; bits 1 to 15, the size of the cut it was tied in (0: none, the cut has moved since); bits 16
@@ -361,23 +383,23 @@ namespace RealisticFuelUse
             internal static int TieNextStamp(int was, int seed) { int s = (seed & int.MaxValue) % TieStampMax + 1; return s == was ? s % TieStampMax + 1 : s; }
 
             // THE VERDICT for one cut (a run of COUPLED cars; an integration set also holds cars that merely stand within about 2 m), once a look.
-            // live: a locomotive coupled in the cut feeds it (the air leaks' own test, Supplies); ready: one of them passes TieReady. cars: the cut's size. sized: cars whose mark
+            // air: a locomotive in the cut can make air; ready: one that can passes TieReady. cars: the cut's size. sized: cars whose mark
             // holds a cut size; same: of those, the size is this cut's; fresh: of those, written in this session; ours: cars noted as braked by this mod. moving: a car has no
-            // stopped time; stood: every car has stood its minute; dead: locomotives that feed nothing; deadLooks: the fewest looks in a row one of them has fed nothing.
-            //  - an engine is coupled: nothing is ever tied. With marks on the cut: ready, RELEASE (this mod's hand brakes come off, every mark goes: every look, not on a change of
+            // stopped time; stood: every car has stood its minute.
+            //  - a locomotive that can make air is coupled: nothing is tied (one that can't counts as no locomotive). With marks on the cut: ready, RELEASE (this mod's hand brakes come off, every mark goes: every look, not on a change of
             //    memory); not ready and moving, FORGET (the sizes go, so no mark outlives a move).
             //  - tied in this session as this very cut: left alone (a hand brake the player released stays off); once it moves, FORGET: standing again it is a cut left standing again.
             //  - cars tied in this session whose sizes are not this cut's (cars have left or joined): standing, TIE at once, the cars that held it may be the ones that left. Moving,
             //    TIE at once only when EVERY car was tied in this session (cars have left a tied cut and the rest rolls); with a car that was not (something coupled on and it
             //    moves), FORGET.
-            //  - no sizes of this session (none at all, a load, 1.6.1's marks, the mod was off for a while): the marks decide NOTHING. TIE when every car has stood its minute, and a
-            //    train with dead locomotives has been dead for TieDeadLooks looks; else wait; moving, FORGET the old sizes.
+            //  - no sizes of this session (none at all, a load, 1.6.1's marks, the mod was off for a while): the marks decide NOTHING. TIE when every car has stood its minute, else
+            //    wait; moving, FORGET the old sizes.
             // A mark never skips a tie unless this session wrote it for this very cut, and never brings one forward unless this session wrote it.
             internal const int TieNone = 0, TieSet = 1, TieForget = 2, TieRelease = 3;
-            internal static int TieVerdict(bool live, bool ready, int cars, int sized, int same, int fresh, int ours, bool moving, bool stood, int dead, int deadLooks)
+            internal static int TieVerdict(bool air, bool ready, int cars, int sized, int same, int fresh, int ours, bool moving, bool stood)
             {
                 if (cars <= 0) return TieNone;
-                if (live)
+                if (air)
                 {
                     if (sized == 0 && ours == 0) return TieNone;
                     if (ready) return TieRelease;
@@ -385,7 +407,7 @@ namespace RealisticFuelUse
                 }
                 if (sized == cars && same == cars && fresh == cars) return moving ? TieForget : TieNone;
                 if (fresh > 0) return !moving || fresh == cars ? TieSet : TieForget;
-                if (stood && !moving && (dead == 0 || deadLooks >= TieDeadLooks)) return TieSet;
+                if (stood && !moving) return TieSet;
                 return moving && sized > 0 ? TieForget : TieNone;
             }
             // why a cut is tied, for the debug line: cars tied in this session stand in a cut that is not the one they were tied in
@@ -395,7 +417,7 @@ namespace RealisticFuelUse
             internal static double Rate(double v, double def, double max) => double.IsNaN(v) || double.IsInfinity(v) || v < 0 || v > max ? def : v;
         }
 
-        // Real air pumps (1.6.0): an engine with two air pumps used to charge a long train as slowly as any engine. The game gives every engine the same pump: 0.5 psi a
+        // Real air pumps: the game charges a long train as slowly with two air pumps as with one. It gives every engine the same pump: 0.5 psi a
         // second into a main reservoir of 43. The field is never written and no prefab carries it. Here each engine has the pumps it carried.
         //  - THE SCALE [E]: one game volume unit is about 1,000 cu in. The game's freight car is a brake line of 0.6818 and a reservoir of 2.5; a 50 ft K-brake car
         //    is 852 cu in of pipe and a 2,440 cu in auxiliary reservoir [S, ICS text 598, Freight-Car Brake Equipment, 1935]: 1,035 cu in a unit. So the main reservoir is 43,000 cu in,
@@ -412,7 +434,7 @@ namespace RealisticFuelUse
         //  - THE STALL [E from S]: a simple pump cannot pump far above its steam. Held at its rated speed a 9-1/2 in. pump needs 100 lb of steam for 85 lb of air and 120 for 105 (ICS
         //    handbook 1918, pp. 56-58): about 15 lb over the air. So a simple pump adds nothing while the boiler is under the main reservoir's pressure plus 15 lb. No such figure was found
         //    for the cross-compound (it pumped 86 cu ft a minute against 120 lb on 150 lb of steam, Lake Shore test 1906), so it has no stall here.
-        //  - The boiler-pressure scaling of 0.1.4 stays on top (rate x pressure fraction): the same 1906 test at three quarters of the steam gave 0.62 to 0.79 of the air.
+        //  - The boiler-pressure scaling stays on top (rate x pressure fraction): the same 1906 test at three quarters of the steam gave 0.62 to 0.79 of the air.
         // An engine with no row (another mod's) keeps the game's own rate. Game-free; Steam.SetAir and Diesel.SetAir apply it.
         internal static class Pump
         {
@@ -443,7 +465,7 @@ namespace RealisticFuelUse
                 { "rr/ls-060-s23", Simple(One95) },     // S-23 0-6-0: one 9-1/2 in.; model (one rod)
                 { "rr/ls-080-s51", Cross(OneCross) },   // S-51 0-8-0 (USRA): one cross-compound; size (no pump part in the model, a 1918 heavy switcher)
                 { "rr/ls-2100-d46", Simple(Two95) },    // D-46 2-10-0 (Great Western 90): two 9-1/2 in. as built; model (the as-built option: two rods 31 in. apart; its rebuilt option is one cross-compound, 1.29)
-                { "rr/ls-2102-f71", Cross(OneCross) },  // F-71 2-10-2 (Southern Ss): one cross-compound; model (two rods 14 in. apart); source: a second pump went on for Saluda (Locobase 84)
+                { "rr/ls-2102-f71", Cross(OneCross) },  // F-71 2-10-2 (Southern Ss): one cross-compound; model (two rods 14 in. apart); source: Southern Ss, Baldwin 1917 (RME 1917-07); a second air pump on Saluda is a later state from a secondary source, not modeled
                 { "rr/ls-2442-l27", Cross(OneCross) },  // L-27 2-4-4-2: one cross-compound; model (two rods 13.4 in. apart)
                 { "rr/ls-260-g24", Simple(One95) },     // G-24 2-6-0: one 9-1/2 in.; model (one moving part)
                 { "rr/ls-260-g25", Simple(Two95) },     // G-25 2-6-0: two 9-1/2 in.; model (two rods 31 in. apart)
@@ -505,10 +527,10 @@ namespace RealisticFuelUse
                 return Math.Round(fit.Rate * Mult(mult) * ratio / RateStep, MidpointRounding.AwayFromZero) * RateStep;
             }
 
-            // An engine with no row, Real air pumps on: its own rate times the setting (times the pressure fraction for a steam engine, as since 0.1.4)
+            // An engine with no row, Real air pumps on: its own rate times the setting (times the pressure fraction for a steam engine)
             internal static double OtherRate(double own, double mult, double pressureFraction) => own * Mult(mult) * Clamp01(pressureFraction);
 
-            // MU main reservoirs joined (1.6.0): diesel units in multiple are piped together by a main reservoir equalizing pipe [E, not
+            // MU main reservoirs joined: diesel units in multiple are piped together by a main reservoir equalizing pipe [E, not
             // looked up], so every unit's compressor feeds the train. The pressure a group of reservoirs settles at: the volume-weighted mean. Steam engines double-heading had no such
             // pipe [E], and are never joined.
             internal const double JoinEps = 0.01;   // reservoirs within this of their mean are left alone (a settled group writes nothing)
@@ -547,6 +569,26 @@ namespace RealisticFuelUse
             return r;
         }
 
+        // A working draw (Working, uncapped) for a modern boiler (Boiler.RateFactor, Boiler.Gain): the steam at `rate` of the plain rate, the coal that makes it at `gain` times the
+        // evaporation curve's steam a lb. Rate and gain 1 give the draw back as it was.
+        internal static Work Rescale(Work w, double rate, double gain, double grate)
+        {
+            if (rate == 1.0 && gain == 1.0) return w;
+            if (!(w.Steam > 0) || !(grate > 0)) return w;
+            double steam = w.Steam * rate;
+            double coal = CoalForMaking(steam / gain, grate);
+            return new Work { Steam = steam, Coal = coal, Water = steam / LbPerGal, Capped = coal / grate > FiringCap };
+        }
+
+        // A working draw with `lbH` more steam an hour (a booster's, Booster.SteamLbH): its water, and its coal at the evaporation of the whole draw. None added gives the draw back.
+        internal static Work AddSteam(Work w, double lbH, double grate)
+        {
+            if (!(lbH > 0)) return w;
+            double steam = w.Steam + lbH;
+            double coal = grate > 0 ? w.Coal + lbH / Evap(steam / grate) : w.Coal;
+            return new Work { Steam = steam, Coal = coal, Water = w.Water + lbH / LbPerGal, Capped = grate > 0 && coal / grate > FiringCap };
+        }
+
         internal struct Draw
         {
             internal double Coal, Water;    // lb/h, gal/h (a step: lb, gal)
@@ -556,7 +598,7 @@ namespace RealisticFuelUse
         // The heating surface the auxiliaries scale with: the authored total, or 0.066 x TE0 when none ([F] the band's middle).
         internal static double HsOrEstimate(double hs, double te0) => hs > 0 ? hs : 0.066 * te0;
 
-        // The evaporation curve both ways (0.2.0): the steam a fire burning `coal` lb an hour makes on `grate` sq ft (solving
+        // The evaporation curve both ways: the steam a fire burning `coal` lb an hour makes on `grate` sq ft (solving
         // steam = coal x Evap(steam / grate) in closed form on the curve's straight part, at the 3.5 floor past it), and the
         // coal an hour that makes `making` lb of steam an hour.
         internal const double EvapFloorW = (8.43 - 3.5 / 0.92) / 0.00408;   // where the curve meets its floor, lb water / sq ft / h
@@ -584,11 +626,11 @@ namespace RealisticFuelUse
         // The pump's steam an hour while it runs: flat out times the pressure fraction (it runs slower on lower steam).
         internal static double PumpLbH(double pf) => PumpSteamLbH * Clamp01(pf);
 
-        // Whether the turbo-generator runs: the one rule for its steam (DynamoSeconds) and for the lamps it feeds (LampsDark, 1.4.0). The engine has one in its model, its fire is not
+        // Whether the turbo-generator runs: the one rule for its steam (DynamoSeconds) and for the lamps it feeds (LampsDark). The engine has one in its model, its fire is not
         // Banked, and the game shows it running, that is when !IsIdle && HasFuel, where HasFuel is this mod's own: water, and the pressure to start, on every machine.
         internal static bool DynamoRuns(bool hasDynamo, FireMode mode, bool idle, bool hasFuel) => hasDynamo && mode != FireMode.Banked && !idle && hasFuel;
 
-        // 1.4.0: the engine's electric lamps (headlights, cab lights) are dark while its dynamo does not run; an engine with no dynamo in its model keeps its lamps as the game has them.
+        // The engine's electric lamps (headlights, cab lights) are dark while its dynamo does not run; an engine with no dynamo in its model keeps its lamps as the game has them.
         internal static bool LampsDark(bool hasDynamo, FireMode mode, bool idle, bool hasFuel) => hasDynamo && !DynamoRuns(hasDynamo, mode, idle, hasFuel);
 
         // The seconds of a step the game shows the dynamo running with !IsIdle && HasFuel, never while
@@ -702,7 +744,7 @@ namespace RealisticFuelUse
 
         // Gauge pressure; 0 at or below boiling at sea level (212 F).
         internal static double PsigAt(double t) => Math.Max(0.0, PsiaAt(t) - Atm);
-        // 0.6.0 weather: the liquid's enthalpy below the table's first node, to LowT (water in a tender or a boiler on a cold night; no table below 50 F was needed while the air was 70).
+        // Weather: the liquid's enthalpy below the table's first node, to LowT (water in a tender or a boiler on a cold night; no table below 50 F was needed while the air was 70).
         // The first interval's slope carries on down (10.013 BTU/lb a 10 F step against 1.0 a degree), which is within 0.05 BTU/lb of IAPWS at 33 F (hf 1.01). Nothing from T0 up changes.
         internal const double LowT = 30.0;
         internal static double HfAt(double t) { if (t < T0) return Hf[0] + (Math.Max(LowT, t) - T0) / Step * (Hf[1] - Hf[0]); t = Clamp(t); int i = Idx(t); return Hf[i] + (t - (T0 + Step * i)) / Step * (Hf[i + 1] - Hf[i]); }
@@ -755,7 +797,7 @@ namespace RealisticFuelUse
         internal const double RecoverHours = 0.5 / 60.0, LiveHours = 2.0 / 60.0;
     }
 
-    // The game's price of a locomotive (Model/EquipmentPricing.cs, 0.6.3) and the one term this mod replaces (1.0.0). The game prices a steam engine as its capability (the tons it pulls on a 2 percent
+    // The game's price of a locomotive (Model/EquipmentPricing.cs, 0.6.3) and the one term this mod replaces. The game prices a steam engine as its capability (the tons it pulls on a 2 percent
     // grade at the road and yard speeds, to the 1.2 power) times a thirst multiplier, plus its on-board supplies (a tank engine's water and coal), and a tender as its water and coal capacity. The thirst
     // multiplier is (the engine's gallons of water a mile over what its pull would expect, 4.029 x tons ^ 0.673) ^ -0.3, held to 0.85 to 1.15 (EquipmentPricing.ThirstMultiplier). The game's gallons a mile
     // are a guess from the cylinders and the driver (GallonsPerMile); this mod puts its own in their place: the water the steam model burns pulling the engine's rated load at the road speeds (PerMile).
@@ -783,12 +825,13 @@ namespace RealisticFuelUse
         internal static float OilCoalLb(string loadId, float gallons) => (float)(Math.Max(0f, gallons) * Oil.CePerGal(loadId, 1.0));
         // Steam: the water (gal) and coal as fired (lb) a mile at one road speed pulling `teLb` of tractive effort, the steam model's way (Burn.Working: the least-steam cutoff for the work,
         // regulator open, at the working pressure, the engine's own grate, superheat and compound kind). The same pull at both speeds' power: hp = te x mph / 375.
-        internal static void PerMile(double teLb, double mph, double pw, bool superheated, double grate, bool compound, out double gal, out double coal)
+        // A modern boiler's steam rate and evaporation (Boiler.RateFactor, Boiler.Gain) scale the draw (Burn.Rescale); 1 and 1 for every other engine.
+        internal static void PerMile(double teLb, double mph, double pw, bool superheated, double grate, bool compound, out double gal, out double coal, double rate = 1.0, double gain = 1.0)
         {
             gal = coal = 0.0;
             if (!(teLb > 0) || !(mph > 0)) return;
-            double hp = teLb * mph / Burn.HpLbfMph * (compound ? Burn.CompoundSteam : 1.0);
-            Burn.Work w = Burn.Working(hp, double.NaN, mph, 1.0, pw, superheated, grate, false, 0.0);
+            double hp = teLb * mph / Burn.HpLbfMph * (compound ? Burn.CompoundFor(superheated) : 1.0);
+            Burn.Work w = Burn.Rescale(Burn.Working(hp, double.NaN, mph, 1.0, pw, superheated, grate, false, 0.0), rate, gain, grate);
             gal = w.Water / mph; coal = w.Coal / mph;
         }
         // A diesel's gallons a mile at a stated reference: every horsepower the engine has, at the road's slower speed (25 mph), no more than the engine's load at that moment would give.
@@ -810,7 +853,7 @@ namespace RealisticFuelUse
         internal static string Question(string car, int fee) => "Add a superheater to " + car + " for " + OilTwin.Money(fee) + "? It can't be taken off.";
     }
 
-    // Oil conversion (0.5.5), the game-free half. The twins are made by the Oil Conversion pack's Scripts/Data.rl (its own repo, generated there by tools/oiltwins/gen.py): every stock steam car
+    // Oil conversion, the game-free half. The twins are made by the Oil Conversion pack's Scripts/Data.rl (its own repo, generated there by tools/oiltwins/gen.py): every stock steam car
     // "rr/<name>" has an oil-fired twin "ashenmare/<name>-oil". The id is the whole link between the two, so both directions are this rule.
     internal static class OilTwin
     {
@@ -843,7 +886,7 @@ namespace RealisticFuelUse
         internal static string Question(string car, bool toOil, int fee) =>
             "Convert " + car + " to " + (toOil ? "oil" : "coal") + " for " + Money(fee) + "? The " + (toOil ? "coal" : "oil") + " is lost.";
 
-        // THE FUEL A CONVERSION LEAVES (a converted engine used to arrive with an empty tank). The shop leaves enough in the new bunker to
+        // THE FUEL A CONVERSION LEAVES (a converted engine would otherwise arrive with an empty tank). The shop leaves enough in the new bunker to
         // relight that engine from cold and run it light a few miles. Worked on the OIL twin's boiler, in lb of coal as fired (the model's own unit), then turned into
         // the new fuel at the boundary:
         //  - the relight: Balance.Quote on a cold Out boiler (store at the air's temperature, full water, no bed), the figure the Fire tab's Relight row gives an Out
@@ -917,9 +960,9 @@ namespace RealisticFuelUse
         internal readonly double LitFactor;      // coal per BTU of a lit (banked) fire's relight, x the cold rate
         internal readonly double StartLbPerTon;  // what a ton of train takes to start
         internal readonly double CoolMult;       // x the boiler's heat loss (standing, banked, cooling)
-        internal readonly int Injector;          // 0.3.0: InjOff, InjCautious or InjBold
-        internal readonly int SlackCars;         // 0.3.0: cars behind each engine group that take starting resistance
-        internal readonly double InjectorShare;  // 0.5.5: the most the injectors deliver, x the most steam the fire makes (the Injector size setting)
+        internal readonly int Injector;          // InjOff, InjCautious or InjBold
+        internal readonly int SlackCars;         // cars behind each engine group that take starting resistance
+        internal readonly double InjectorShare;  // the most the injectors deliver, x the most steam the fire makes (the Injector size setting)
 
         internal Tuning(int grateCap, int bankPct, int hotLossPct, int litPct, int startLb, int coolPct, int injector = InjectorDefault, int slackCars = SlackDefault, int injectorSize = InjSizeDefault)
         {
@@ -949,7 +992,7 @@ namespace RealisticFuelUse
     // player's override, EngineData). The heat balance: heat in from the fire, heat out as steam drawn and
     // as loss to the air, the store of water and steel between them; temperature from the store's heat, pressure from
     // temperature (SteamTable).
-    // The air a boiler is worked in (0.6.0 weather): On false is the reference 70 F and no rain, the model as it was. F the outside air, FeedF the tender water's temperature (a day's mean of the
+    // The air a boiler is worked in (weather): On false is the reference 70 F and no rain, the model as it was. F the outside air, FeedF the tender water's temperature (a day's mean of the
     // air, Heat.FeedWaterF), Rain whether it is raining (10 percent more loss, Boiler.Wet).
     internal struct Air
     {
@@ -959,13 +1002,13 @@ namespace RealisticFuelUse
 
     internal sealed class Boiler
     {
-        // THE REFERENCE AIR (0.6.0 weather). Tair is 70 F: the zero of Heat(), the air the heat-loss coefficient and the cold light-up's coal per BTU were fitted at (UaPerHs, Ecold, CCold,
+        // THE REFERENCE AIR (weather). Tair is 70 F: the zero of Heat(), the air the heat-loss coefficient and the cold light-up's coal per BTU were fitted at (UaPerHs, Ecold, CCold,
         // Lref, Qcap, NatBurn), and the air a boiler with no weather uses everywhere, bit for bit as before. [E] The game has no air temperature (its weather's temperatureWeatherMod is a
         // visual blend), so the mod's weather is the passenger heat's own table (Heat.OutsideF); Wx carries it. The weather moves only what the air really changes:
         // the loss to the air (LossAt: standing, banked hold, a cooling store, the fireless tank), the temperature an Out store settles at (SettleF), the water the injector feeds (FeedH)
         // and where a cold relight starts (BoilerState.PaceDT). The reference does not move with the weather, so the energy ledger closes at every temperature.
         internal const double Tair = 70.0;              // [E] F (see above): the dig's 70 F
-        internal const double TFloor = 33.0;            // [E] F: no freezing model, a store or a tender's water never goes below this (0.6.0 weather)
+        internal const double TFloor = 33.0;            // [E] F: no freezing model, a store or a tender's water never goes below this (weather)
         internal const double SteelCp = 0.12;           // [P] BTU/lb F, carbon steel
         internal static readonly double Hfeed = SteamTable.HfAt(Tair);   // the injector's feed water, at the air's temperature
         // Estimates per sq ft of heating surface:
@@ -992,8 +1035,8 @@ namespace RealisticFuelUse
         // Tuning.InjectorShare [E] of the most steam the fire makes (an injector is sized over the boiler's evaporation, 1.2 to 1.5; the Injector
         // size setting, 1.3 to 1.5, default 1.3).
         internal const double ReserveShare = 0.085;
-        // 0.3.0 (the injector cut is sized to the shortfall now, so a pull hovering at the limit borrows and repays a few lb in
-        // turn): the Glass flag (the saved "gb", the Glass row, the Fire tab's shape, a whole-state write each time it flips) turns on at
+        // The injector cut is sized to the shortfall, so a pull hovering at the limit borrows and repays a few lb in
+        // turn, so the Glass flag (the saved "gb", the Glass row, the Fire tab's shape, a whole-state write each time it flips) turns on at
         // GlassOnLb [R] borrowed and off only when the glass is back (under GlassOffLb), so a few lb either way never flaps it
         internal const double GlassOnLb = 50.0, GlassOffLb = 0.5;
         // Fire weight: a light engine with its fire out must not draft its coal bank away.
@@ -1009,9 +1052,9 @@ namespace RealisticFuelUse
         internal const double CoalLbPerCuFt = 47.0, FwPerInch = CoalLbPerCuFt / 12.0;
         internal const double FwIdle = 12.0, FwHard = 43.0, FwHardBurn = 150.0, FwBank = 20.0, FwBuildHours = 10.0 / 60.0;
         internal const double FwDead = FwPerInch;          // 1 in, 3.92 lb a sq ft
-        // 1.6.3: a lit fire's bed within this many lb a sq ft (1/8 in) of what its burn calls for is built: the "N% left" of a later Out starts again from it
+        // A lit fire's bed within this many lb a sq ft (1/8 in) of what its burn calls for is built: the "N% left" of a later Out starts again from it
         internal const double BedSettled = 0.5;
-        // 0.4.2: the last of an Out bed burns down on a taper, not a cliff. Under BedTaper [E] lb a sq ft of coal above FwDead the burn rate
+        // The last of an Out bed burns down on a taper, not a cliff. Under BedTaper [E] lb a sq ft of coal above FwDead the burn rate
         // (and with it the heat) falls in step with what is left (a thin bed draws less), down to BedFloor [E] of the full rate, which it keeps to
         // the end, so the bed is dead in finite time and the heat drops by a tenth at the end, not by all of it.
         internal const double BedTaper = 1.5, BedFloor = 0.1;
@@ -1039,7 +1082,7 @@ namespace RealisticFuelUse
         }
         // the share of the draft's rate a bed of weight m burns at this instant (the taper's own factor)
         internal static double BedFactor(double m) => Math.Min(1.0, Math.Max(BedFloor, (m - FwDead) / BedTaper));
-        internal const double FwOldOut = 8.0 * FwPerInch;  // the old saves' bed (0.4.2: 8 in), 31.3 lb a sq ft
+        internal const double FwOldOut = 8.0 * FwPerInch;  // the old saves' bed (8 in), 31.3 lb a sq ft
         internal const double NatFloor = 0.25;             // [R] lb a sq ft an hour: a bed never burns slower than this, whatever the bank's heat is set to
         // the thickness a fire burning `burn` lb a sq ft an hour carries
         internal static double FwFor(double burn) => FwIdle + (FwHard - FwIdle) * Burn.Clamp01(burn / FwHardBurn);
@@ -1054,8 +1097,19 @@ namespace RealisticFuelUse
         // starting 25 lb a ton are Tuning's defaults
 
         internal double Hs, Grate, Pw;     // sq ft, sq ft, psig (working)
-        // 0.5.5: what an oil boiler changes (a coal boiler returns the constants it always had, bit for bit)
-        internal double CapRate => IsOil ? Tune.GrateCap * Oil.BurnerCapShare : Tune.GrateCap;   // lb of coal (as fired) a sq ft of grate, or a burner's share of it, may burn an hour
+        // What an oil boiler changes (a coal boiler returns the constants it always had, bit for bit)
+        internal double CapRate { get { double c = IsOil ? Tune.GrateCap * Oil.BurnerCapShare : Tune.GrateCap; return Mod ? c * SuperPower.CapMult : c; } }   // lb of coal (as fired) a sq ft of grate, or a burner's share of it, may burn an hour (a modern fire 249/150 of it)
+        // A modern engine's boiler (SuperPower), in force while its row marks it and the switch is on (Modernize): the fire's limit, the steam a lb of coal makes, the most steam and the steam an
+        // indicated hp-hour take the tested 1940 boiler's figures. Off: every figure is the plain boiler's, bit for bit.
+        internal bool Mod, Fwh;
+        internal double SteamOwn = double.NaN;   // the engine's own sourced most steam at the default grate limit (NaN: none)
+        internal double Gain => Mod ? SuperPower.Gain(Fwh) : 1.0;                   // steam a lb of coal makes, over the evaporation curve's
+        internal double RateFactor => Mod ? SuperPower.TypeERate : 1.0;             // steam an indicated hp-hour, over Burn.PerIhp's
+        internal void Modernize(bool on, bool fwh, double own)
+        {
+            Mod = on; Fwh = fwh; SteamOwn = own;
+            Derive();
+        }
         internal double RecoverH => IsOil ? Oil.RecoverHours : RecoverHours;
         internal double LiveH => IsOil ? Oil.LiveHours : LiveHours;
         // the coal on the grate a fire burning `burn` lb a sq ft an hour carries: none for a burner
@@ -1064,7 +1118,7 @@ namespace RealisticFuelUse
         internal double Mw, Ms, UA;        // lb water, lb steel, BTU/h F (UA: the loss as the settings scale it)
         internal double UaBase;            // BTU/h F before the cooling setting (the estimate, or the engine's own figure)
         internal Tuning Tune = Tuning.Default;
-        // 0.6.0 weather: the air this boiler is worked in (none: the reference 70 F and no rain, bit for bit the model before weather). The host sets it each step (Outdoor.Apply); a client
+        // Weather: the air this boiler is worked in (none: the reference 70 F and no rain, bit for bit the model before weather). The host sets it each step (Outdoor.Apply); a client
         // from the host's published air (World); a test sets it by hand. Balance.Step moves Wx.F by the clock across a long step when BalanceIn.AirAt is given.
         internal Air Wx;
         internal double OutF => Wx.On ? Wx.F : Tair;                                 // the air the loss goes to
@@ -1080,11 +1134,11 @@ namespace RealisticFuelUse
         // (plan "Fireless") is a later release. The store's math is kept and run by LogicCheck on the 4094's tank (the oracle).
         internal bool Feed = true;
         internal double Ts, Lref, Qcap, Tbank, Qbank, Ecold, CCold;
-        internal double NatBurn;    // 0.4.2: lb coal a sq ft of grate an hour the bed burns standing (a banked fire's own)
-        internal double SteamMax;   // lb of steam an hour the fire makes at the grate limit (0.2.1: shown on the Fire tab, in the feed, /rfu)
-        internal double BoostOn;    // 0.3.0: the store's heat for BoostOnF at working temperature (a recovery's ramp starts over it)
+        internal double NatBurn;    // lb coal a sq ft of grate an hour the bed burns standing (a banked fire's own)
+        internal double SteamMax;   // lb of steam an hour the fire makes at the grate limit (shown on the Fire tab, in the feed, /rfu)
+        internal double BoostOn;    // the store's heat for BoostOnF at working temperature (a recovery's ramp starts over it)
         internal string Source = "estimate";
-        internal bool IsOil;        // 0.5.5: an oil-fired boiler (Oil): no bed on the grate, a burner's cap, a quick fire, a light-up that costs the heat the store takes
+        internal bool IsOil;        // an oil-fired boiler (Oil): no bed on the grate, a burner's cap, a quick fire, a light-up that costs the heat the store takes
 
         // hs and grate as the mod estimates them; water (lb), steel (lb) and the loss coefficient (BTU/h F) NaN for the per
         // sq ft estimate (a loss of 0 is allowed: a perfectly lagged store).
@@ -1116,6 +1170,7 @@ namespace RealisticFuelUse
             Lref = SteamTable.HgAt(Ts) - Hfeed;
             UA = UaBase * Tune.CoolMult;
             double st = Grate > 0 ? Burn.MakingFor(CapRate * Grate, Grate) : 0.0;
+            if (Mod) st = SteamOwn > 0 ? SteamOwn * Tune.GrateCap / Tuning.GrateCapDefault : (Hs > 0 ? Math.Min(Gain * st, SuperPower.PerHs * Hs) : Gain * st);
             SteamMax = st;
             Qcap = st * Lref;
             // [E] a banked fire holds about 45% of working pressure. No source gives a banked burn (the dig),
@@ -1145,7 +1200,7 @@ namespace RealisticFuelUse
             int n = SteamTable.Hf.Length;
             if (e <= NodeHeat(0, water))
             {
-                // 0.6.0 weather: under the table's first node the heat is still linear in t (HfAt's first-interval slope), so the temperature is found on that line, never under LowT
+                // Weather: under the table's first node the heat is still linear in t (HfAt's first-interval slope), so the temperature is found on that line, never under LowT
                 double slope = water * (SteamTable.Hf[1] - SteamTable.Hf[0]) / SteamTable.Step + Ms * SteelCp;
                 return slope > 0 ? Math.Max(SteamTable.LowT, SteamTable.T0 - (NodeHeat(0, water) - e) / slope) : SteamTable.T0;
             }
@@ -1159,20 +1214,20 @@ namespace RealisticFuelUse
         private double NodeHeat(int i, double water) => water * SteamTable.Hf[i] + Ms * SteelCp * (SteamTable.T0 + SteamTable.Step * i - Tair);
 
         // Coal an hour for heat Q an hour from an established fire: Q as lb of water at Lref, over the evaporation at that rate.
-        internal double CoalFor(double q) => q > 0 && Grate > 0 && Lref > 0 ? Burn.CoalForMaking(q / Lref, Grate) : 0.0;
+        internal double CoalFor(double q) => q > 0 && Grate > 0 && Lref > 0 ? Burn.CoalForMaking(q / Lref / Gain, Grate) : 0.0;
 
         internal double Target(FireMode m) => m == FireMode.Hot ? Ts : (m == FireMode.Banked ? Tbank : SettleF);
 
-        // 0.3.0, the injector trick: the glass's reserve (lb; none for a store with no feed), what this setting may borrow of
+        // The injector trick: the glass's reserve (lb; none for a store with no feed), what this setting may borrow of
         // it, and the most of the draw the feed may be cut by.
         internal double Reserve => Feed ? ReserveShare * Mw : 0.0;
 
-        // 0.4.2: what the Out bed burns, lb a sq ft of grate an hour. Standing (nothing drawing the fire) it smoulders at NatBurn, the
+        // What the Out bed burns, lb a sq ft of grate an hour. Standing (nothing drawing the fire) it smoulders at NatBurn, the
         // coal a banked fire burns to hold its level (Qbank; the bank is the same bed with the dampers shut); `steam` lb an hour sent up the
         // stack (the engine's work, or a blower) draws it harder, by the coal that makes that steam, never past the grate limit.
-        internal double BedRate(double steam) => Grate > 0 ? Math.Min(CapRate, NatBurn + Burn.CoalForMaking(Math.Max(0.0, steam), Grate) / Grate) : 0.0;
+        internal double BedRate(double steam) => Grate > 0 ? Math.Min(CapRate, NatBurn + Burn.CoalForMaking(Math.Max(0.0, steam) / Gain, Grate) / Grate) : 0.0;
         // the heat (BTU an hour into the water) a bed burning `rate` lb a sq ft an hour gives (the evaporation curve, as the fire's own)
-        internal double BedHeat(double rate) => Grate > 0 && Lref > 0 ? Lref * Burn.MakingFor(Math.Max(0.0, rate) * Grate, Grate) : 0.0;
+        internal double BedHeat(double rate) => Grate > 0 && Lref > 0 ? Gain * Lref * Burn.MakingFor(Math.Max(0.0, rate) * Grate, Grate) : 0.0;
         internal double BorrowCap => Tune.Injector == Tuning.InjBold ? Reserve : (Tune.Injector == Tuning.InjCautious ? 0.5 * Reserve : 0.0);
         internal double CutMax => Tune.Injector == Tuning.InjBold ? 1.0 : (Tune.Injector == Tuning.InjCautious ? 0.5 : 0.0);
 
@@ -1198,7 +1253,7 @@ namespace RealisticFuelUse
         internal const double PaceG0 = 0.3, PaceG1 = 1.7;
         private static readonly double PaceLn = Math.Log(PaceG1 / PaceG0);
         // the heat the relight must put in from its start (eTot), the heat at its start, and r0, for a pace (1 or 2) and its minutes; false for no relight
-        // 0.6.0 weather: for the Out to Hot pace the climb starts at the air's temperature when the relight was lit (dT: that temperature less 70 F, kept in BoilerState.PaceDT), so the setting's
+        // Weather: for the Out to Hot pace the climb starts at the air's temperature when the relight was lit (dT: that temperature less 70 F, kept in BoilerState.PaceDT), so the setting's
         // minutes are exact from the actual cold store in any weather; the Banked to Hot pace starts at the bank's level whatever the air does. dT 0 is the old 70 F.
         private bool PaceBasis(int pace, double minutes, double water, double dT, out double eStart, out double eTot, out double r0)
         {
@@ -1253,19 +1308,19 @@ namespace RealisticFuelUse
         internal double T;
         internal int Pace;
         internal double PaceMin;
-        // 0.6.0 weather: the air's temperature less 70 F when an Out to Hot relight was lit (0 with no weather: the old 70 F start), kept so the climb's minutes stay exact as the air moves
+        // Weather: the air's temperature less 70 F when an Out to Hot relight was lit (0 with no weather: the old 70 F start), kept so the climb's minutes stay exact as the air moves
         internal double PaceDT;
         internal bool Lit;
         internal double Live;
         internal double Water;
-        internal double Boost;   // 0.3.0: how far a hot fire has built up toward its spare capacity for a recovery (0..1, memory only)
-        // 0.4.2: the coal on the grate, lb a sq ft (NaN: not known yet, worked out at the next step from the fire's burn; a fire that has
+        internal double Boost;   // how far a hot fire has built up toward its spare capacity for a recovery (0..1, memory only)
+        // The coal on the grate, lb a sq ft (NaN: not known yet, worked out at the next step from the fire's burn; a fire that has
         // just been lit builds up from 0). Out with M above 0 is a bed burning down; Out at 0 is dead. Start: M when this Out began (the
         // "N% left" is against it; 0 for a fire that is not a burning bed). Saved ("fw", "fw0").
         internal double M;
         internal double Start;
 
-        // 0.3.0: water the fireman has let the glass drop by (lb; 0 for a store with no feed)
+        // Water the fireman has let the glass drop by (lb; 0 for a store with no feed)
         internal double Borrowed(Boiler b) => b.Feed ? Math.Max(0.0, b.Mw - Water) : 0.0;
 
         // No saved state: the vanilla engine, hot at full pressure.
@@ -1280,30 +1335,30 @@ namespace RealisticFuelUse
         internal double WorkSteam;    // lb/h to the cylinders while working
         internal double WorkSeconds;  // how much of the step that is (trains don't move through a skip)
         internal double AuxLb;        // the auxiliaries' steam over the whole step (pump, leaks, dynamo, whistle), lb
-        // 0.6.0 weather: the air by the clock. With AirAt given, each sub-step of a Step works in the air at its own middle (AtHours, the game hour the step starts at, plus the time done), so a
+        // Weather: the air by the clock. With AirAt given, each sub-step of a Step works in the air at its own middle (AtHours, the game hour the step starts at, plus the time done), so a
         // night's skip cools as the same night in seconds does; NaN there means no weather (the reference 70 F). Null: the boiler's Wx as it stands. The rain and the feed water's
         // temperature stay as Wx has them (rain is only known for now; the tender's water is a day's mean, Heat.FeedWaterF).
         internal Func<double, double> AirAt;
         internal double AtHours;
-        internal double DraftSteam;   // 0.4.2: steam an hour sent up the stack besides the work (a blower); 0 from the mod (the game has no blower control), drives an Out bed
+        internal double DraftSteam;   // steam an hour sent up the stack besides the work (a blower); 0 from the mod (the game has no blower control), drives an Out bed
     }
 
     internal struct BalanceOut
     {
         internal double Coal, Steam, Blown;         // over the step: lb coal the tender gives (the coal for the steam made, Burned, plus the grate's bed, Bed), lb steam drawn, lb blown at the safety valve
-        internal double Burned, Bed;                // 0.4.2: over the step, the coal for the steam made, and the coal the tender gave the grate's bed (lb; negative: the bed fed the fire). Coal = Burned + Bed
+        internal double Burned, Bed;                // over the step, the coal for the steam made, and the coal the tender gave the grate's bed (lb; negative: the bed fed the fire). Coal = Burned + Bed
         // at the end of the step, per hour:
         internal double CoalRate, SteamRate, BlowRate, Loss, Fire, Making, Blower, Waste;   // Loss: to the air; Fire: into the water; Waste: up the stack (the hot-loss setting's extra)
-        // 0.3.0: the water the injector put in (lb over the step; per hour at its end: the draw, less while the fireman borrows,
+        // The water the injector put in (lb over the step; per hour at its end: the draw, less while the fireman borrows,
         // more while he repays), the heat going into the store (BTU an hour at the end: positive while the pressure climbs) and
         // the water borrowed at the end (lb)
         internal double Fed, FeedRate, Net, Borrowed;
-        // 0.4.2: the share (0 to 1) of the steam the engine asked for that it cannot draw at the end of the step; 0 unless the fire
+        // The share (0 to 1) of the steam the engine asked for that it cannot draw at the end of the step; 0 unless the fire
         // is Out under the injector's pressure and the glass is at the reserve's floor (1 there). The pull is multiplied by 1 - Short.
         internal double Short;
     }
 
-    // 1.4.0 (the "can move in" time of a warming engine jumped 57 m, 1 h 6 m, 55 m, 48 m between readings): the Fire tab's time to move is worked from the model's own
+    // The Fire tab's "can move in" time of a warming engine is worked from the model's own
     // plan, but two of its inputs are one second's reading, and a second's reading follows the pump, the whistle, the injector and a donor's spare steam: the
     // heat a steam hose is putting in (Rec.WarmBtuH) and the net heat of a lit fire climbing back (BalanceOut.Net). Here they are averaged, time constant Tau
     // game seconds [E: a few minutes, long against the pump's cycle, short against a real change]. A real change of the fire starts the average again from
@@ -1391,20 +1446,20 @@ namespace RealisticFuelUse
             double blower = s.Mode == FireMode.Hot && x.Generating && steam ? Math.Max(0.0, Burn.BlowerSteamPerHs * b.Hs - ws) : 0.0;
             double draw = steam ? ws + aux + blower : 0.0;
             double hg = SteamTable.HgAt(t);
-            double hfd = b.FeedH;   // 0.6.0 weather: the feed water's enthalpy (the tender's temperature), the 70 F figure with no weather
+            double hfd = b.FeedH;   // Weather: the feed water's enthalpy (the tender's temperature), the 70 F figure with no weather
             double perLb = b.Feed ? hg - hfd : hg;
             double qu = draw * perLb;
             double loss = b.LossAt(t);
             double e = b.Heat(t, s.Water), q = 0, coal = 0;
             double waste = 0.0;   // heat a hot fire sends up the stack beyond the boiler's own loss (the hot-loss setting)
             bool tracks = false;   // the fire follows the loss (a relight, a hot fire): the store's change is the fire's own
-            // 0.3.0: the injector puts in `fed` lb an hour: the draw, unless the fireman borrows from the glass (less) or repays
+            // The injector puts in `fed` lb an hour: the draw, unless the fireman borrows from the glass (less) or repays
             // it (more); `injector` says it differs, and only then do the sums below take the new form (bit for bit 0.2.x else)
             double fed = draw;
             bool injector = false;
             double deficit = 0.0;
             bool hot = false;
-            double mLeft = s.M;   // 0.4.2: the coal on the grate after this sub-step
+            double mLeft = s.M;   // the coal on the grate after this sub-step
             if (s.Mode == FireMode.Out && s.M > 0)
             {
                 // the player's Out: no coal is fired, the bed burns at the rate the draft allows (the engine's steam up the stack, a blower,
@@ -1421,7 +1476,7 @@ namespace RealisticFuelUse
             else if (s.Pace > 0 && t < b.Target(s.Mode))
             {
                 // a relight: the store gains the pace's heat; the loss and the steam drawn meanwhile at the fire's own rate
-                double r = h > 0 ? b.PaceHeat(s.Pace, s.PaceMin, t, s.Water, h, s.PaceDT) / h : b.PaceAt(s.Pace, s.PaceMin, t, s.Water, s.PaceDT);   // 0.6.0: the fire grows as the store warms (Boiler.PaceAt); the average over this sub-step
+                double r = h > 0 ? b.PaceHeat(s.Pace, s.PaceMin, t, s.Water, h, s.PaceDT) / h : b.PaceAt(s.Pace, s.PaceMin, t, s.Water, s.PaceDT);   // the fire grows as the store warms (Boiler.PaceAt); the average over this sub-step
                 q = Math.Min(b.Qcap, loss + qu + r);
                 double gain = Math.Max(0.0, Math.Min(r, q - loss - qu));
                 double room = Math.Max(0.0, b.Heat(b.Target(s.Mode), s.Water) - e);
@@ -1432,7 +1487,7 @@ namespace RealisticFuelUse
             else if (s.Mode == FireMode.Hot)
             {
                 // a hot fire holds working pressure: it covers the loss and the steam drawn, and makes up a deficit, to its cap.
-                // 0.3.0: the make-up is the larger of the 2-minute tail and the spare capacity the fire has built up to (Boost).
+                // The make-up is the larger of the 2-minute tail and the spare capacity the fire has built up to (Boost).
                 hot = true;
                 deficit = Math.Max(0.0, b.Heat(b.Ts, s.Water) - e);
                 waste = (b.Tune.HotLoss - 1.0) * loss;
@@ -1480,13 +1535,13 @@ namespace RealisticFuelUse
                 double quAux = steam ? aux * perLb : 0.0;
                 double cover = Burn.Clamp01((b.Tbank + Boiler.BankBandF - t) / Boiler.BankBandF);
                 double quFire = cover * quAux;
-                double qb = b.QbankNow;   // 0.6.0 weather: the bank's hold in this air
+                double qb = b.QbankNow;   // Weather: the bank's hold in this air
                 q = Math.Min(b.Qcap, qb + quFire) + Math.Min(Burn.Clamp01(s.Live) * Math.Max(0.0, b.Qcap - qb - quFire), Math.Max(0.0, qu - quAux));
                 coal = b.CoalFor(q);
             }
-            // 0.4.2: with the fire Out the fireman holds off the injector while the glass is in its safe band (feeding cold water costs
+            // With the fire Out the fireman holds off the injector while the glass is in its safe band (feeding cold water costs
             // pressure and there is no fire to win it back), feeds the draw once the glass is at the reserve's floor, and can't feed
-            // at all under the injector's working pressure (then the water falls with the steam drawn). Same as 0.4.1 for every other fire.
+            // at all under the injector's working pressure (then the water falls with the steam drawn).
             bool noFeed = false;
             if (b.Feed && s.Mode == FireMode.Out && steam)
             {
@@ -1526,7 +1581,7 @@ namespace RealisticFuelUse
                          : injector ? Math.Max(b.Mw - b.Reserve, Math.Min(b.Mw, s.Water + (fed - draw) * h)) : s.Water;
             double eMax = b.Heat(b.Ts, water), blown = 0;
             if (eNew > eMax) { blown = (eNew - eMax) / Math.Max(1.0, SteamTable.HgAt(b.Ts) - (b.Feed ? hfd : 0.0)); eNew = eMax; }
-            double eMin = b.Heat(Math.Min(t, b.SettleF), water);   // 0.6.0 weather: an Out store settles at the air's temperature, never under TFloor
+            double eMin = b.Heat(Math.Min(t, b.SettleF), water);   // Weather: an Out store settles at the air's temperature, never under TFloor
             if (eNew < eMin) eNew = eMin;
             s.Water = water;
             s.T = b.TempOf(eNew, water);
@@ -1547,10 +1602,10 @@ namespace RealisticFuelUse
                     if (dm < -burnt) dm = -burnt;
                     o.Bed += dm * b.Grate; o.Coal += dm * b.Grate;
                     s.M += dm;
-                    if (s.Start > 0 && Math.Abs(s.M - mt) <= Boiler.BedSettled) s.Start = 0.0;   // 1.6.3: the bed is built to what the fire calls for: no old full to measure against
+                    if (s.Start > 0 && Math.Abs(s.M - mt) <= Boiler.BedSettled) s.Start = 0.0;   // the bed is built to what the fire calls for: no old full to measure against
                 }
             }
-            if (s.Pace > 0 && s.T >= b.Target(s.Mode) - 1e-6) { s.Pace = 0; if (s.Mode != FireMode.Out) s.Start = 0.0; }   // 1.6.3: the climb is done: the bed is the fire's own now, an Out from here reads 100%
+            if (s.Pace > 0 && s.T >= b.Target(s.Mode) - 1e-6) { s.Pace = 0; if (s.Mode != FireMode.Out) s.Start = 0.0; }   // the climb is done: the bed is the fire's own now, an Out from here reads 100%
             if (s.Mode == FireMode.Banked)
                 s.Live = Burn.Clamp01(s.Live + (ws > 0 ? h : -h) / b.LiveH);
             else s.Live = 0;
@@ -1573,18 +1628,18 @@ namespace RealisticFuelUse
         {
             var n = s;
             n.Live = 0; n.Boost = 0;
-            // 1.6.3: the reference of "N% left" (Start) rides through a lit fire that is still building its bed back: a tap of Hot or Banked on a burning bed keeps the bed's coal (M) and the full it is measured against
+            // The reference of "N% left" (Start) rides through a lit fire that is still building its bed back: a tap of Hot or Banked on a burning bed keeps the bed's coal (M) and the full it is measured against
             n.Start = to != FireMode.Out && s.Start > 0 && !double.IsInfinity(s.Start) ? s.Start : 0;
             if (to == FireMode.Out) { n.Mode = to; n.Pace = 0; n.PaceMin = 0; n.PaceDT = 0; n.Lit = false; n.M = 0; return n; }
             if (s.T < b.Target(to) - 0.5)
             {
                 n.Pace = to == FireMode.Hot && s.T >= b.Tbank - 0.5 ? 2 : 1;
                 n.PaceMin = n.Pace == 2 ? bankMin : outMin;
-                // 0.6.0 weather: an Out to Hot relight starts from the air as it is now, or from the store's own temperature when that is lower (a store still colder than a warming day's air);
+                // Weather: an Out to Hot relight starts from the air as it is now, or from the store's own temperature when that is lower (a store still colder than a warming day's air);
                 // one already under way keeps the start it was lit at (this is asked again at every look at the Fire tab). With no weather the store is never under 70 F: 0, the old start.
                 n.PaceDT = n.Pace != 1 ? 0.0 : (s.Mode != FireMode.Out && s.Pace == 1 ? s.PaceDT
                            : Math.Max(Boiler.TFloor, double.IsNaN(s.T) ? b.SettleF : Math.Min(s.T, b.SettleF)) - Boiler.Tair);
-                n.Lit = s.Mode != FireMode.Out || s.M > 0;   // 0.4.2: a bed still burning is a lit fire (the 0.7 coal rate)
+                n.Lit = s.Mode != FireMode.Out || s.M > 0;   // a bed still burning is a lit fire (the 0.7 coal rate)
             }
             else { n.Pace = 0; n.PaceMin = 0; n.PaceDT = 0; n.Lit = false; }
             n.Mode = to;
@@ -1604,11 +1659,11 @@ namespace RealisticFuelUse
             if (!(b.Grate > 0) || (!(keepBed && measured) && (double.IsNaN(q0) || double.IsInfinity(q0) || !(q0 > 0)))) return n;
             double m = measured ? s.M : b.BedFor(b.CoalFor(q0) / b.Grate);
             if (m - Boiler.FwDead <= 1e-9) return n;
-            n.M = m; n.Start = Math.Max(m, Carried(s));   // 1.6.3: a bed that left Out only a moment ago (its building not done) is still against the full it burned down from
+            n.M = m; n.Start = Math.Max(m, Carried(s));   // a bed that left Out only a moment ago (its building not done) is still against the full it burned down from
             return n;
         }
 
-        // 1.6.3: the full a lit fire's bed is still measured against after an Out (BoilerState.Start; 0 for none, a fire in Out has its own)
+        // The full a lit fire's bed is still measured against after an Out (BoilerState.Start; 0 for none, a fire in Out has its own)
         internal static double Carried(BoilerState s) => s.Mode != FireMode.Out && s.Start > 0 && !double.IsInfinity(s.Start) ? s.Start : 0.0;
 
         // The share (0 to 1) of an Out bed's burnable coal left: the Fire tab's "N% left". 0 for a fire that isn't a burning bed.
@@ -1618,9 +1673,9 @@ namespace RealisticFuelUse
             return Burn.Clamp01((s.M - Boiler.FwDead) / (s.Start - Boiler.FwDead));
         }
 
-        // /rfu pressure (0.2.1, a test tool): the store at the temperature that makes `psi` (clamped 0 to working), its heat following
+        // /rfu pressure (a test tool): the store at the temperature that makes `psi` (clamped 0 to working), its heat following
         // from the temperature and the water it holds (Boiler.Heat); a banked fire, or a hot one still being relit, that is now
-        // under its level comes back up at the relight's pace (Change), one over it falls by the loss. 0.3.0: a hot fire that
+        // under its level comes back up at the relight's pace (Change), one over it falls by the loss. A hot fire that
         // isn't being relit makes its deficit up as it would after a hard pull (the recovery at the cap), with no pace.
         internal static BoilerState SetPressure(Boiler b, BoilerState s, double psi, int outMin, int bankMin)
         {
@@ -1633,7 +1688,7 @@ namespace RealisticFuelUse
             return Change(b, n, s.Mode, outMin, bankMin);
         }
 
-        // /rfu fire (0.2.1, a test tool): the mode at once, no relight cost and no wait. Hot and Banked bring the store up to their
+        // /rfu fire (a test tool): the mode at once, no relight cost and no wait. Hot and Banked bring the store up to their
         // level in one step (a store already hotter falls by the loss, as it does); Out leaves the store as it is, to cool.
         internal static BoilerState Jump(Boiler b, BoilerState s, FireMode to)
         {
@@ -1645,7 +1700,7 @@ namespace RealisticFuelUse
         }
 
         // Game hours until the store reaches temperature `goal` on the relight under way (NaN when none is, 0 when there).
-        // `extra`: BTU an hour a hose is putting into the store as well (0.6.0, steam from a hot engine), projected at its present rate with the fire's.
+        // `extra`: BTU an hour a hose is putting into the store as well (steam from a hot engine), projected at its present rate with the fire's.
         internal static double HoursTo(Boiler b, BoilerState s, double goal, double extra = 0.0)
         {
             if (s.T >= goal - 1e-6) return 0.0;
@@ -1653,7 +1708,7 @@ namespace RealisticFuelUse
             return b.PaceHours(s.Pace, s.PaceMin, s.T, s.Water, goal, extra, s.PaceDT);
         }
 
-        // 0.3.0: game hours until the store reaches temperature `goal` at `net` BTU an hour into it (a lit fire climbing back after
+        // Game hours until the store reaches temperature `goal` at `net` BTU an hour into it (a lit fire climbing back after
         // a sag, at the rate the last step put heat in); NaN when it isn't climbing, 0 when there.
         internal static double HoursClimb(Boiler b, BoilerState s, double goal, double net)
         {
@@ -1663,7 +1718,7 @@ namespace RealisticFuelUse
 
         // What a relight to Hot from now would cost and take: the heat the store still lacks at the cold coal per BTU (x0.7 for
         // a lit fire), plus the loss and the blower over the ramp at the fire's own rate (the loss at the ramp's middle).
-        // `extra`: BTU an hour a hose puts into the store as well (0.6.0): the time is the heat missing over the fire's pace and the hose's, the coal only the fire's share of that heat.
+        // `extra`: BTU an hour a hose puts into the store as well: the time is the heat missing over the fire's pace and the hose's, the coal only the fire's share of that heat.
         internal static void Quote(Boiler b, BoilerState s, int outMin, int bankMin, out double coal, out double hours, double extra = 0.0)
         {
             coal = hours = 0;
@@ -1671,7 +1726,7 @@ namespace RealisticFuelUse
             BoilerState lit = Change(b, s, FireMode.Hot, outMin, bankMin);
             double heat = b.Heat(b.Ts, s.Water) - b.Heat(s.T, s.Water);
             double x = Math.Max(0.0, extra);
-            hours = b.PaceHours(lit.Pace, lit.PaceMin, s.T, s.Water, b.Ts, x, lit.PaceDT);   // 0.6.0: the fire's growth and a hose's constant heat (Boiler.PaceHours)
+            hours = b.PaceHours(lit.Pace, lit.PaceMin, s.T, s.Water, b.Ts, x, lit.PaceDT);   // the fire's growth and a hose's constant heat (Boiler.PaceHours)
             if (!(hours > 0) || double.IsNaN(hours)) { hours = 0; return; }
             double side = b.LossAt((s.T + b.Ts) / 2.0) + Burn.BlowerSteamPerHs * b.Hs * b.Lref;
             coal = (x > 0 ? Math.Max(0.0, heat - x * hours) : heat) * b.CCold * (lit.Lit ? b.Tune.LitFactor : 1.0) + b.CoalFor(side) * hours;
@@ -1681,17 +1736,17 @@ namespace RealisticFuelUse
     internal static class Fire
     {
         internal const double BankFraction = 0.45;     // [E] banked holds about 40-50% of working pressure
-        // AIR UNTIL PRESSURE (0.1.4): the pump makes no air under a third of working pressure. 0.2.0 keeps the third for the
+        // AIR UNTIL PRESSURE: the pump makes no air under a third of working pressure. The model keeps the third for the
         // pump only (the minimum, 1/3 working); moving is decided by the load (Move).
         internal const double AirFraction = 1.0 / 3.0;
         internal static bool AirAt(double p, double pmax) => p >= AirFraction * pmax - 1e-6;
-        // The Fire tab's "falling" and the feed's `falling` (0.2.1: one rule for both): not rising, losing more than half a psi an
+        // The Fire tab's "falling" and the feed's `falling` (one rule for both): not rising, losing more than half a psi an
         // hour, with pressure to lose.
         internal static bool Falling(bool rising, double psiPerHour, double psi) => !rising && psiPerHour < -0.5 && psi > 0.5;
         // The rising count: a lit fire's pressure climbing back toward its level
         // without a relight (a hot fire after a sag, a bank below its level): gaining more than half a psi an hour, the mirror of
         // Falling, and still short of its level. The Fire tab, the feed's `rising` and /rfu read "rising" for it.
-        // `warmed` (0.6.0): a hose is putting steam in, so even an Out fire climbs.
+        // `warmed`: a hose is putting steam in, so even an Out fire climbs.
         internal static bool Climbing(FireMode mode, bool relight, double psiPerHour, double psi, double levelPsi, bool warmed = false) =>
             (mode != FireMode.Out || warmed) && !relight && psiPerHour > 0.5 && psi < levelPsi - 0.05;
     }
@@ -1704,7 +1759,7 @@ namespace RealisticFuelUse
     //  - What its train needs: [S] starting resistance 25 lb a ton, the default of its setting (AREMA via a secondary source: plain journal bearings above
     //    freezing; roller bearings 5) for every ton coupled, engine and tender included, plus [G] 20 lb a ton per percent of
     //    grade, as TractiveEffortRating and Car.GravityForce have it, the grade under the engine signed along the coming
-    //    move (Move.Along, 0.5.1: a downgrade takes resistance away; direction unknown, the size of the grade). The game itself has no
+    //    move (Move.Along: a downgrade takes resistance away; direction unknown, the size of the grade). The game itself has no
     //    starting resistance (its Davis at 0 mph is 1.3 lb a ton plus 29 a car), so this is stricter than its physics.
     //  - A train too heavy for the engine even at full pressure is the game's to stall, not the fire's: the share needed is
     //    capped at 99%. The optional minimum (a setting, 0 = off) is a floor under it.
@@ -1726,7 +1781,7 @@ namespace RealisticFuelUse
     {
         internal const double GradeLbPerTonPct = 20.0, MaxNeed = 0.99, MovingMph = 0.1;
         internal const double DavisLbPerTon = 1.3, DavisLbPerCar = 29.0;
-        // 0.5.1 (a downhill start said "Not enough steam" at 175 of 180 psi): the grade the start works against is the
+        // The grade the start works against is the
         // grade ALONG THE COMING MOVE, in percent, positive when it climbs (resists) and negative when it falls (helps). `rawPct` is the
         // engine's own Car.Grade x 100 and `dir` the direction of the move in the engine's own frame: +1 toward its F end, -1 the other
         // way, 0 unknown. [G] Gravity's sign is the game's own: Car.GravityForce is the grade times the weight and the
@@ -1754,7 +1809,7 @@ namespace RealisticFuelUse
                  + GradeLbPerTonPct * g * Math.Max(0.0, k.AllTons));
         }
 
-        // 0.5.1: on a train that straddles a crest the engine's own grade is not the train's. The grade term is
+        // On a train that straddles a crest the engine's own grade is not the train's. The grade term is
         // the train's whole gravity along the move in lb: `gravityLb` is the consist's summed gravity force in the engine's frame (each car's
         // own, signed by which way its F end faces; the figure the game's own Auto Engineer sums), positive when it
         // pushes toward the engine's F end. With the way known it is -dir x gravityLb (negative when it helps); with the way unknown it is the
@@ -1800,7 +1855,7 @@ namespace RealisticFuelUse
             groupPull > ownPull && groupPull > 0 ? (ownPull * ownFraction + othersPullNow) / groupPull : ownFraction;
 
         // The share of working pressure it needs to start this train (the starting resistance is a setting, 25 lb a ton).
-        // The whole train starting at once (0.2.x's rule, and a train no longer than the slack): every ton takes starting resistance.
+        // The whole train starting at once (a train no longer than the slack): every ton takes starting resistance.
         internal static double Need(double startPull, double tons, double gradePct, int minPct, double startLbPerTon) =>
             Need(startPull, new Consist { StartTons = tons, AllTons = tons }, gradePct, minPct, startLbPerTon);
 
@@ -1808,7 +1863,7 @@ namespace RealisticFuelUse
             moving ? was : fraction > 0 && fraction >= need - 1e-9;
     }
 
-    // Hook Up (0.3.0: the engineer was brutal on steam starting up, wide open at almost full reverser no matter
+    // Hook Up (the engineer was brutal on steam starting up, wide open at almost full reverser no matter
     // the train; it went 12 on the hill instead of 15). The Auto Engineer's engineer works the reverser as a crew does:
     //  - hook up with speed: the dig's ladder, c = c_run + (0.85 - c_run) e^(-v / 6 mph), in place of the game's
     //    BalancedCutoff, Lerp(0.30, 0.85, e^(-3 v / vmax)), about four times slower;
@@ -1824,8 +1879,8 @@ namespace RealisticFuelUse
         internal double K;              // how far the reverser is dropped toward the most pull (0..1)
         internal double Accel;          // mph a second, averaged
         internal double LastMph, UpS, DownS;
-        internal double GainS;          // 0.5.0: seconds the train has been gaining speed
-        internal double LastShare, ShareTrend;   // 0.5.0: boiler pressure over working pressure, and its averaged change a second
+        internal double GainS;          // seconds the train has been gaining speed
+        internal double LastShare, ShareTrend;   // boiler pressure over working pressure, and its averaged change a second
         internal bool HasShare, Sag;    // LastShare is a reading; the boiler guard is holding the drop released
         internal bool Has;              // LastMph is a reading
     }
@@ -1852,9 +1907,10 @@ namespace RealisticFuelUse
         private static float InverseLerp(float a, float b, float v) => a != b ? Clamp01((v - a) / (b - a)) : 0f;
         internal static float ReverserToCutoff(float absReverser) => absReverser < 0.1f ? 0f : Lerp(0.15f, 0.85f, InverseLerp(0.1f, 1f, absReverser));
         internal static float CutoffToReverser(float cutoff) => Lerp(0.1f, 1f, InverseLerp(0.15f, 0.85f, cutoff));
-        internal static float PowerMultiplier(float absReverser, float absMph, float maxMph)
+        internal static float PowerMultiplier(float absReverser, float absMph, float maxMph) => PowerMultiplierAt(ReverserToCutoff(absReverser), absMph, maxMph);
+        // the same multiplier for a cutoff given as itself (0.15 to 0.85), the game's arithmetic after its ReverserToCutoff
+        internal static float PowerMultiplierAt(float c, float absMph, float maxMph)
         {
-            float c = ReverserToCutoff(absReverser);
             if (c <= 0f) return 0f;
             float m = c * (1f + (float)Math.Log(1f / c)) / 0.988f;
             float low = 1f;
@@ -1909,7 +1965,7 @@ namespace RealisticFuelUse
         // it comes back up at BackS, and also while the train keeps gaining speed; in between it holds (the hysteresis). Stopped: back to the ladder.
         internal const double AccelTau = 2.0, GainMphPerS = 0.01, FullThrottle = 0.99, EasyThrottle = 0.75;
         internal const double UpHoldS = 2.0, DownHoldS = 4.0, DropS = 10.0, BackS = 20.0, StoppedMph = 0.1;
-        // 0.5.0: on the level after a hill the Auto Engineer stays at full throttle while it speeds up, so the
+        // On the level after a hill the Auto Engineer stays at full throttle while it speeds up, so the
         // easing never came and the reverser sat at 85% until set speed, sucking the boiler dry while it slowly accelerated:
         // the drop also comes back up, at the same BackS, while the train has been gaining speed, the throttle open or not. Gaining means
         // the averaged trend over GainReleaseMphPerS (0.02 mph a second, 1.2 mph a minute: a slow creep counts) for GainHoldS in a row; the
@@ -1922,9 +1978,9 @@ namespace RealisticFuelUse
         // while the train is stalling on a grade (under StallMph and losing more than StallDecelMphPerS): then the pull wins and the
         // drop rule runs as usual. Pressure not known (NaN): no guard.
         internal const double BoilerSagShare = 0.88, BoilerRecoverShare = 0.92, BoilerFallPerS = 0.0005, StallMph = 10.0, StallDecelMphPerS = 0.03;
-        // 0.4.0: `regulator` is the Auto Engineer's notch, what it asks of the engine (the game's throttle property), not the
+        // `regulator` is the Auto Engineer's notch, what it asks of the engine (the game's throttle property), not the
         // regulator the 1916 rule then sets (Rule.Split holds that wide open above the floor).
-        // 0.4.2: `slipping` (any driver set of this engine is slipping, the game's own DriverWheelState.IsSlipping): the train stops gaining while the
+        // `slipping` (any driver set of this engine is slipping, the game's own DriverWheelState.IsSlipping): the train stops gaining while the
         // wheels spin, which is no reason to drop the reverser down (a longer cutoff slips worse). Held: no drop, no hook back, the hold timer at 0.
         internal static void Step(ref HookState h, double regulator, double mph, double dt, bool slipping = false, double boilerShare = double.NaN)
         {
@@ -1962,7 +2018,7 @@ namespace RealisticFuelUse
         // The grade enters the need signed, as the game signs it (GradeLb): `needLb` is the need
         // on the flat, `gradeLb` the pull of gravity against the start (negative when it helps), and when gravity helps by
         // more than the game's own zero the throttle is never over the game's figure, which already counts that help. The move
-        // check (Move) signs the grade along the move too (0.5.1, Move.Along: it asks whether the engine could move the train at all).
+        // check (Move) signs the grade along the move too (Move.Along: it asks whether the engine could move the train at all).
         internal const double StartMargin = 1.25, StartWaitS = 3.0, StartStepS = 2.0, Eighth = 0.125;
         internal const double GravityZeroLb = 0.01;     // [G] the game's IsZero: under 0.01 is none
         // The grade's resistance on a start as the game builds it: `gravityLb` is the consist's
@@ -2002,7 +2058,7 @@ namespace RealisticFuelUse
     // should be left at 25 per cent cut-off and the throttle partly closed as necessary. With locomotives using superheated steam it
     // is well to use 15 per cent cut-off instead of 25 per cent". (PRR Bulletin 6 Rev., 1912, par. 18 says the same with one quarter.)
     //
-    // What the game gives to work with ([G], each read in the 0.6.2 code, CHECKS C38 to C41):
+    // What the game gives to work with ([G], each read in the 0.6.2 code):
     //  - pull = regulator x TE(pressure, speed) x ReverserPowerMultiplier(reverser, speed) x piston speed efficiency
     //   : linear in the regulator, so one pull can be made by many pairs of regulator and reverser;
     //  - the Auto Engineer asks for pull as a throttle notch in eighths, which its planner turns into pull as notch x a table of
@@ -2149,23 +2205,337 @@ namespace RealisticFuelUse
         }
     }
 
+    // The piston speed factor: the share of its pull a steam engine keeps at high piston speed. The game's own (TrainMath.PistonSpeedEfficiency)
+    // is 1 up to 1,200 ft a minute, then a straight fall to 0.3 at 1,800 and never under 0.1, so an engine with 69 in. drivers and a 32 in. stroke loses 70 percent of its pull between 46 and 69 mph.
+    // Period practice and the tests of period engines show a far gentler loss, so this mod puts its own result in the game's place (PistonHook):
+    //   the common curve, for every engine: 1 up to 1,200 ft a minute, then 1 - 0.00025 x (speed - 1,200), never under 0.6 (0.90 at 1,600, 0.80 at 2,000). [E] The slope is a fit between two
+    //     tests of piston valve engines: the PRR K4s No. 5341 on the Altoona plant, indicated hp held to 1,570 ft/min within 5 percent of its peak and 0.78 of it at 1,960 (a slope of 0.00033)
+    //     (Railway Age, March 8 1941, pp. 405-410, Fig. 3, read off the graph), and the NYC L-3 Mohawk's drawbar hp curve, 0.85 of its peak at 1,950 (0.00023) (Railway Age, September 6 1941, pp. 377-379,
+    //     Fig. 2, read off the graph); its road test made the most drawbar power at 58 mph, 1,413 ft/min (Railway Age, June 26 1943, p. 1250). Past 2,000 ft/min nothing is sourced, so the floor is a
+    //     round figure, 0.6, that no stock engine reaches.
+    //   the poppet valve curve, for an engine the data marks (engines.json "valves": "poppet"): 1 up to 1,500, then 1 - 0.0001 x (speed - 1,500), never under 0.6 (0.95 at 2,000). [E] The K4s No. 5399 with Franklin
+    //     poppet valves made 4,267 indicated hp at 1,493 ft/min and 4,099 at 1,974, 96 percent of its peak (Railway Age, March 8 1941, pp. 405-410, Table IV).
+    // The ALCO speed factor table of the period (Wood, Principles of Locomotive Operation and Train Control, 1916, Fig. 12) holds a superheated engine's indicated hp flat from 1,000 to 1,700 ft/min, and the
+    // AAR's 1939 report took indicated hp as constant above 1,000 (Railway Age, April 22 1939, pp. 700-701), so neither curve is above what the period's own method gave.
+    // The speed is worked as the game works it, in single precision, from the stroke and driver in inches, so an engine at or under 1,200 ft/min gets the game's own 1, bit for bit.
+    internal static class Piston
+    {
+        internal const float Knee = 1200f, Slope = 0.00025f, Floor = 0.6f;               // [E] the common curve
+        internal const float PoppetKnee = 1500f, PoppetSlope = 0.0001f, PoppetFloor = 0.6f;   // [E] the poppet valve curve
+        internal const float GameKnee = 1200f, GameSpan = 600f, GameDrop = 0.7f, GameFloor = 0.1f;   // [G]
+        internal const float SameInches = 0.001f;   // two engines' dimensions are the same engine's when each differs by less than this many inches (the game works every driver diameter the same way, a wheelset's metres at 39.37008 an inch)
+
+        // ft a minute of both strokes of the piston, as the game works it: the stroke and the driver in feet, rpm from the speed, 2 x stroke x rpm
+        internal static float Speed(float strokeIn, float driverIn, float mph)
+        {
+            float driverFt = driverIn / 12f;
+            float strokeFt = strokeIn / 12f;
+            float rpm = mph * 88f / ((float)Math.PI * driverFt);
+            return 2f * strokeFt * rpm;
+        }
+
+        // the curve's factor at a piston speed: 1 up to its knee, a straight fall of its slope, never under its floor
+        internal static float Factor(float pistonSpeed, bool poppet)
+        {
+            float knee = poppet ? PoppetKnee : Knee, slope = poppet ? PoppetSlope : Slope, floor = poppet ? PoppetFloor : Floor;
+            if (pistonSpeed <= knee) return 1f;
+            float f = 1f - slope * (pistonSpeed - knee);
+            return f < floor ? floor : f;
+        }
+
+        // the game's own factor at a piston speed, worked here for the debug log and the gate's oracles
+        internal static float GameFactor(float pistonSpeed)
+        {
+            if (pistonSpeed <= GameKnee) return 1f;
+            float v = (pistonSpeed - GameKnee) / GameSpan;
+            v = v < 0f ? 0f : (v > 1f ? 1f : v);
+            float f = 1f - v * GameDrop;
+            return f > GameFloor ? f : GameFloor;
+        }
+
+        // the result this mod puts in the game's place for an engine's dimensions at a speed: the curve of the engine's valves, or the game's own result when the speed is not a number
+        internal static float Result(float strokeIn, float driverIn, float mph, bool poppet, float game)
+        {
+            float ps = Speed(strokeIn, driverIn, mph);
+            return float.IsNaN(ps) ? game : Factor(ps, poppet);
+        }
+
+        // two sets of dimensions are one engine's
+        internal static bool Same(float a, float b) => Math.Abs(a - b) < SameInches;
+    }
+
+    // THE MODERN ENGINE. The game's pull for a steam engine is its starting pull times a falloff that holds the power near what a boiler rule of 1916 gives (12 lb of steam a sq ft of heating
+    // surface an hour at 23 lb an indicated hp-hour), times the reverser's multiplier, times the piston speed factor. For an engine of the late 1930s and 1940s that is about half of
+    // what such engines made on test. An engine this mod's own table marks Modern (EngineSpec.Modern) gets instead, through one postfix on TrainMath.TractiveEffort (SuperHook):
+    //   at the cutoff of most pull, the rated pull x (0.87 / 0.85) x r(piston speed), r the mean effective pressure over boiler pressure of a modern engine, never more than its design boiler carries
+    //   and never less than the same engine unmarked. The falloff the game multiplies by its reverser multiplier is that figure over the best multiplier at the speed (so the cutoff of most pull lands on
+    //   it and a shorter cutoff costs pull exactly as it does today), and the piston speed factor is 1 (the curve carries the piston speed).
+    //   r: curve 3 of the speed factor figure in Railway Age, March 10 1928, p. 575 (Fig. 1, "high speed passenger locomotives when a Type E superheater and a feedwater heater is used"), read off the
+    //   graph [E] at 15 points to 1,450 ft a minute. Past its end the indicated power is held (the period practice: Railway Age, April 22 1939, p. 700, "the indicated horsepower remains constant above a
+    //   piston speed of 1,000 ft. per min") and falls with the common piston speed curve's slope counted from there (Piston). The 1940 NYC L-3 4-8-2, the B-65's near twin (25 1/2 x 30 in., 250 psi,
+    //   69 in., 4,657 sq ft), made 4,120 drawbar hp at 58 mph on the road (Railway Age, June 26 1943, p. 1250); this rule gives that engine 4,166 [C].
+    //   The design boiler: the K4s No. 5399 on the Altoona test plant evaporated 77,480 lb an hour (Railway Age, March 8 1941, pp. 405-410, Table IV) on 68.7 sq ft of grate and 3,686 sq ft of
+    //   evaporating surface (Table I), at about 17,100 lb of coal an hour [E: Fig. 9, the top point]. Against this mod's evaporation curve at the same coal that is 1.13006 times as much steam [C], and
+    //   21.02 lb a sq ft of evaporating surface. So a modern engine's fire may burn 249/150 of the Grate limit setting (17,100 / 68.7 = 249 lb a sq ft), each lb of coal makes 1.13006 times the steam
+    //   (1.15 more with a feedwater heater: "increases the maximum evaporative capacity from 15 to 20 per cent on any boiler", Railway Age, March 10 1928, p. 579), never more than 21.02 lb a sq ft of
+    //   evaporating surface, or the engine's own sourced figure where the table gives one. Its steam an indicated hp-hour is this mod's own rate x TypeERate (17.5 / 20.8 x 0.85 / 0.75; "20.8 lb. per horsepower-hour has been
+    //   used universally" for the old engines; with a Type E superheater, 225 to 275 lb and large grates "a steam rate of 17 1/2 lb. per indicated horsepower including auxiliaries, can be safely used",
+    //   Railway Age, March 10 1928, p. 576).
+    // The pull's table is made once per marked engine size at each world load, from the game's definition and this mod's own table at the default grate limit (never a setting, a player's file or the
+    // boiler's state), so every machine in a game works the same pull.
+    internal static class SuperPower
+    {
+        // curve 3: piston speed ft a minute, and the mean effective pressure over boiler pressure there [E] (the figure's grid found by pixel on a 500 dpi scan)
+        internal static readonly double[] CurvePs = { 0, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1450 };
+        internal static readonly double[] CurveRatio = { 0.935, 0.915, 0.890, 0.855, 0.815, 0.775, 0.725, 0.680, 0.640, 0.600, 0.565, 0.530, 0.500, 0.475, 0.460 };
+        internal const double CurveEnd = 1450.0;              // [E] the figure's last point
+        internal const double RatedShare = 0.85;              // [G] the rated pull's share of boiler pressure
+        internal const float TopAdd = 7f;                     // [G] the middle of the game's 5 to 9 mph over the driver's inches it draws each engine's top speed from
+        internal const double CylShare = 0.985;               // [E] the cylinders' share of the design boiler's steam (its own loss of 0.20 lb a sq ft an hour and the pump and dynamo take the rest)
+        // [P] the steam rate of a Type E engine over the old one's: 17.5 / 20.8 times 0.85 / 0.75, so that its product with the superheat saving is what it was (0.85 x 17.5 / 20.8 = 0.715
+        // of a saturated engine's) and the modern engines' steam, coal, pull table and boiler gate do not move with the saving. Its anchor is the Lima A-1's road test: a Type E engine (240 psi,
+        // 209 F, a feedwater heater) read 20.16 lb an indicated hp-hour excluding auxiliaries at 16.16 mph and 43.7 percent (Railway Age, September 12 1925, nine runs; this rate reads 0.92 to 1.09 of
+        // them). The bare ratio 17.5 / 20.8 would count pressure twice (the 17.5 is a 225 to 275 psi figure and WSat already lowers the rate with pressure), which the old saving of 0.85 hid.
+        internal const double TypeERate = 17.5 / 20.8 * 0.85 / 0.75;
+        internal const double FiringModern = 249.0;           // [E] lb of coal a sq ft of grate an hour at the most the tested 1940 boiler made
+        internal const double K4Evap = 77480.0, K4Grate = 68.7, K4EvapHs = 3686.0, K4Coal = 17100.0;   // [P] the K4s No. 5399's net evaporation, grate and evaporating surface; [E] its coal
+        internal static readonly double EvapGain = K4Evap / Burn.MakingFor(K4Coal, K4Grate);         // [C] 1.13006: that boiler's steam over this mod's curve at the same coal and grate
+        internal const double PerHs = K4Evap / K4EvapHs;      // [C] 21.0201 lb of steam a sq ft of evaporating surface an hour
+        internal const double FwhGain = 1.15;                  // [P] a feedwater heater's gain, the lower figure
+        internal static readonly double CapMult = FiringModern / Tuning.GrateCapDefault;   // the modern fire's limit over the setting's (1.66 at the default)
+        internal const double BoilerFloor = 0.97, BoilerTop = 1.10;   // the design boiler over what the cylinders ask at their peak must sit here for a marked row (a gate holds it)
+
+        // the curve at a piston speed: linear between its points; past its end the indicated power held (r x speed constant)
+        internal static double Ratio(double ps)
+        {
+            if (double.IsNaN(ps) || ps <= 0.0) return CurveRatio[0];
+            double x = ps < CurveEnd ? ps : CurveEnd;
+            int i = 1;
+            while (i < CurvePs.Length - 1 && x > CurvePs[i]) i++;
+            double r = CurveRatio[i - 1] + (CurveRatio[i] - CurveRatio[i - 1]) * (x - CurvePs[i - 1]) / (CurvePs[i] - CurvePs[i - 1]);
+            return ps <= CurveEnd ? r : r * CurveEnd / ps;
+        }
+
+        // the piston speed curve worked in double (the same knee, slope and floor as Piston's)
+        private static double P(double ps, bool poppet)
+        {
+            double knee = poppet ? Piston.PoppetKnee : Piston.Knee, slope = poppet ? (double)Piston.PoppetSlope : Piston.Slope, floor = poppet ? Piston.PoppetFloor : Piston.Floor;
+            return ps <= knee ? 1.0 : Math.Max(floor, 1.0 - slope * (ps - knee));
+        }
+        // past the curve's end its fall: the valves' piston speed curve counted from the end (piston valves 1 - 0.00025 (ps - 1,200) over its 0.9375 at 1,450; poppet valves are still flat there)
+        internal static double Tail(double ps, bool poppet) => ps <= CurveEnd ? 1.0 : P(ps, poppet) / P(CurveEnd, poppet);
+
+        // the cylinders' best-cutoff pull at the rim over the rated pull
+        internal static double Cyl(double ps, bool poppet) => Burn.MachineEff / RatedShare * Ratio(ps) * Tail(ps, poppet);
+
+        // the game's reverser multiplier at its best over every cutoff from 0.150 to 0.850 in steps of 0.001, and that cutoff (the first of a tie)
+        internal static float Best(float mph, float topMph, out float cutoff)
+        {
+            float best = 0f; cutoff = HookUp.FullGear;
+            for (int i = 0; i <= 700; i++)
+            {
+                float c = 0.15f + i * 0.001f;
+                float m = HookUp.PowerMultiplierAt(c, mph, topMph);
+                if (m > best) { best = m; cutoff = c; }
+            }
+            return best;
+        }
+
+        internal static double Gain(bool fwh) => fwh ? EvapGain * FwhGain : EvapGain;
+
+        // The most steam a modern boiler makes, lb an hour, at a grate limit setting: the engine's own figure scaled by the setting when the table gives one, else the lesser of the fire's
+        // (Gain x the evaporation curve at the setting x 249/150 on the grate) and the surface's (PerHs a sq ft of evaporating surface)
+        internal static double SteamMax(double grate, double hs, bool fwh, double own, double grateCap)
+        {
+            if (own > 0) return own * grateCap / Tuning.GrateCapDefault;
+            double fire = grate > 0 ? Gain(fwh) * Burn.MakingFor(grateCap * CapMult * grate, grate) : 0.0;
+            return hs > 0 ? Math.Min(fire, PerHs * hs) : fire;
+        }
+
+        // The design boiler of a shipped row (lb an hour at the default grate limit): its grate (the row's, or the estimate from its evaporating surface, else the definition's total) and the most
+        // steam of the modern boiler there. Two cylinders, as the game's rating has them.
+        internal static double Design(EngineSpec row, double bore, double stroke, double psi, double driver, double totalHs, out double grate, out string from)
+        {
+            double te0 = Burn.Te0(bore, stroke, psi, driver);
+            double swept = Burn.SweptCuFt(bore, stroke, psi, psi);
+            double hs = row.Hs > 0 ? row.Hs : Burn.HsOrEstimate(totalHs, te0);
+            grate = Burn.GrateFor(row.Grate, row.Hs, te0, totalHs, swept, psi, out from);
+            return SteamMax(grate, hs, row.Fwh == true, row.SteamLbH, Tuning.GrateCapDefault);
+        }
+
+        // The pull table of one marked size: per half mph from 0 to 110 (the rollout's own rows), the falloff the game's TractiveEffort gives in its place, over the rated pull: the lesser of the
+        // cylinders' curve and the design boiler (`steam` lb an hour at full pressure: 375 x 0.87 x CylShare x steam over this mod's Type E rate at the best cutoff x mph x the rated pull), over the
+        // best reverser multiplier at that speed for the engine's middle top speed. `ask` is what the cylinders draw at their peak (lb an hour, at the best cutoff, with the pump and the dynamo).
+        internal static float[] Table(double te0, float strokeIn, float driverIn, double pmax, bool superheated, bool poppet, double steam, out double ask)
+        {
+            var t = new float[HookUp.TableRows];
+            ask = 0.0;
+            float top = driverIn + TopAdd;
+            for (int i = 0; i < t.Length; i++)
+            {
+                float mph = i * HookUp.TableStepMph;
+                double ps = Piston.Speed(strokeIn, driverIn, mph);
+                float m = Best(mph, top, out float c);
+                double w = Burn.PerIhp(pmax, superheated, c, mph, 1.0) * TypeERate;
+                double cyl = Cyl(ps, poppet);
+                double boil = mph > 0f && w > 0 && te0 > 0 ? Burn.HpLbfMph * Burn.MachineEff * CylShare * steam / (w * mph * te0) : double.PositiveInfinity;
+                double env = Math.Min(cyl, boil);
+                t[i] = m > 0f && !double.IsNaN(env) ? (float)(env / m) : 0f;
+                double draw = te0 * env * mph / Burn.HpLbfMph / Burn.MachineEff * w;
+                if (draw > ask) ask = draw;
+            }
+            ask += Burn.PumpSteamLbH + Burn.DynamoSteamLbH;
+            return t;
+        }
+
+        // the table's figure at a speed, by a straight step between its rows (the last row past its end; 0 for a speed that is not a number)
+        internal static float At(float[] t, float mph)
+        {
+            if (t == null || t.Length == 0 || !(mph >= 0f)) return 0f;
+            float x = mph / HookUp.TableStepMph;
+            if (!(x < t.Length - 1)) return t[t.Length - 1];
+            int i = (int)x;
+            return t[i] + (t[i + 1] - t[i]) * (x - i);
+        }
+
+        // what the postfix puts in the game's place: the engine's own result times the piston factor it would have unmarked, or the rated pull at the call's pressure times the table, the greater
+        internal static float Pull(float game, float ownFactor, float ratedPull, float[] t, float mph)
+        {
+            float own = game * ownFactor;
+            float marked = ratedPull * At(t, mph);
+            return marked > own ? marked : own;
+        }
+
+        // the game's own falloff, worked here for the debug log: the rated pull over (1 + (v / vp)^4)^0.25, vp = 375 x (surface x 12 x 0.87 / 23) / rated pull
+        internal static double GameFalloff(double te0, double hs, double mph)
+        {
+            if (!(te0 > 0)) return 0.0;
+            if (mph < 0.001) return te0;
+            double vp = hs > 0 ? Burn.HpLbfMph * (hs * 12.0 * 0.87 / 23.0) / te0 : 15.0;
+            if (!(vp > 0.1)) vp = 15.0;
+            return te0 / Math.Pow(1.0 + Math.Pow(mph / vp, 4.0), 0.25);
+        }
+    }
+
+    // The trailing truck booster, the game-free half: a small two-cylinder engine on the trailing truck's rear axle, an option a player buys for one engine (BoosterHook).
+    // Its pull is size x F(mph) x (boiler pressure over its most) x regulator, never over a quarter of the load on its axle (Limit), from 0 mph up to its cut-out speed.
+    // F is the 1926 chart of a standard long cutoff booster on a 36 in. wheel at 250 psi (Railway Age 1926-06-14 p. 1783), READ OFF THE GRAPH BY EYE as a share of its pull at
+    // a start: 1.00 at 0, 0.92 at 6, 0.77 at 12, 0.62 at 16, 0.50 at 20, 0.36 at 25 mph, straight lines between. The chart stops at 25 mph; from 25 to 35 mph the booster's
+    // power is held (F = 0.36 x 25 / mph), an extension of the chart, not a reading. The speeds are the Franklin Type E's (Railway Age 1937-06-17): "may be cut in at any speed up
+    // to 21 m.p.h. and may be operated up to a speed of 35 m.p.h.": it cuts in at 21 mph or less, stays in to 35 and is out above 35 (F is 0 there).
+    // Its size and the load on its axle: the shipped table's figures, an engine with no sourced figure has no booster (Offered). A new engine goes in the table with its size, its axle
+    // load and the source of both in a comment; there is no share or split to fall back on.
+    // Its steam is REASONED, no printed rate was found: 30 lb an hour for each of its horsepower, the horsepower never taken under its figure at 6 mph (so a standing start
+    // costs steam). At 400 hp that is 12,000 lb an hour.
+    internal static class Booster
+    {
+        internal const double CutInMph = 21.0, CutOutMph = 35.0;   // the Type E's speeds
+        internal const double HeldFromMph = 25.0;                   // the chart's last reading; its power is held from here to the cut-out
+        internal const double AxleShare = 0.25;                     // the most of its axle's load it pulls before its wheels slip
+        internal const double LbPerHpHour = 30.0;                   // its steam a horsepower an hour (reasoned)
+        internal const double FloorMph = 6.0;                       // its horsepower is never taken under its figure at this speed
+        internal const double StandMps = 0.01;                      // under this many meters a second backward is a stand (the game's still test)
+        internal const double RegulatorOpen = 0.01;                 // a regulator over this is open
+        internal const double ReverserForward = 0.1;                // a reverser at this or more is forward of center (SteamLocomotive.ReverserCenteredThreshold)
+        // The price: one order of the same 2-8-4, 10 without a booster at $122,922 each and 5 with one at $130,722 each (Railway Age 1938-01-01 p. 51, "Typical Locomotive
+        // Unit Prices"): 7,800 / 122,922 = 0.063455 of the engine's price.
+        internal const double PriceShare = 7800.0 / 122922.0;
+        internal const int PricePercentDefault = 100, PricePercentMin = 0, PricePercentMax = 300;
+        private static readonly double[] ChartMph = { 0.0, 6.0, 12.0, 16.0, 20.0, 25.0 };
+        private static readonly double[] ChartF = { 1.00, 0.92, 0.77, 0.62, 0.50, 0.36 };
+
+        // F at a speed (either way): the chart, its held power to 35 mph, 0 above
+        internal static double Factor(double mph)
+        {
+            if (double.IsNaN(mph)) return 0.0;
+            mph = Math.Abs(mph);
+            if (mph > CutOutMph) return 0.0;
+            if (mph >= HeldFromMph) return ChartF[ChartF.Length - 1] * HeldFromMph / mph;
+            for (int i = 1; i < ChartMph.Length; i++)
+                if (mph <= ChartMph[i]) return ChartF[i - 1] + (ChartF[i] - ChartF[i - 1]) * (mph - ChartMph[i - 1]) / (ChartMph[i] - ChartMph[i - 1]);
+            return 0.0;
+        }
+
+        internal static double Limit(double axleLb) => AxleShare * Math.Max(0.0, axleLb);
+
+        private static double Clamp01(double x) => x > 0.0 ? (x < 1.0 ? x : 1.0) : 0.0;   // NaN reads 0
+
+        // the pull (lb) at a speed, the boiler pressure over its most and the regulator, held to the axle's limit
+        internal static double Pull(double size, double limit, double mph, double pressureShare, double regulator)
+        {
+            double p = Math.Max(0.0, size) * Factor(mph) * Clamp01(pressureShare) * Clamp01(regulator);
+            double cap = Math.Max(0.0, limit);
+            return p < cap ? p : cap;
+        }
+
+        // its steam, lb an hour, while it is cut in: 30 lb a horsepower an hour, the horsepower never under its figure at 6 mph
+        internal static double SteamLbH(double size, double limit, double mph, double pressureShare, double regulator)
+        {
+            double v = double.IsNaN(mph) ? 0.0 : Math.Abs(mph);
+            double hp = Pull(size, limit, v, pressureShare, regulator) * v / Burn.HpLbfMph;
+            double floor = Pull(size, limit, FloorMph, pressureShare, regulator) * FloorMph / Burn.HpLbfMph;
+            return LbPerHpHour * (hp > floor ? hp : floor);
+        }
+
+        // Cut in or out after this look. `was`: cut in at the last look; `known`: there was a last look. The engine moving forward or standing (signedMps, the car's own
+        // velocity, positive the way a forward reverser pulls), the regulator open and the reverser forward of center: in at 21 mph or under, held in to 35, out above 35.
+        // Out by any other way between 21 and 35 mph (the regulator shut, the reverser to center) it stays out until the engine is under 21 again. Never backward.
+        // A first look between 21 and 35 mph (a save loaded, a player joining, the booster just bought) takes it as in: every machine that has no last look decides the same.
+        internal static bool Next(bool was, bool known, double signedMps, double regulator, double reverser)
+        {
+            if (!(signedMps > -StandMps) || !(regulator > RegulatorOpen) || !(reverser >= ReverserForward)) return false;
+            double mph = signedMps * 2.23694;
+            if (mph > CutOutMph) return false;
+            if (mph <= CutInMph) return true;
+            return known ? was : true;
+        }
+
+        // A steam engine with a trailing truck and not articulated: a wheelset behind the main driver (the game's wheelsets run front to rear) smaller than it.
+        internal static bool Eligible(bool articulated, float[] diameters, int mainDriver)
+        {
+            if (articulated || diameters == null || mainDriver < 0 || mainDriver >= diameters.Length) return false;
+            float d = diameters[mainDriver];
+            for (int i = mainDriver + 1; i < diameters.Length; i++) if (diameters[i] > 0f && diameters[i] < d) return true;
+            return false;
+        }
+
+        // Whether an engine is offered one: it has a trailing truck (Eligible) and the shipped table gives both its sourced size and its sourced axle load (lb, over 0; NaN is not given).
+        internal static bool Offered(bool articulated, float[] diameters, int mainDriver, double tableLb, double tableAxleLb) =>
+            tableLb > 0 && tableAxleLb > 0 && Eligible(articulated, diameters, mainDriver);
+
+        // the price: the period share of the engine's price, scaled by the setting (percent, 0 is free), in whole $50
+        internal static int Price(int enginePrice, int percent)
+        {
+            int pct = Math.Max(PricePercentMin, Math.Min(PricePercentMax, percent));
+            double v = PriceShare * Math.Max(0, enginePrice) * pct / 100.0;
+            return (int)(Math.Round(v / 50.0, MidpointRounding.AwayFromZero) * 50.0);
+        }
+
+        internal static string Memo(string car) => "Booster: " + car;
+    }
+
     // One engine's boiler data beyond the game's definition (a mod pack needs to give nothing). NaN: not given, so the mod's
     // estimate stands (the grate fitted to 41 real classes, water, steel and loss per sq ft of heating surface).
     internal struct EngineSpec
     {
         internal double Grate, Hs, Water, Steel, Ua;   // sq ft, sq ft, lb, lb, BTU/h F
         internal bool? Sh;                             // superheated (engines.json): null is not given
-        internal bool? Cp;                             // compound (engines.json, 0.4.2): null is not given (the definition's own articulation type then)
-        internal int Firing;                           // firing (engines.json, 0.5.3): 0 not given, 1 hand-fired, 2 stoker-fed (SteamSmokeModel.Fed)
-        internal int[] Cyl;                            // cylinders (engines.json, 0.5.5): null is not given (the game's two); else one count a set, Burn.CylOf
-        internal string Fuel;                          // fuel (engines.json, 0.5.5): the load id an oil engine burns (Oil.Known); null is not given, the coal the game gives
-        internal double Eff;                           // fuelEfficiency (engines.json, 0.5.5): the oil's heat use against the coal fit's, Oil.EffMin to Oil.EffMax; NaN is not given (Oil.Efficiency)
-        internal double Share;                         // fuelOnDrivers (engines.json, 0.5.5): the part of the coal and water burned off that rode on the drivers, 0 to 1; NaN is not given (Burn.DefaultShare)
-        internal bool? Fireless;                       // fireless (engines.json, 0.6.0): true marks a fireless engine, its store numbers below; null is not given
-        internal double TankPsi, TankCuFt, TankFill;   // tankPsi (the store's most, psig), tankCuFt (the tank's volume) and tankFill (the water's share of it, 0 to 1), engines.json 0.6.0; NaN is not given (Fireless's 4094 figures)
-        internal static EngineSpec None => new EngineSpec { Grate = double.NaN, Hs = double.NaN, Water = double.NaN, Steel = double.NaN, Ua = double.NaN, Share = double.NaN, Eff = double.NaN, TankPsi = double.NaN, TankCuFt = double.NaN, TankFill = double.NaN };
+        internal bool? Cp;                             // compound (engines.json): null is not given (the definition's own articulation type then)
+        internal int Firing;                           // firing (engines.json): 0 not given, 1 hand-fired, 2 stoker-fed (SteamSmokeModel.Fed)
+        internal int[] Cyl;                            // cylinders (engines.json): null is not given (the game's two); else one count a set, Burn.CylOf
+        internal string Fuel;                          // fuel (engines.json): the load id an oil engine burns (Oil.Known); null is not given, the coal the game gives
+        internal double Eff;                           // fuelEfficiency (engines.json): the oil's heat use against the coal fit's, Oil.EffMin to Oil.EffMax; NaN is not given (Oil.Efficiency)
+        internal double Share;                         // fuelOnDrivers (engines.json): the part of the coal and water burned off that rode on the drivers, 0 to 1; NaN is not given (Burn.DefaultShare)
+        internal int Valves;                           // valves: 0 not given, 1 piston valves (the common curve), 2 poppet valves (Piston.PoppetKnee). Changes the pull, so only this mod's own table sets it (EngineData.For)
+        internal bool? Modern;                         // modern: true marks an engine of the late 1930s and 1940s, its pull curve and boiler (SuperPower); null is not given. This mod's own table only
+        internal bool? Fwh;                            // feedwater heater (SuperPower.FwhGain): null is not given. This mod's own table only
+        internal double SteamLbH;                      // the engine's own sourced most steam, lb an hour at the default grate limit (SuperPower.SteamMax); NaN is not given. This mod's own table only
+        internal bool? Fireless;                       // fireless (engines.json): true marks a fireless engine, its store numbers below; null is not given
+        internal double TankPsi, TankCuFt, TankFill;   // tankPsi (the store's most, psig), tankCuFt (the tank's volume) and tankFill (the water's share of it, 0 to 1), engines.json; NaN is not given (Fireless's 4094 figures)
+        internal double BoosterLb, BoosterAxleLb;      // a booster's starting pull and the load on its axle, lb (Booster.Offered, BoosterHook.Fit), both sourced or neither; NaN is not given. This mod's own table only
+        internal static EngineSpec None => new EngineSpec { Grate = double.NaN, Hs = double.NaN, Water = double.NaN, Steel = double.NaN, Ua = double.NaN, Share = double.NaN, Eff = double.NaN, TankPsi = double.NaN, TankCuFt = double.NaN, TankFill = double.NaN, SteamLbH = double.NaN, BoosterLb = double.NaN, BoosterAxleLb = double.NaN };
         internal bool Any => Grate > 0 || Hs > 0 || Water > 0 || Steel >= 0 || Ua >= 0 || Sh.HasValue || Cp.HasValue || Firing != 0 || Cyl != null || Share >= 0 || Fuel != null || Eff > 0
-                             || Fireless.HasValue || TankPsi > 0 || TankCuFt > 0 || TankFill > 0;
+                             || Valves != 0 || Fireless.HasValue || TankPsi > 0 || TankCuFt > 0 || TankFill > 0 || Modern.HasValue || Fwh.HasValue || SteamLbH > 0 || BoosterLb > 0 || BoosterAxleLb > 0;
 
         // `over` wins field by field.
         internal static EngineSpec Merge(EngineSpec under, EngineSpec over) => new EngineSpec
@@ -2174,11 +2544,22 @@ namespace RealisticFuelUse
             Water = over.Water > 0 ? over.Water : under.Water, Steel = over.Steel >= 0 ? over.Steel : under.Steel,
             Ua = over.Ua >= 0 ? over.Ua : under.Ua,
             Sh = over.Sh ?? under.Sh, Cp = over.Cp ?? under.Cp, Firing = over.Firing != 0 ? over.Firing : under.Firing,
-            Cyl = over.Cyl ?? under.Cyl, Share = over.Share >= 0 ? over.Share : under.Share,
+            Cyl = over.Cyl ?? under.Cyl, Valves = over.Valves != 0 ? over.Valves : under.Valves, Share = over.Share >= 0 ? over.Share : under.Share,
             Fuel = over.Fuel ?? under.Fuel, Eff = over.Eff > 0 ? over.Eff : under.Eff,
             Fireless = over.Fireless ?? under.Fireless, TankPsi = over.TankPsi > 0 ? over.TankPsi : under.TankPsi,
             TankCuFt = over.TankCuFt > 0 ? over.TankCuFt : under.TankCuFt, TankFill = over.TankFill > 0 ? over.TankFill : under.TankFill,
+            Modern = over.Modern ?? under.Modern, Fwh = over.Fwh ?? under.Fwh, SteamLbH = over.SteamLbH > 0 ? over.SteamLbH : under.SteamLbH,
+            BoosterLb = over.BoosterLb > 0 ? over.BoosterLb : under.BoosterLb, BoosterAxleLb = over.BoosterAxleLb > 0 ? over.BoosterAxleLb : under.BoosterAxleLb,
         };
+
+        // The fields that change an engine's pull. Every machine in a game works the pull itself, so these come from this mod's own table alone, never a player's or a pack's
+        // file (EngineData.For puts the table's back over a file's).
+        internal static EngineSpec PullFrom(EngineSpec s, EngineSpec table)
+        {
+            s.Valves = table.Valves; s.Modern = table.Modern; s.Fwh = table.Fwh; s.SteamLbH = table.SteamLbH;
+            s.BoosterLb = table.BoosterLb; s.BoosterAxleLb = table.BoosterAxleLb;
+            return s;
+        }
     }
 
     // The table this mod ships, by the game's definition id (Car.DefinitionInfo.Identifier): a sourced figure for an engine where one
@@ -2197,7 +2578,7 @@ namespace RealisticFuelUse
     internal static class EngineTable
     {
         internal static readonly Dictionary<string, EngineSpec> Shipped = Build();
-        // Rows for engines a mod pack adds, named by their own id (0.5.5). Kept apart from the 23 stock rows above; nothing needs the engine to exist,
+        // Rows for engines a mod pack adds, named by their own id. Kept apart from the 23 stock rows above; nothing needs the engine to exist,
         // a row for an id the game never loads is never read. engines.json and the pack's own file still override it, field by field.
         internal static readonly Dictionary<string, EngineSpec> Mods = BuildMods();
 
@@ -2225,7 +2606,7 @@ namespace RealisticFuelUse
             // id, superheated, evaporating heating surface sq ft (0: the game's total stands)
             Add(t, "rr/ls-080-s51", true, 0);        // S-51 0-8-0: P  USRA 0-8-0, 25x28, 175 psi, "Type A superheater" (RME Oct 1918 p.543, S1); matches the game row
             Add(t, "rr/ls-284-b65", true, 4654);     // B-65 2-8-4: P  L&N M-1, 25x32, 265 psi, superheater 1908 sq ft, evaporating 4,654 (RLHS scrapbook v5, S7; 4,654 + 1,908 = 6,562, the game's 6,579)
-            Add(t, "rr/ls-2102-f71", true, 0);       // F-71 2-10-2: P-weak  a Santa Fe 2-10-2 spec with a superheater row, value lost (RLHS scrapbook v5, S7)
+            Add(t, "rr/ls-2102-f71", true, 0);       // F-71 2-10-2: P  the Southern Ss, Baldwin 1917: superheater 1,341 sq ft (RME July 1917 p 383; RLHS Fig 100 scan); its grate is set below
             Add(t, "rr/ls-280-c55", true, 0);        // C-55 2-8-0: P  Lake Superior and Ishpeming SC-1, 26x30, 185 psi, 45-element superheater 844 sq ft (R&LE June 1916 p.188, S3)
             Add(t, "rr/ls-462-p43", true, 3824);     // P-43 4-6-2: P  USRA heavy Pacific, 27x28, 200 psi, superheater 887, total 3,824 (RME May 1919 p.235, S2; 3,824 + 887 = 4,711, the game's 4,688)
             Add(t, "rr/ls-462-p48", true, 0);        // P-48 4-6-2: P  the same 27x28, 200 psi family of 1914-23 (RME May 1919 table II, S2); prototype not named
@@ -2246,6 +2627,21 @@ namespace RealisticFuelUse
             Add(t, "rr/ls-260-g25", false, 0);       // G-25 2-6-0: E  the same
             Add(t, "rr/ls-440-a23", false, 0);       // A-23 4-4-0: E  an American, a pre-1900 type
             Add(t, "rr/ls-2442-l27", false, 0);      // L-27 2-4-4-2: E  Baldwin 1909 small compound Mallet (Little River 126 / "Skookum"): superheat not stated anywhere found, taken saturated
+            // The B-65 is the L&N M-1 of 1942-44 (Baldwin), a modern engine: its grate from the builder's sheet, 90.2 sq ft (RLHS Scrapbook Series 1 vol. 5, the L&N M-1 specification sheet,
+            // the same sheet as its evaporating surface above), and the modern mark (SuperPower): a 265 psi design of the early 1940s with a Type E superheater (the sheet's "Superheating surface
+            // (Type E)"). The sheet names no feedwater heater and no tested steam figure, so neither is set.
+            // A booster, when one is bought (Booster): 14,000 lb, the figure of the Lima batch of the same class (Nos. 1970-1991, "with Booster", the same sheet); the Baldwin batch the game's
+            // engine matches had none. The load on its axle: the sheet's 127,400 lb on the trailing truck, split evenly over its two axles, 63,700 lb (the even split is reasoned).
+            EngineSpec b65 = t["rr/ls-284-b65"];
+            b65.Grate = 90.2; b65.Modern = true;
+            // Only an engine with a sourced booster figure is in this table's booster columns: the B-65 is the one today.
+            b65.BoosterLb = 14000.0; b65.BoosterAxleLb = 127400.0 / 2.0;
+            t["rr/ls-284-b65"] = b65;
+            // The F-71 is the Southern Ss, Baldwin 1917: grate 88 sq ft (RME July 1917 p 383; the same sheet as its superheater above). The estimate from the game's total surface, which counts the
+            // superheater, gave 97.6; the surface stays the definition's own, and the pull and the pressure are not changed.
+            EngineSpec f71 = t["rr/ls-2102-f71"];
+            f71.Grate = 88.0;
+            t["rr/ls-2102-f71"] = f71;
             return t;
         }
 
@@ -2349,7 +2745,7 @@ namespace RealisticFuelUse
             return true;
         }
 
-        // 0.5.1: the run time follows a sudden change in use. The recent rate is read from the same samples: from the newest one at least
+        // The run time follows a sudden change in use. The recent rate is read from the same samples: from the newest one at least
         // RecentMinutes back to now (the samples are a game minute apart, so the span is five to about six minutes, and the rate is
         // worked over the span actually used). False when no sample is that far back: under five minutes of history, as Rate. These two
         // constants are the one place the rule's numbers live (Logic.cs, because Text.FuelRow, which tools/alloc and LogicCheck compile
@@ -2396,7 +2792,7 @@ namespace RealisticFuelUse
     //    speed set it says "All out of fuel." and writes the speed to 0. So an engine with the AE on and a
     //    speed set keeps running (Waypoint mode after an arrival keeps its speed); with the AE off, or on at 0 mph
     //    with no waypoint, it may stop.
-    // 0.4.2, the RTB layer's rule (game-free so the allocation gate runs it): an engine somebody else shut down, from the game's own state
+    // The RTB layer's rule (game-free so the allocation gate runs it): an engine somebody else shut down, from the game's own state
     internal static class Shutdown
     {
         internal static bool External(bool rtbLoaded, bool ourOff, bool running, bool hasFuel, float fuel) =>
@@ -2418,7 +2814,7 @@ namespace RealisticFuelUse
         // What is left of the window at game second 'at' (a skip burns only this much before the stop).
         internal static double Left(double since, double at, double window) =>
             double.IsNaN(since) ? window : Math.Max(0.0, window - Math.Max(0.0, at - since));
-        // 1.6.2 (in a log, four auto-stopped diesels all started "touched" in the second their models loaded): a TOUCH is the
+        // A TOUCH is the
         // game's idle timer having been reset since the last look, but not at the look that first finds the engine's model loaded. The game's own bell and horn observers are
         // made when a model loads (BaseLocomotive.ConnectBodyControls, from DidSetBodyActive), each is called at once with the saved value
         // (KeyValueObject.Observe calls its action when made), and by then the game's own guard against exactly this, IsInDidLoadModels, is already off;
@@ -2426,55 +2822,16 @@ namespace RealisticFuelUse
         internal static bool Touched(bool markKnown, bool resetChanged, bool modelWasIn, bool modelIn) => markKnown && resetChanged && !(modelIn && !modelWasIn);
         // Whether the engine's auto stop is held back for heat (EMD E9 Operating Manual 1954 Section 2 art. 219: an engine is kept in operation as long as the steam
         // generator is in use): the setting is on, this engine's generator serves at least one car, and what those cars draw is above nothing now (a warm day heats nothing). A car at a station
-        // platform is served like any (1.1.1), so an engine heating cars there is held; one whose cars the station alone is warming (under 60 F) or that draw nothing may stop.
+        // platform is served like any, so an engine heating cars there is held; one whose cars the station alone is warming (under 60 F) or that draw nothing may stop.
         internal static bool HeatHolds(bool setting, bool engineServesCars, double heatLbPerHour, bool freeWarm = false) => setting && ((engineServesCars && heatLbPerHour > 0.0) || freeWarm);
         // The game's own "orders want movement": Off none; Road by its speed; Yard by its stop distance
         // (aiManualStopDistance, a null or 0 is none); Waypoint by a waypoint being set. Modes as the game's enum: 0 Off, 1 Road, 2 Yard, 3 Waypoint.
-        // 0.5.4: auto stop is allowed exactly when the orders want none (an arrived Waypoint keeps its speed and clears the waypoint).
+        // Auto stop is allowed exactly when the orders want none (an arrived Waypoint keeps its speed and clears the waypoint).
         internal static bool OrdersAllow(int mode, int maxSpeedMph, bool hasWaypoint, float yardDistance) =>
             mode == 1 ? maxSpeedMph <= 0 : mode == 2 ? !(yardDistance > 0f) : mode == 3 ? !hasWaypoint : true;
     }
 
-    // What a client may ask the host for: one code per request, written to the request key, nothing else. The host takes
-    // a code only if it is one of these and fits the locomotive (steam codes for steam, diesel codes for diesel).
-    // An Auto Engineer order to a steam engine that can't move yet (its fire Out, or still coming up): the mod lights it and
-    // remembers the order's speed, because the planner's fuel check zeroes the orders' speed while the engine has no steam
-    //; once the fire lets it move, the speed is written back and the engine goes.
-    internal enum SpeedAct { Wait, Write, Drop }
-    internal static class Relight
-    {
-        // The speed to remember when orders are written: the order's speed, only for orders that are on and an engine that
-        // can't move; 0 (nothing to restore) otherwise, which also drops an earlier one.
-        internal static int Remember(bool ordersOn, bool canMove, int cmdMph) => ordersOn && !canMove && cmdMph > 0 ? cmdMph : 0;
-
-        // The host's second when the move verdict just turned to "can't" (a hot engine run down under a heavy train, stopped at
-        // a stand): the planner's next pass will write the order's speed to 0 (no fuel), so the speed the orders hold NOW is
-        // kept for the restore. Never over a speed already kept (an order given while it couldn't move), and only for orders
-        // that are on with a speed above 0.
-        internal static int RememberAtFlip(int kept, bool wasCan, bool canMove, bool ordersOn, int ordersMph) =>
-            kept == 0 && wasCan && !canMove && ordersOn && ordersMph > 0 ? ordersMph : kept;
-
-        // Once a second on the host. Nothing remembered, the orders off, or a different speed set since (a new command resets
-        // the memory first, so a 0 mph order is a drop): Drop. The orders still showing the remembered speed itself are a
-        // fresh order the planner hasn't zeroed yet (its pass comes up to 2 s after the write): not set by anyone else, so
-        // the same as zero. With steam: write the speed back (nothing to write when the orders still hold it: Drop). Still no
-        // steam: Wait, until the memory is older than maxAgeSeconds (a fire change, a dry tender or a long ago order are not
-        // the order any more). A due write comes before the expiry (a Sleep past the window still goes); an age that is
-        // negative (the clock set back) or NaN has not expired.
-        internal static SpeedAct Decide(int want, bool ordersOn, int ordersMph, bool canMove, double ageSeconds, double maxAgeSeconds)
-        {
-            if (want <= 0 || !ordersOn) return SpeedAct.Drop;
-            if (ordersMph > 0 && ordersMph != want) return SpeedAct.Drop;
-            if (canMove) return ordersMph == want ? SpeedAct.Drop : SpeedAct.Write;
-            return ageSeconds > maxAgeSeconds ? SpeedAct.Drop : SpeedAct.Wait;
-        }
-
-        // How long a remembered speed waits for the fire: twice the Out to Hot time (a fire coming up from cold takes that
-        // long at most).
-        internal static double MaxAgeSeconds(int outToHotMin) => 2.0 * Math.Max(1, outToHotMin) * 60.0;
-    }
-
-    // 1.3.0 (a shut-down engine's fans kept turning): the radiator fans' speed as a share of their own, from the
+    // The radiator fans' speed as a share of their own, from the
     // engine being off, stepped once a real second (Fans.Sync). Down 5 s, up 3 s, linear; a share is 0 to 1.
     internal static class FanRamp
     {
@@ -2492,7 +2849,7 @@ namespace RealisticFuelUse
         internal static float Speed(bool keyOn, float ownSpeed, double share) => keyOn ? (float)(ownSpeed * share) : 0f;
     }
 
-    // 1.3.0 (an S-51 banked a day, given an Auto Engineer order, stalled on a hill): a banked fire moves a train of up to twice the
+    // A banked fire moves a train of up to twice the
     // engine's own weight (the engine without its tender, as the game weighs it: 220,000 lb is 110 t, so 220 t behind it, 330 t in all). A heavier
     // one, with an Auto Engineer order that moves, opens the fire up to Hot (Steam.BeforeCommand). A constant, not a setting: a judgment number.
     internal static class BankedTrain
@@ -2508,7 +2865,7 @@ namespace RealisticFuelUse
     // main reservoir is under the brake pipe's feed pressure (the game's brakeFeedValvePressure, 90 psi):
     // below it the engine can't charge the train line to running pressure, so the air brakes
     // can't be relied on to hold. Applying is never refused, nor is anything on any other car.
-    // 0.1.5: only the host's main reservoir is real (the pump's rate follows the boiler on the host alone), so the host
+    // Only the host's main reservoir is real (the pump's rate follows the boiler on the host alone), so the host
     // decides (Next) and tells every machine through the engine's saved data; every machine refuses by that flag (Refuse).
     // An engine that can never raise air by itself (no coal or no water on board) is dead in tow and is not held.
     internal static class Hold
@@ -2523,7 +2880,7 @@ namespace RealisticFuelUse
             return was && mainResPsi < feedPsi + Margin;
         }
 
-        // 1.4.0: the hold is for an engine standing alone (no air, no brakes). A cut-out engine (the player's Cut Out, or MU)
+        // The hold is for an engine standing alone (no air, no brakes). A cut-out engine (the player's Cut Out, or MU)
         // and one whose neighbor on open hoses has its line within ChargedBelow psi of the feed are in a train that brakes
         // them (a cut-out engine from its own triple valve): no hold. neighborLinePsi NaN: no neighbor on open hoses.
         // An engine's own line can never rise above its own main reservoir, so a line this near the feed over a main
@@ -2546,7 +2903,7 @@ namespace RealisticFuelUse
         internal const int Hot = 1, Banked = 2, Out = 3, SuperheatOn = 4, SuperheatOff = 5, DumpFire = 6, Start = 7, ShutDown = 8,
                            AutoOn = 9, AutoOff = 10, SoftStop = 11, HeatOn = 12, HeatOff = 13;
 
-        // 0.6.0: codes 12 and 13 are the train heat switch, for a steam engine and a diesel alike
+        // Codes 12 and 13 are the train heat switch, for a steam engine and a diesel alike
         internal static bool ValidFor(bool steam, int code) =>
             code == HeatOn || code == HeatOff || (steam ? (code >= Hot && code <= DumpFire) : (code >= Start && code <= SoftStop));
 
@@ -2581,11 +2938,11 @@ namespace RealisticFuelUse
             return r.ToString("#,0", Inv);
         }
 
-        // Passenger heat (0.6.0). The car window's row: "Outside 28 F, heated, 120 lb/h of steam", "Outside 82 F, no heat needed" (on the line, warm air), "Unheated, 28 F outside".
+        // Passenger heat. The car window's row: "Outside 28 F, heated, 120 lb/h of steam", "Outside 82 F, no heat needed" (on the line, warm air), "Unheated, 28 F outside".
         // The degrees are whole, halves away from zero ("-14").
         internal static string Degrees(double f) => double.IsNaN(f) ? "?" : Math.Round(f, MidpointRounding.AwayFromZero).ToString("0", Inv);
 
-        // 0.6.0: the car's row reads the temperature it remembers and which way it is going: "Inside 62 F, warming, outside 28 F, 380 lb/h of steam", "Inside 68 F, steady, outside 20 F, station
+        // The car's row reads the temperature it remembers and which way it is going: "Inside 62 F, warming, outside 28 F, 380 lb/h of steam", "Inside 68 F, steady, outside 20 F, station
         // steam", "Inside 41 F, cooling, outside 20 F, unheated", "Inside 74 F, outside 74 F, no heat needed", a car the generator met in part (share under 1): "..., part heated, 86 lb/h of steam".
         internal static string CarHeat(double outsideF, bool heated, double lbPerHour, bool station, double share, double insideF, int trend, bool shop = false)
         {
@@ -2601,9 +2958,9 @@ namespace RealisticFuelUse
 
         // The engine's rows: "1,760 lb/h" a steam engine's draw for its cars, "18 gal/h" a diesel's generator (one decimal under 10); "none" when it heats nothing now.
         internal static string TrainHeat(double lbPerHour) => lbPerHour > 0 ? Rate(lbPerHour) + " lb/h" : "none";
-        // 1.0.0: the heat cut back for the grade (Heat.WhyCut)
+        // The heat cut back for the grade (Heat.WhyCut)
         internal static string TrainHeatCut(double lbPerHour) => "Cut for the grade, " + TrainHeat(lbPerHour);
-        // The generator's Steam row (0.6.0, split in 1.4.2): "2,500 lb/h at capacity, 3 cars short", "800 lb/h, 16% of 5,000", a ceiling lowered by wear is named, "800 lb/h, 57% of 1,400 (worn)";
+        // The generator's Steam row: "2,500 lb/h at capacity, 3 cars short", "800 lb/h, 16% of 5,000", a ceiling lowered by wear is named, "800 lb/h, 57% of 1,400 (worn)";
         // "Heat off" is the switch; an empty tank reads "no water, cars cooling". cap: the ceiling now (0 when it heats nothing), baseCap the model's. heating: it serves cars now. An idle generator with a tank
         // reads "idle", one with none "none". The gallons an hour and each tank are their own rows (TankRow, GalPerHour).
         internal static string GeneratorSteam(double lbPerHour, double cap, double baseCap, int shortCars, int why, bool heating, bool tankOn, double tankGal)
@@ -2621,7 +2978,7 @@ namespace RealisticFuelUse
             return s;
         }
 
-        // A tank's row (1.4.2: its own row, the level and not only the time): "1,780 of 1,800 gal, 29 h left", "40 m left, low" under an hour; a tank that draws nothing has no time, "800 of 1,100 gal"; a full tank shows
+        // A tank's row (its own row, the level and not only the time): "1,780 of 1,800 gal, 29 h left", "40 m left, low" under an hour; a tank that draws nothing has no time, "800 of 1,100 gal"; a full tank shows
         // its level too. extra is the fuel's gallons an hour ("13 gal/h"), placed before the time.
         internal static string TankRow(double level, double capacity, double hours, bool low, string extra = "")
         {
@@ -2631,7 +2988,7 @@ namespace RealisticFuelUse
             return s;
         }
 
-        // 1.5.0: the Fuel rows of a tank a diesel stand is pumping into (host only)
+        // The Fuel rows of a tank a diesel stand is pumping into (host only)
         internal const string FillingWord = ", filling";
 
         // "13 gal/h" (one decimal under 10), "" when the generator burns nothing
@@ -2661,7 +3018,7 @@ namespace RealisticFuelUse
             return m == 0 ? h.ToString(Inv) + " h" : h.ToString(Inv) + " h " + m.ToString(Inv) + " m";
         }
 
-        // "Coal 120 lb/h, 9 h left": the current draw, then the time the load lasts at the last hour's average (0.5.1: or at the last five
+        // "Coal 120 lb/h, 9 h left": the current draw, then the time the load lasts at the last hour's average (or at the last five
         // minutes' rate when that is more than double or less than half the hour's; Rolling.Pick).
         internal static string FuelRow(double nowPerHour, string unit, bool haveAverage, double avgPerHour, double quantity,
                                        bool haveRecent = false, double recentPerHour = 0.0)
@@ -2674,7 +3031,7 @@ namespace RealisticFuelUse
             return s;
         }
 
-        // A fireless engine's Charge row (0.6.0): the charge alone, never the draw (the Steam row has that). At the charging point "charging, full in 12 m" (the room left over
+        // A fireless engine's Charge row: the charge alone, never the draw (the Steam row has that). At the charging point "charging, full in 12 m" (the room left over
         // the fill's rate; no time when there is none to give, or a hose is the filler, which stops at the donor's pressure, not at the tank's top). Otherwise how long the charge lasts
         // at the draw's average ("2 h 3 m left", the recent rate used as FuelRow does), "measuring" until there is an average, "no draw" when the average is nothing, "empty" with no charge.
         internal static string ChargeRow(bool filling, bool hose, double roomLb, double fillLbPerSecond, bool haveAverage, double avgPerHour, double quantity,
@@ -2698,15 +3055,19 @@ namespace RealisticFuelUse
         // carries the pressure; the chat line, said once per order, does. Null when the fire lets the engine move (the stop is
         // not ours).
         internal const string GameChat = "Check the tender, we're empty.", GameNotice = "No fuel";
-        internal const string AutoStopNote = "Auto stop", AutoStopButton = "Shut down: auto start-stop", ShutNote = "Shut down", GameChatDiesel = "All out of fuel.";   // the world tag's and the chat's note for an auto stop ("Auto stop", as before 0.4.2); the Engine tab's two button words (an auto stop names itself there); the planner's diesel chat line
-        internal static string FireStop(FireMode mode, bool rising, bool canMove, double p, bool chat)
+        internal const string AutoStopNote = "Auto stop", AutoStopButton = "Shut down: auto start-stop", ShutNote = "Shut down", GameChatDiesel = "All out of fuel.";   // the world tag's and the chat's note for an auto stop ("Auto stop"); the Engine tab's two button words (an auto stop names itself there); the planner's diesel chat line
+        // The words only. The game's own fuel check has stopped an engine that can't move and zeroed its order, so the
+        // chat line says why and to give the order again; the notice never changes (a changed text re-posts with a sound).
+        internal const string NoSteamAgain = "No steam, charge it and give the order again", NoSteamNote = "No steam";
+        internal const string OutAgain = "Fire is out, light it and give the order again", FarAgain = "Not enough steam yet, give the order again when it is up";
+        internal static string FireStop(FireMode mode, bool rising, bool canMove, bool chat, bool fireless = false)
         {
             if (canMove) return null;
             string s;
-            if (mode == FireMode.Out) s = "Fire is out";
-            else if (rising)
-                s = chat ? "Fire coming up, " + Math.Round(Math.Max(0, p)).ToString("0", Inv) + " psi" : "Fire coming up";
-            else s = "Not enough steam";
+            if (fireless) s = chat ? NoSteamAgain : NoSteamNote;   // a fireless engine has no fire: its store is its Out mode
+            else if (mode == FireMode.Out) s = chat ? OutAgain : "Fire is out";
+            else if (chat) s = FarAgain;
+            else s = rising ? "Fire coming up" : "Not enough steam";
             return chat ? s + "." : s;
         }
 
@@ -2724,7 +3085,7 @@ namespace RealisticFuelUse
             }
             else if (falling)
             {
-                // "falling 3 psi/min" (0.2.1): the rate, one decimal under 10; a drift under 0.1 psi/min is just "falling"
+                // "falling 3 psi/min": the rate, one decimal under 10; a drift under 0.1 psi/min is just "falling"
                 double m = Math.Abs(psiPerMinute);
                 s += m < 0.1 ? ", falling" : ", falling " + (m < 10 ? Math.Round(m, 1) : Math.Round(m)).ToString("0.#", Inv) + " psi/min";
             }
@@ -2745,7 +3106,7 @@ namespace RealisticFuelUse
             + "Boiler: " + boilerRow + ", " + Math.Round(tempF).ToString("0", Inv) + " F, store " + Math.Round(storeBtu).ToString("#,0", Inv) + " BTU\n"
             + "Steam: using " + Rate(usingPerHour) + " lb/h, making " + Rate(makingPerHour) + " of " + Rate(maxPerHour) + " lb/h max";
 
-        // /rfu's crew line (0.3.0): the water borrowed from the glass and how far the reverser is dropped; none when neither.
+        // /rfu's crew line: the water borrowed from the glass and how far the reverser is dropped; none when neither.
         internal static string RfuCrew(double borrowedLb, bool hookUp, double k)
         {
             bool glass = borrowedLb >= 0.5;
@@ -2756,11 +3117,11 @@ namespace RealisticFuelUse
             return s;
         }
 
-        // "1,200 lb low": the water the fireman has borrowed from the glass (the Fire tab's Glass row, 0.3.0)
+        // "1,200 lb low": the water the fireman has borrowed from the glass (the Fire tab's Glass row)
         internal static string Glass(double borrowedLb) => Rate(borrowedLb) + " lb low";
 
         // The Fire tab's Grate row, how hard the fire is worked: "106 lb/sq ft an hour of 150, bed 38 lb/sq ft" (coal burned
-        // an hour over the grate's area, against the Grate limit setting; the coal lying on the grate, none shown while there is none saved);
+        // an hour over the grate's area, against the engine's limit (the Grate limit setting, 249/150 of it for a modern fire, Boiler.CapRate); the coal lying on the grate, none shown while there is none saved);
         // an oil burner has no grate bed and reads in gallons: "3,400 gal/h of 6,000".
         internal static string GrateRow(double coalLbH, double grateSqFt, double limitLbPerSqFt, double bedLbPerSqFt)
         {
@@ -2781,7 +3142,7 @@ namespace RealisticFuelUse
         // "6,200 lb/h", "20.5k lb/h": the most steam the fire makes (the Fire tab's Max steam row)
         internal static string MaxRow(double lbPerHour) => SteamRate(lbPerHour) + " lb/h";
 
-        // The purchase window's rows (0.4.2). "200 psi"; "Yes"/"No"; "63 in" (whole inches); a list of
+        // The purchase window's rows. "200 psi"; "Yes"/"No"; "63 in" (whole inches); a list of
         // driver sizes, each size once in the order met ("57, 63 in"); the Max steam tooltip's one sentence.
         internal static string PsiRow(double psi) => Math.Round(psi).ToString("#,0", Inv) + " psi";
         internal static string YesNo(bool v) => v ? "Yes" : "No";
@@ -2794,7 +3155,7 @@ namespace RealisticFuelUse
             foreach (double d in inches) { string s = Inch(d); if (!seen.Contains(s)) seen.Add(s); }
             return string.Join(", ", seen.ToArray()) + " in";
         }
-        // 0.4.2: a steam engine has no fixed top speed; the game gives each one maxSpeedMph = its main driver's diameter in inches + Random.Range(5, 10),
+        // A steam engine has no fixed top speed; the game gives each one maxSpeedMph = its main driver's diameter in inches + Random.Range(5, 10),
         // so 5 to 9 over it. "74-78 mph" for a 69 in driver; a plain hyphen (house style: no en dashes).
         internal const double TopSpeedOverMin = 5.0, TopSpeedOverMax = 9.0;
         internal static string TopSpeedRow(double driverIn) => Inch(driverIn + TopSpeedOverMin) + "-" + Inch(driverIn + TopSpeedOverMax) + " mph";
@@ -2802,17 +3163,17 @@ namespace RealisticFuelUse
             "Grate " + Math.Round(grate, 1).ToString("#,0.0", Inv) + " sq ft (" + (grateSourced ? "sourced" : "estimated") + "), heating surface "
             + Math.Round(hs).ToString("#,0", Inv) + " sq ft (" + (hsSourced ? "sourced" : "estimated") + ").";
 
-        // The Fire tab's Out row while the bed burns (0.4.2): "burning down, 40% left", the share of the bed's burnable coal in steps of 5
+        // The Fire tab's Out row while the bed burns: "burning down, 40% left", the share of the bed's burnable coal in steps of 5
         // (the host's writes follow the same steps, so a client's figure is no more than 5 old); never 0 while there is a bed.
         internal static int BedPct(double left) => (int)Math.Max(5.0, Math.Min(100.0, Math.Ceiling(left * 20.0 - 1e-9) * 5.0));
         internal static string OutBurning(double left) => "burning down, " + BedPct(left).ToString("0", Inv) + "% left";
 
-        // "about 1,240 lb coal, 2 h" (the Out tooltip and the Relight row, 0.1.4)
-        // 0.6.0 weather: the Fire tab's Outside row, whole degrees and rain; with no weather the model's own 70 F
+        // "about 1,240 lb coal, 2 h" (the Out tooltip and the Relight row)
+        // Weather: the Fire tab's Outside row, whole degrees and rain; with no weather the model's own 70 F
         internal static string OutsideRow(bool on, double f, bool rain) =>
             on ? ((int)Math.Round(f)).ToString(Inv) + " F" + (rain ? ", rain" : "") : ((int)RealisticFuelUse.Boiler.Tair).ToString(Inv) + " F, no weather";
         internal static string Relight(double coalLb, double hours) => "about " + Rate(coalLb) + " lb coal, " + Eta(hours);
-        internal static string RelightOil(double gallons, double hours) => "about " + Rate(gallons) + " gal, " + Eta(hours);   // 0.5.5: an oil-fired engine's light-up, in the tank's own units
+        internal static string RelightOil(double gallons, double hours) => "about " + Rate(gallons) + " gal, " + Eta(hours);   // an oil-fired engine's light-up, in the tank's own units
         internal const string LowAir = "Low air pressure - no brakes";
 
         internal static bool MentionsSuperheat(string a, string b) =>
@@ -2843,7 +3204,7 @@ namespace RealisticFuelUse
         internal static double IdleBeforeAutoStop(double fireDt) => Math.Min(Math.Max(0.0, fireDt), AutoStopSeconds);
     }
 
-    // Whether a fireless engine's slot is being filled from outside (the charging point's spout), and how fast (0.6.0). The spout puts a whole step in the slot once a game
+    // Whether a fireless engine's slot is being filled from outside (the charging point's spout), and how fast. The spout puts a whole step in the slot once a game
     // second (CarLoadTargetLoader.Load, outputRate a pass, WaitForSeconds(1), scaled by the time scale), and the store follows it by FirelessSync's jump, which the rate of the pressure
     // never saw. Update is called with the slot's pounds each second on every machine (the slot is replicated), so host and client read the same fill. A rise of more than MinRise
     // is a pulse; a fill is two pulses no further apart than the gap (GapSeconds, or three looks at a fast game speed; one jump alone, a test's /rfu charge, is no fill); it ends a gap after its last pulse. The rate is the
@@ -2885,7 +3246,7 @@ namespace RealisticFuelUse
         }
     }
 
-    // Fireless engines (0.6.0): a tank of hot water charged with steam from a plant's boiler. No fire, no coal, no injector: the stored steam is the fuel.
+    // Fireless engines: a tank of hot water charged with steam from a plant's boiler. No fire, no coal, no injector: the stored steam is the fuel.
     // The game-free half. The engine's fuel slot (the load "ashenmare/hp-steam", pounds) holds the USABLE charge: the steam the store can still give
     // before its pressure falls to the operating floor. This class finds that figure for a store state, and moves a state by a charge added or
     // taken, so the slot and the boiler state stay one thing (Steam.cs keeps them together).
@@ -2908,7 +3269,7 @@ namespace RealisticFuelUse
         internal const double WaterCp = 1.05;                      // BTU/lb F, water at working temperatures (for the loss figure only)
         internal const double StepF = 1.0;                         // the integration's temperature step
         // the engine's own marks, as the definition says them: no tender, one water slot and one slot of this load, whatever other slots it carries (a pure function of the
-        // definition's data, so the game's validation can ask it before any world or any settings exist). 0.6.0 fix: the slot COUNT is not part of it: Tetz's
+        // definition's data, so the game's validation can ask it before any world or any settings exist). The slot COUNT is not part of it: Tetz's
         // Locomotive Traction adds a sand slot to every steam engine after the game validated it (the game's own check wants exactly 2 then)
         internal static bool IsFuelSlotSet(int tenders, int water, int steam) => SlotProblem(tenders, water, steam) == null;
         // what is wrong with the slots, as a phrase for the log, or null when they are the set
@@ -2979,7 +3340,7 @@ namespace RealisticFuelUse
             t = Math.Min(b.Ts, b.TempOf(e, water));
         }
 
-        // 0.6.0, from a hot engine: the same store physics as Add, with the steam of the DONOR's saturation (donorT) and a temperature that never passes the donor's.
+        // From a hot engine: the same store physics as Add, with the steam of the DONOR's saturation (donorT) and a temperature that never passes the donor's.
         internal static void AddFrom(Boiler b, ref double t, ref double water, double dm, double donorT)
         {
             if (!(dm > 0)) return;
@@ -3020,7 +3381,7 @@ namespace RealisticFuelUse
             return Usable(b, s.T, s.Water);
         }
     }
-    // Steam from a hot engine (0.6.0), the game-free half. A hot engine (the donor) coupled directly to another steam engine (the receiver) gives it steam by a hose:
+    // Steam from a hot engine, the game-free half. A hot engine (the donor) coupled directly to another steam engine (the receiver) gives it steam by a hose:
     //  - a cold or relighting boiler gets the steam's HEAT only (no water is added: the game has no fill), so its store warms toward the donor's pressure and no further, and
     //    never faster than WarmCapFPerH on the store's temperature; the relight reads the warmer store (Balance.Quote and the relight's coal go by the store's temperature);
     //  - a fireless engine's store takes the steam by its own store physics (Fireless.AddFrom), up to the donor's pressure, with no rate cap (no fire, a thick tank: plants charge in 10 to 30 minutes);
@@ -3174,10 +3535,10 @@ namespace RealisticFuelUse
         }
     }
 
-    // Passenger steam heat (0.6.0), the game-free half.
+    // Passenger steam heat, the game-free half.
     //  - Outside temperature: the real daily highs and lows of the Sylva area, NC (Cullowhee, USC00312200), 1940-04-01 to 1959-12-31 (Weather/Cullowhee-daily-1940-1959.csv, NOAA GHCN-Daily),
     //    read by the game's own date (TimeWeather.StartDateTime, a constant 1940-04-01, + Day x 24 + Hours). A third-party map's pack may ship realistic-fuel-use-weather.csv in the same form beside its
-    //    Definitions.json (0.6.0, Packs.MapPackFolders and HeatTable.LoadWeather say which pack); the file is one start line then a high,low line a day from 1940-04-01, and its last line must be a Dec 31
+    //    Definitions.json (Packs.MapPackFolders and HeatTable.LoadWeather say which pack); the file is one start line then a high,low line a day from 1940-04-01, and its last line must be a Dec 31
     //    of 1941 or later, so a file that lost or gained a day is refused rather than read a day out of step. Past the file's end its years repeat (the loop is the file's own whole years: 20 for the
     //    shipped table; a Feb 29 with no leap day in its source year reads Feb 28; Jan to Mar of the first repeat has no 1940 rows, so those months read 1941's, [E]). Within a day the air is a half-cosine from yesterday's high (15:30) down to today's low (06:00) up to today's high and down to tomorrow's low,
     //    continuous across midnight [E, the dig names the hours only].
@@ -3186,7 +3547,7 @@ namespace RealisticFuelUse
     //  - The line's reducing valve: 40 psig carries 8 cars, 5 psig more each car after [S, the 1912 rule]; the valve's setting tops out at 130 psig [S, 1927 test]; a source whose own pressure is
     //    lower tops out there. Cars farther down the line than that are not heated.
     //  - A diesel's steam generator burns 10.4 gal of diesel for every 1,000 lb of steam [E] estimated: a thermal check (about 74 percent boiler efficiency) gives a band of 9 to 13 gal per 1,000 lb; the Amtrak OK-4625 figure it was first taken from (30 gal at 2,894 lb an hour) is unverified, another snippet rates that unit at 2,000 lb an hour.
-    // Station steam (0.6.0): at the big stations a passenger car standing at the platform is heated by the station's own steam line, free, with no engine (EMD E9 Operating
+    // Station steam: at the big stations a passenger car standing at the platform is heated by the station's own steam line, free, with no engine (EMD E9 Operating
     // Manual 1954 has a "connection to the yard steam line" for a train standing at a terminal). Everywhere else a car is heated only by a running engine's steam. THE LIST: the passenger stop
     // components (the keys under "ops.stations" in the stock map's Data/Map.json (nc-bryson-terrain pack, 0.6.3; the 0.6.2 file had them as the keys of a depot's
     // "components"), which the game makes PassengerStop.identifier from: IndustryDataLoader.CreatePassengerStop in 0.6.3. THE LIST IS A DESIGN CHOICE (Sylva, Whittier and Bryson, then
@@ -3306,7 +3667,7 @@ namespace RealisticFuelUse
             return mean > 0.0 ? InsideF - mean : InsideF;
         }
 
-        // ---- the steam generator (0.6.0) ----
+        // ---- the steam generator ----
         // A diesel's generator has a ceiling in lb of steam an hour and a water tank, by model. The rating of the Vapor OK-4625 is 2,750 lb/h [S, SD7 Operating Manual No. 2314 p.600: "rated
         // evaporative capacity of 2750 pounds per hour"]; an F7 A unit carries a 2,500 lb/h generator [S, Farrington 1951, EMD booklet]; a GP7 or GP9 the same 2,500 class with an 800 gal tank [S, Farrington 1951;
         // the 2,500 is inferred from the booklet's OCR "2,550"]; the E-units: one generator in service, 3,250 lb/h on the E8 and E9 (the OK-4630 the E8 Operator Manual, Manual 2311, section 6, draws and describes; its table of Vapor-Clarkson models is OK-4740 4,500, OK-4630 3,250, OK-4625 2,750, OK-4616 1,700;
@@ -3316,7 +3677,7 @@ namespace RealisticFuelUse
         // counted [S, F7 Operating Manual general data]. A model not in the table (the SW1 and the rest) has the F7's 2,500 lb/h and 1,200 gal [E]; no table row is a statement that the model
         // has no generator, only that nobody wrote one down (the mod has always let any diesel heat).
         // why an engine heats nothing (or less) now (Rec.HeatWhy): 0 it heats or is just not asked, 1 the train heat switch is Off, 2 the generator's tank is empty, 3 the heat is cut back for the grade (steam, HeatCut)
-        internal const int WhyNone = 0, WhyOff = 1, WhyNoWater = 2, WhyCut = 3;   // WhyCut (1.0.0): a steam engine's heat is cut back for the grade (HeatCut)
+        internal const int WhyNone = 0, WhyOff = 1, WhyNoWater = 2, WhyCut = 3;   // WhyCut: a steam engine's heat is cut back for the grade (HeatCut)
         internal const double WaterLbPerGal = 8.34, TankFillGalPerMin = 100.0, TankLowHours = 1.0, DefaultCapLbH = 2500.0, DefaultTankGal = 1200.0;
         // model prefix, cap lb/h, tank gal; the longest prefix first, a match when no digit follows the prefix (as Burn.Is567)
         private static readonly string[] GenModels = { "fp7b", "fp9b", "f7b", "f9b", "fp7", "fp9", "f7", "f9", "sd7", "sd9", "gp7", "gp9", "e7", "e8", "e9" };
@@ -3343,7 +3704,7 @@ namespace RealisticFuelUse
         // Whether the model has a row of its own (the README names the rest).
         internal static bool HasGeneratorRow(string definitionId) => GenRow(definitionId) >= 0;
 
-        // ---- the train line yields to traction (1.0.0) ----
+        // ---- the train line yields to traction ----
         // A fireman cut the train line on a hard grade: the cars lose a little heat, the engine keeps its steam. So on a STEAM engine, while it is working (its cylinders draw steam) and its boiler
         // pressure has fallen under load, the heat it gives is scaled down: all of it at 95 percent of the working pressure and over, none at 85 percent and under, a straight line between. It is
         // not a model of a real valve setting [E: no source for the percentages, the crew practice only]; the numbers are an example. Once the pressure has fallen under 95 percent while
@@ -3425,8 +3786,8 @@ namespace RealisticFuelUse
         private static double[] _need = new double[0], _left = new double[0];
         private static int[] _md = new int[0], _cnt = new int[0], _eng = new int[0];
         private static bool[] _vis = new bool[0];
-        // 0.6.0: `demand` (null: the old steady need of every car at this air) is each car's own steam an hour with the line loss in, from its remembered temperature (Thermal): a cold car asks for its
-        // warm-up draw. With it null the answer is the frozen 0.6.0 one bit for bit (tests keep it as the oracle).
+        // `demand` (null: the old steady need of every car at this air) is each car's own steam an hour with the line loss in, from its remembered temperature (Thermal): a cold car asks for its
+        // warm-up draw. With it null the answer is the old steady one bit for bit (tests keep it as the oracle).
         internal static int Serve(int[] kind, bool[] able, double[] psig, double[] cap, double[] cond, int n, int self, double outsideF, bool rain,
                                   double[] share, bool[] served, double[] frac, out int short_, double[] demand = null, bool[] first = null)
         {
@@ -3435,7 +3796,7 @@ namespace RealisticFuelUse
             if (self < 0 || self >= n || !able[self] || (cap != null && !(cap[self] > 0.0))) return 0;
             if (_need.Length < n) { _need = new double[n]; _left = new double[n]; _md = new int[n]; _cnt = new int[2 * n]; _eng = new int[n]; _vis = new bool[n]; }
             int m = 0;
-            bool anyFirst = false;   // 1.3.0 (Heater car first): a source marked first, able now, is every car's first payer, whatever its distance
+            bool anyFirst = false;   // Heater car first: a source marked first, able now, is every car's first payer, whatever its distance
             for (int i = 0; i < n; i++) if (able[i] && (cap == null || cap[i] > 0.0)) { _eng[m++] = i; _left[i] = cap == null ? double.PositiveInfinity : cap[i]; _cnt[2 * i] = 0; _cnt[2 * i + 1] = 0; if (first != null && first[i]) anyFirst = true; }
             int cars = 0, maxd = 0;
             for (int j = 0; j < n; j++)
@@ -3458,7 +3819,7 @@ namespace RealisticFuelUse
                     double remaining = _need[j], want = remaining;
                     for (int k = 0; k < m; k++) _vis[k] = false;
                     bool any = false;
-                    int lastServed = -1, lastReach = -1, firstPayer = -1;   // 1.3.0: the shortage is the first payer's (the nearest engine) with no Heater car first, as before; with it the shortage is the last payer's that served the car (else the last that could reach it, else the first payer)
+                    int lastServed = -1, lastReach = -1, firstPayer = -1;   // the shortage is the first payer's (the nearest engine) with no Heater car first, as before; with it the shortage is the last payer's that served the car (else the last that could reach it, else the first payer)
                     for (int rank = 0; rank < m; rank++)
                     {
                         int best = -1, bd = int.MaxValue; bool bf = false;
@@ -3594,7 +3955,7 @@ namespace RealisticFuelUse
             return 0;
         }
 
-        // The tender's water temperature, F, for the boiler's feed (0.6.0 weather): the mean of the air over the 24 hours before game hour `endHours` (hourly middles). [E] A tank of water holds a
+        // The tender's water temperature, F, for the boiler's feed (weather): the mean of the air over the 24 hours before game hour `endHours` (hourly middles). [E] A tank of water holds a
         // day's weather, not the hour's: it is warmer than a cold night's air and cooler than an afternoon's. A trailing day, so it moves smoothly (a calendar day's mean would step at midnight).
         // NaN with no table.
         internal const double FeedLagHours = 24.0;
@@ -3626,7 +3987,7 @@ namespace RealisticFuelUse
         }
     }
 
-    // ---- the car's own temperature (0.6.0) ----
+    // ---- the car's own temperature ----
     // A passenger car keeps its inside temperature T. Each step: C dT/dt = Q - UA (T - air), all in lb of steam an hour (a pound of low-pressure steam is about 970 BTU, so UA = 2.85 lb/h/F x the
     // kind factor is 2,765 BTU/h/F x the factor; the unit cancels in tau). UA is the car's heat loss as the old steady model had it (CoachLbHPerF x factor, x1.1 in rain, x the wear factor of a worn car);
     // C = tau x UA (no rain, no wear: mass does not change), so tau = C/UA is the time constant in hours. The tau is by KIND (Heat.KindOf from the definition id and car type): the heavyweight coach, the

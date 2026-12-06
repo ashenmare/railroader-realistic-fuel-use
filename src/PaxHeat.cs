@@ -11,7 +11,7 @@ using Model.Ops;
 
 namespace RealisticFuelUse
 {
-    // Passenger steam heat (0.6.0), the part that touches no game type: the weather table's file and whether Passenger Classes is installed. The rules are Heat in src/Logic.cs.
+    // Passenger steam heat, the part that touches no game type: the weather table's file and whether Passenger Classes is installed. The rules are Heat in src/Logic.cs.
     internal static class HeatTable
     {
         internal static string Dir;   // the mod's folder, set at mod load
@@ -51,7 +51,7 @@ namespace RealisticFuelUse
             }
         }
 
-        // The packs the loaded map comes from, as (identifier, path of their weather file), this mod's own folder left out. Empty when the game's map members aren't as C98 expects.
+        // The packs the loaded map comes from, as (identifier, path of their weather file), this mod's own folder left out. Empty when the game's map members aren't as this code expects.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static List<KeyValuePair<string, string>> MapFiles()
         {
@@ -153,13 +153,13 @@ namespace RealisticFuelUse
         internal double Frac = 1.0, InsideF = double.NaN;   // the share of its ask the steam met (all engines together), and the temperature inside: the car's remembered one (CarTemp)
         internal int Trend;   // -1 cooling, 0 steady, 1 warming
         internal bool Station;   // heated by the station's steam line, not an engine (StationHeat): LbH 0, By null
-        internal bool Shop;   // 1.1.1: with Station, the steam is a repair track's (shop steam), not a platform's
+        internal bool Shop;   // With Station, the steam is a repair track's (shop steam), not a platform's
         internal int Kind, Gen;
         internal string By;
         internal long Stamp;
     }
 
-    // Passenger steam heat on the game's cars (0.6.0). Once a second, each engine that can heat (a steam engine with fire states and steam, a diesel with a fuel tank) walks its consist
+    // Passenger steam heat on the game's cars. Once a second, each engine that can heat (a steam engine with fire states and steam, a diesel with a fuel tank) walks its consist
     // and works out which steam-line cars it heats: Heat.Serve gives every car to the nearest able engine (a tie to the lower end), so every car has one payer. A steam engine's cars draw
     // steam as auxiliary steam (BalanceIn.AuxLb, Steam.Draws), paid in its coal and water by the Balance; a diesel's steam generator burns diesel in its Tick. Host only. The rows are what
     // the car window and the feed read; the engine's totals are saved for a client (HeatKey).
@@ -177,7 +177,7 @@ namespace RealisticFuelUse
 
         private static readonly Car[] Cars = new Car[Max];
         private static readonly int[] Kind = new int[Max];
-        private static readonly bool[] Able = new bool[Max], Served = new bool[Max], First = new bool[Max];   // First: 1.3.0 Heater car first, a heater car that pays before any engine
+        private static readonly bool[] Able = new bool[Max], Served = new bool[Max], First = new bool[Max];   // First: Heater car first, a heater car that pays before any engine
         private static readonly double[] Psig = new double[Max], Share = new double[Max], Cap = new double[Max], Cond = new double[Max], Frac = new double[Max];
         // the cars' own temperatures (CarTemp, Thermal): what each car asks for this slice, what it asked the step through, and the sums over the slices of one step
         private static readonly double[] Need = new double[Max], QCar = new double[Max], AccLb = new double[Max], AccShare = new double[Max], AccFrac = new double[Max], AccWant = new double[Max], T0 = new double[Max];
@@ -254,7 +254,7 @@ namespace RealisticFuelUse
             return n;
         }
 
-        // Heater car first (since 1.3.0): on by default. The host's setting; a client never runs this step.
+        // Heater car first: on by default. The host's setting; a client never runs this step.
         internal static Func<bool> HeaterFirstSeam = null;   // the gate's seam
         private static bool HeaterFirst() => HeaterFirstSeam != null ? HeaterFirstSeam() : Main.Settings.heaterCarFirst && StateManager.IsHost;
 
@@ -284,11 +284,11 @@ namespace RealisticFuelUse
             {
                 Release(r);
                 // a platform's cars are looked for even when no engine heats (a train left standing at a station with its engine dead keeps the station's 60 F), every half minute
-                if (HeatTable.On(now)) { StationHeat.Refresh(now, StationHeat.SlowLookSeconds); StationHeat.Fill(now); }   // 1.1.1: Release took this engine's rows off; the station's rows go back on the cars it let go at a platform
+                if (HeatTable.On(now)) { StationHeat.Refresh(now, StationHeat.SlowLookSeconds); StationHeat.Fill(now); }   // Release took this engine's rows off; the station's rows go back on the cars it let go at a platform
                 return;
             }
             r.HeatCap = cap;
-            double cutFactor = r.HeatCutF;   // 1.0.0: a steam engine's heat is cut back for the grade (Steam.cs sets it before this step; 1 for a diesel and any engine that is not cut)
+            double cutFactor = r.HeatCutF;   // A steam engine's heat is cut back for the grade (Steam.cs sets it before this step; 1 for a diesel and any engine that is not cut)
             double outF = Outside(now, out bool rain);
             if (double.IsNaN(outF)) { Release(r); return; }
             // the air this step is worked at: now's for a second's step, the span's mean for a long one (Heat.MeanOutsideF); the rows and the window show the air as it is
@@ -299,7 +299,7 @@ namespace RealisticFuelUse
             r.HeatId = self.id;
             StationHeat.Refresh(now);   // engine step
             int n = Walk(self, out int idx);
-            bool heaterFirst = HeaterFirst();   // 1.3.0: the host's setting (this step runs on the host only)
+            bool heaterFirst = HeaterFirst();   // The host's setting (this step runs on the host only)
             double start = now - span;
             bool anyFresh = false;
             for (int i = 0; i < n; i++)
@@ -313,10 +313,10 @@ namespace RealisticFuelUse
                     if (o != null && o.HeatReady) { Able[i] = true; Psig[i] = o.HeatPsig; Cap[i] = o.HeatCap; }
                     continue;
                 }
-                // 1.1.0: a steam heater car in the consist is a source like an engine (its own record, HeaterCar.Step); it is no car on the steam line itself (Heat.None)
+                // A steam heater car in the consist is a source like an engine (its own record, HeaterCar.Step); it is no car on the steam line itself (Heat.None)
                 if (HeaterCar.TryAble(car, out double hp, out double hc)) { Able[i] = true; Psig[i] = hp; Cap[i] = hc; First[i] = heaterFirst; continue; }
                 Kind[i] = KindOfCar(car);
-                // 1.1.1: a car at a station platform is served by its engine like any car (it was skipped here in 1.1.0 and 1.0.x, so the coaches cooled toward the station's 60 F floor while the engine
+                // A car at a station platform is served by its engine like any car (skipping it would let the coaches cool toward the station's 60 F floor while the engine
                 // stood by); the station's steam is the floor under it (rec.Station, Thermal.Advance): free up to 60 F, and it holds the car there when no engine's steam does
                 if (Kind[i] > Heat.None)
                 {
@@ -335,7 +335,7 @@ namespace RealisticFuelUse
             double len = span / slices, w = len > 0.0 ? len : 1.0, wtotal = w * slices;
             for (int i = 0; i < n; i++) { AccLb[i] = 0.0; AccShare[i] = 0.0; AccFrac[i] = 0.0; AccWant[i] = 0.0; ServedAny[i] = false; }
             int shortCars = 0;
-            double cutCap = cap;   // 1.0.0: this engine's ceiling in this solve, the cut one when the heat is cut: what another engine reading r.HeatCap sees, so both solve the same split
+            double cutCap = cap;   // This engine's ceiling in this solve, the cut one when the heat is cut: what another engine reading r.HeatCap sees, so both solve the same split
             for (int sl = 0; sl < slices; sl++)
             {
                 double sStart = start + sl * len, sEnd = sl == slices - 1 ? now : sStart + len;
@@ -354,7 +354,7 @@ namespace RealisticFuelUse
                 Heat.Serve(Kind, Able, Psig, Cap, Cond, n, idx, air, rain, Share, Served, Frac, out int sh, Need, First);
                 if (cutFactor < 1.0)
                 {
-                    // 1.0.0, the train line yields to traction (HeatCut): this engine gives the cut factor of what it would have given, nearest cars first, the rest left to another able engine or to the cold
+                    // The train line yields to traction (HeatCut): this engine gives the cut factor of what it would have given, nearest cars first, the rest left to another able engine or to the cold
                     double ask = 0.0;
                     for (int i = 0; i < n; i++) if (Served[i]) ask += Share[i];
                     // never exactly 0: a ceiling of 0 ends the solve with no share for anyone (Heat.Serve), and the cars the other engine serves would read 0 here
@@ -384,8 +384,8 @@ namespace RealisticFuelUse
             {
                 Share[i] = AccShare[i] / wtotal; Frac[i] = AccFrac[i] / wtotal; Served[i] = ServedAny[i];
                 CarRec rec = RecArr[i];
-                // 1.1.1: a platform car this engine gives nothing to (the station is still warming it up to 60 F, free) is the station's, not the engine's
-                // 1.1.1: it still counts for the diesel's idle-stop hold while it is under its 70 F (the engine would take it there once the station has brought it to 60 F), never as a car the engine pays for
+                // A platform car this engine gives nothing to (the station is still warming it up to 60 F, free) is the station's, not the engine's
+                // It still counts for the diesel's idle-stop hold while it is under its 70 F (the engine would take it there once the station has brought it to 60 F), never as a car the engine pays for
                 if (Served[i] && rec != null && rec.Station && AccLb[i] < 1e-9) { Served[i] = false; if (rec.T < Thermal.TargetF - 1e-9) free++; }
                 if (Served[i]) heated++;
                 if (rec == null) continue;
@@ -433,8 +433,8 @@ namespace RealisticFuelUse
             r.HeatFreeCars = free;
             r.HeatLbH = total < 1e-6 ? 0.0 : total;
             r.HeatOutF = outF;
-            if (DebugLog.On && (double.IsNaN(r.HeatLogT) || now - r.HeatLogT >= 60.0 || now < r.HeatLogT)) { r.HeatLogT = now; Dbg.Heat(self.id, r, now, psig, cap); }   // 1.6.2: one line a game minute for each engine or heater car that serves cars
-            StationHeat.Fill(now);   // 1.1.1: a platform car this engine does not serve now is the station's again, with no second without a row
+            if (DebugLog.On && (double.IsNaN(r.HeatLogT) || now - r.HeatLogT >= 60.0 || now < r.HeatLogT)) { r.HeatLogT = now; Dbg.Heat(self.id, r, now, psig, cap); }   // one line a game minute for each engine or heater car that serves cars
+            StationHeat.Fill(now);   // A platform car this engine does not serve now is the station's again, with no second without a row
         }
 
         // Is this row current (its engine ticked within the last few real seconds)?
@@ -499,7 +499,7 @@ namespace RealisticFuelUse
             lbH = galH = cap = 0.0; cars = shortCars = why = 0;
             if (StateManager.IsHost)
             {
-                Rec r = loco is BaseLocomotive bl ? Steam.Find(bl) : HeaterCar.RecOf(loco);   // 1.1.0: a steam heater car keeps its own record
+                Rec r = loco is BaseLocomotive bl ? Steam.Find(bl) : HeaterCar.RecOf(loco);   // A steam heater car keeps its own record
                 if (r == null) return false;
                 lbH = r.HeatLbH; galH = r.HeatGalH; cars = r.HeatCars; shortCars = r.HeatShort; why = r.HeatWhy;
                 cap = r.HeatReady && !double.IsInfinity(r.HeatCap) ? r.HeatCap : 0.0;
@@ -516,6 +516,19 @@ namespace RealisticFuelUse
             if (d.TryGetValue("s", out x) && x.Type == KeyValue.Runtime.ValueType.Int) shortCars = x.IntValue;
             if (d.TryGetValue("y", out x) && x.Type == KeyValue.Runtime.ValueType.Int) why = x.IntValue;
             return true;
+        }
+
+        // Whether a passenger car is coupled to the engine, anywhere in its cut: the game's own test (CarOpsExtensions.IsPassengerCar: a load slot that requires "rr/passengers")
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static bool CutHasPassengers(Car engine)
+        {
+            try
+            {
+                if (engine.set == null) return false;
+                foreach (Car c in engine.EnumerateCoupled()) if (!ReferenceEquals(c, engine) && c.IsPassengerCar()) return true;
+            }
+            catch (Exception) { }
+            return false;
         }
 
         // Whether the engine's tab has the heat row: the host with the heat on (the engine able to heat or not), a client when the host has written figures for it
@@ -549,15 +562,15 @@ namespace RealisticFuelUse
     // Station steam on the game's cars (the rule and the list: StationSteam in src/Logic.cs). Once a game second at most, whoever asks first (an engine's step, the car window, the feed), the cars standing at
     // a listed station's platform are found: a steam-line car stopped on one of the stop's spans for 10 game seconds, and every steam-line car coupled to it, as the game's own PassengerStop.FindCars
     // finds a stop's cars. Each is flagged as at a platform (CarRec.Station: its floor is 60 F) and gets a row (Station, no engine, 0 lb an hour) unless an able engine serves it:
-    // 1.1.1, an engine heats a platform car as on the road toward 70 F and the station's steam is only the floor under it (free up to 60 F, and holding the car there when no engine's steam does); the
-    // engine pays for the steam it puts in. 1.1.1: a car standing at a repair track (the game's RepairTrack component, any pack's) is held the same way, as shop steam (ShopSource, HeatRow.Shop). A car that moves off loses its flag and its station row at the next look. The heat must be on (the callers ask first). Host only in effect: rows are the host's.
+    // An engine heats a platform car as on the road toward 70 F and the station's steam is only the floor under it (free up to 60 F, and holding the car there when no engine's steam does); the
+    // engine pays for the steam it puts in. A car standing at a repair track (the game's RepairTrack component, any pack's) is held the same way, as shop steam (ShopSource, HeatRow.Shop). A car that moves off loses its flag and its station row at the next look. The heat must be on (the callers ask first). Host only in effect: rows are the host's.
     // OpsController.Shared.AllPassengerStops, PassengerStop.identifier (the component key) and Spans;
     // TrainController.GetCarsOnSpan(TrackSpan, List<Car>, int) is public and fills the list with the cars overlapping the span; Car.IsStopped(float) is
     // StoppedDuration >= duration in game seconds. Breaks if wrong: no station is found and every car is heated by its engine as before (a failure is caught, logged once, and stands the station
     // steam down until the next world).
     internal static class StationHeat
     {
-        private static readonly HashSet<object> At = new HashSet<object>(RefEq.Instance), Shops = new HashSet<object>(RefEq.Instance);   // Shops: the cars of At that stand at a repair track (1.1.1)
+        private static readonly HashSet<object> At = new HashSet<object>(RefEq.Instance), Shops = new HashSet<object>(RefEq.Instance);   // Shops: the cars of At that stand at a repair track
         private static readonly List<Car> Seeds = new List<Car>(), ShopSeeds = new List<Car>(), Prev = new List<Car>(), Tmp = new List<Car>();
         private static double _at = double.NegativeInfinity;
         private static long _atTicks;
@@ -569,14 +582,14 @@ namespace RealisticFuelUse
         internal const double SlowLookSeconds = 30.0;   // the look an engine that heats nothing asks for
         // the cars stopped on a station's spans: the game's by default; a test sets its own
         internal static Action<List<Car>> SeedSource = GameSeeds;
-        // 1.1.1: the cars stopped on a repair track's spans (the game's RepairTrack component, any pack's): the game's by default; a test sets its own
+        // The cars stopped on a repair track's spans (the game's RepairTrack component, any pack's): the game's by default; a test sets its own
         internal static Action<List<Car>> ShopSource = GameShopSeeds;
 
         internal static void ResetWorld() { At.Clear(); Shops.Clear(); Seeds.Clear(); ShopSeeds.Clear(); Prev.Clear(); Tmp.Clear(); _at = double.NegativeInfinity; _off = false; _ops = null; _spans.Clear(); _comps = null; _shopSpans.Clear(); }
 
         internal static bool Has(Car car) => At.Contains(car);
 
-        // 1.6.0: the one stop test of every platform look (station and shop steam here, the water fill in StopWater, platform fueling in PlatformFuel): the car has stood still for the game's own
+        // The one stop test of every platform look (station and shop steam here, the water fill in StopWater, platform fueling in PlatformFuel): the car has stood still for the game's own
         // 10 seconds. Car.StoppedDuration is Time.fixedTime less the car's _velocityZeroTime; the seam is the gate's clock (Time.fixedTime is native).
         internal static Func<Car, float?> StoppedSeam = null;
         internal static bool Standing(Car car) => StationSteam.Heats(true, (StoppedSeam != null ? StoppedSeam(car) : car.StoppedDuration) ?? 0f);
@@ -636,7 +649,7 @@ namespace RealisticFuelUse
             }
         }
 
-        // The station's row on each car at a platform that no engine serves now (1.1.1): a car an engine serves keeps that engine's row (an engine heats a platform car as on the road, the station's steam
+        // The station's row on each car at a platform that no engine serves now: a car an engine serves keeps that engine's row (an engine heats a platform car as on the road, the station's steam
         // is only its floor); the rest read as the station's (no engine, 0 lb an hour). Called by the platform look and by an engine's step after it has written its rows.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Fill(double now)
@@ -693,7 +706,7 @@ namespace RealisticFuelUse
             Tmp.Clear();
         }
 
-        // 1.1.1: shop steam. The spans of every RepairTrack component of the loaded map (the game's own component, so a pack's repair track counts, Sylva Car Shops among them), found from
+        // Shop steam. The spans of every RepairTrack component of the loaded map (the game's own component, so a pack's repair track counts, Sylva Car Shops among them), found from
         // OpsController.AllIndustryComponents and kept until that array is rebuilt; a steam-line car stopped on one for the game's 10 seconds, as at a platform.
         // OpsController.AllIndustryComponents, IndustryComponent.trackSpans (the component's own spans, what the game's EnumerateCars asks for), RepairTrack.
         [MethodImpl(MethodImplOptions.NoInlining)]

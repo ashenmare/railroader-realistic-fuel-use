@@ -16,9 +16,9 @@ namespace RealisticFuelUse
         // sorted into _orderedPacks); each PackEntry's Info.Identifier (AssetPackInfo) and Store.BasePath
         // is the pack's own folder, set from DiscoveredPack.Path. A disabled pack is not in the list.
         // Whether the enabled pack or mod with this identifier is loaded (the same list, each entry's Info.Identifier; nothing of the
-        // pack is read: no folder, no file, no assembly). 0.4.2, the RTB layer asks it once per world.
+        // pack is read: no folder, no file, no assembly). The RTB layer asks it once per world.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        // 0.4.2: null while the list doesn't exist yet (no manager, or no pack list): the caller asks again rather than take that for "not loaded".
+        // Null while the list doesn't exist yet (no manager, or no pack list): the caller asks again rather than take that for "not loaded".
         internal static bool? Has(string identifier)
         {
             AssetPackManager m = AssetPackManager.Shared;
@@ -44,14 +44,14 @@ namespace RealisticFuelUse
             return list;
         }
 
-        // 0.6.0, the packs the loaded map comes from, for a pack's own weather file (HeatTable.LoadWeather). (pack identifier, folder), the loaded map's own pack first, then the packs of its
+        // The packs the loaded map comes from, for a pack's own weather file (HeatTable.LoadWeather). (pack identifier, folder), the loaded map's own pack first, then the packs of its
         // map layers in the game's order (topmost first). Empty for the stock map (rr/bushnell-whittier), with no map active, or with no manager. Only a pack that holds a MAP DEFINITION
         // counts: the pack list alone can't say which pack is the map (this mod and every modifyMap pack carries a Data/Map.json or a script too). Map patches are not read: a patch changes the
         // map's objects, not its place. The caller catches anything this throws.
         // ActiveMapDefinition.Identifier is the active map definition's identifier, set by Activate from GlobalGameManager.LoadMap before
         // ExecuteMainScriptsOnWorldLoad runs the mods' world load, null after Clear for the scene-driven built-in map. MapLayerIdentifiers are the layer maps under the session's map, root removed, topmost first,
         // made by MapLayerResolver.Resolve and Sort. AssetPackManager.TryGetStoreForDefinition gives the store of the pack that WON the identifier (LoadDefinitions,
-        // a later pack overwrites an earlier one's definition), and a PackEntry is that store's pack by reference (OrderedPacks, C43).
+        // a later pack overwrites an earlier one's definition), and a PackEntry is that store's pack by reference (OrderedPacks).
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static List<KeyValuePair<string, string>> MapPackFolders()
         {

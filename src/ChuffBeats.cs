@@ -5,7 +5,7 @@ using Model;
 
 namespace RealisticFuelUse
 {
-    // Exhaust beats of a three-cylinder engine (0.5.5). The game's chuff plays four beats a turn of the driver whatever the engine has
+    // Exhaust beats of a three-cylinder engine. The game's chuff plays four beats a turn of the driver whatever the engine has
     // (ChuffFilter.cs, four phases a cycle), from the speed it is given: road speed over the driver circumference, which Chuff.Configure takes from
     // SteamLocomotive.GetDriverDiameter (the only caller; the same speed schedules the smoke puffs).
     // A postfix on that method (and on the articulated override) gives the chuff the diameter over n/2, so an engine of n cylinders plays 2n beats
@@ -38,6 +38,7 @@ namespace RealisticFuelUse
         // Once for each chuff built (a model load), not per frame.
         private static void AfterDiameter(SteamLocomotive __instance, string __0, ref float __result)
         {
+            if (!Switch.Live) return;
             try { __result = Beats(__instance, __0, __result); }
             catch (Exception e) { Hooks.Failed("the exhaust beats", e); }
         }

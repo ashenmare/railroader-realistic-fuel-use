@@ -10,7 +10,7 @@ namespace RealisticFuelUse
     // works the air into each boiler before its step (Apply); a long step is worked in the air of each of its minutes (Balance.Step with BalanceIn.AirAt). Where the table can't be read
     // there is no weather: the boiler's reference 70 F and no rain, bit for bit the model before weather. A client has no table and shows what the host publishes: the world's "air" key
     // (whole degrees, written when it changes, a few times a game day).
-    // (TimeWeather.WeatherId and Now, through PaxHeat), C98 (the loaded map's weather file, through HeatTable).
+    // (TimeWeather.WeatherId and Now, through PaxHeat) (the loaded map's weather file, through HeatTable).
     internal static class Outdoor
     {
         internal const string AirKey = "air";

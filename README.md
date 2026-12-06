@@ -2,7 +2,7 @@
 
 **Nexus Mods** https://www.nexusmods.com/railroader/mods/2184
 
-This is the source of Realistic Steam and Fuel Use 1.6.6. The ready-made zip is on the Nexus page.
+This is the source of Realistic Steam and Fuel Use 1.9.1. The ready-made zip is on the Nexus page.
 
 Steam engines burn coal and water for the work they do, and each keeps one heat balance: the fire, the steam used, the
 boiler's loss and its store of hot water, so the pressure rises and falls as it would. Fires can be banked or let go out.
@@ -19,7 +19,12 @@ cheap on coal, and a standing engine burns nothing. This mod charges by the powe
   efficiency, and the Illinois tests' 0.866).
 - Steam per indicated horsepower-hour comes from boiler pressure (Goss, Purdue 1907: 29.1 lb at 120 psi to 24.7 at
   240 psi, scaled up 8% toward the Illinois road tests), with a small correction for cutoff and speed fitted to the
-  Illinois 2-8-0 tests. Superheated engines use 0.85 of that (Goss 1910).
+  Illinois 2-8-0 tests. Superheated engines use 0.75 of that. Goss (1910) found 0.85 for steam superheated about 150 F and said the
+  saving grows with the superheat; service engines ran about 200 F. Nine superheated tests set against saturated tests of the same
+  plant, speed and cutoff (the Pennsylvania Railroad's H8sb over H6a and K-29 over E2a, tested at Altoona) give 0.72 to 0.77, and the 20.8 lb an
+  indicated horsepower-hour that designers sized superheated boilers with (Mr. Cole, Railway Age 1928, about 200 psi and 200 F)
+  is 27.75 lb at 200 psi times 0.75. The saving is not lower, because the Lima A-1's road test (Type E superheater, 240 psi) read
+  20.16 lb and a 1917 engine does not beat it. Until 1.9.0 it was 0.85, which read 10% to 18% high on those pairs.
 - The cutoff that uses the least steam depends on superheat. A saturated engine's is 40% (the Illinois 2-8-0; every
   saturated test at hand fits 30 to 40% about equally, so it stays). A superheated engine's is 33%: the Pennsylvania
   Railroad's tests of two superheated piston-valve engines (a 2-8-0, class H8sb, and a Pacific, class K-29) put it near 30%,
@@ -93,7 +98,71 @@ pack is simple) or that engines.json marks "compound": true is charged 0.857 of 
 and cutoff. That is the 1904 St. Louis tests' figure: the New York Central's four-cylinder compound made 1,204 indicated hp on the
 steam the Pennsylvania's simple engine made 1,032 on (both saturated). The pull and the indicated hp shown are the real ones. The game's own fuel rule
 for a compound is 1.3 sets against 2, which would take off 35%; charging only the high-pressure set's work would take off 36% for
-the Virginian AE; the tests say 14%, so that is what is charged. "compound": false in engines.json makes an engine simple again.
+the Virginian AE; the tests say 14%, so that is what is charged. A superheated compound is charged 0.729 of a saturated simple engine's steam, which is 0.857
+times the old saving of 0.85, not times 0.75 (0.643): both of the tests behind the 0.857 were saturated, compounding saves less on a superheated engine, and no
+superheated compound test was found, so it stays where it was before 1.9.0 until one turns up. "compound": false in engines.json makes an engine simple again.
+
+STEAM: POWER AT HIGH PISTON SPEED
+
+The game takes a steam engine's pull away between 1,200 and 1,800 feet a minute of piston speed. It is full at 1,200, 30% at
+1,800, and never under 10%. For an engine with 69 inch drivers and a 32 inch stroke that is 46 mph to 69 mph, and the older
+engines with small drivers meet it at 40 mph or less. Engines of the period did not lose power like that. This mod puts a
+gentler curve in the game's place everywhere the game works a steam engine's pull from its size: the engine itself, the
+train rating in the purchase window and the Auto Engineer's plan of what the train can do. The three always agree.
+- Up to 1,200 feet a minute nothing changes. The pull is the game's own, bit for bit.
+- Above that the pull falls by 0.025% for each foot a minute. That is 95% at 1,400, 90% at 1,600, 80% at 2,000, and never under 60%.
+- An engine this mod's own table marks with poppet valves keeps its full pull to 1,500 feet a minute and then falls by 0.01%
+  for each foot a minute, 95% at 2,000. No engine that comes with the game is marked. The mark is never read from engines.json
+  or a pack's file, because every player's game works the pull itself and all must agree. Two engines of exactly the same bore,
+  stroke and driver size cannot be told apart, so if only one of them is marked the mark is ignored and the log says so.
+- The rest of the pull is the game's own: the fall with speed that the heating surface sets, the cutoff, the weight on the drivers.
+- The Gentle piston speed loss setting turns it off, and the game's own factor is back. In multiplayer the host's setting
+  decides and every player's game follows it.
+The slope lies between the two piston valve engines on record (the K4s falls 0.033% for each foot a minute and the L-3 0.023%,
+both read off the published graphs) and under Wood's table, which holds an engine's power flat to 1,700 feet a minute. Past
+2,000 feet a minute nothing is on record, so the 60% floor is a round figure that no engine in the game reaches.
+
+STEAM: MODERN ENGINES
+
+The game holds every steam engine to the power of a boiler rule from 1916, about half of what the big engines of the late 1930s
+and 1940s made on test. The B-65 is the L&N M-1 of 1942, and this mod's own table marks it modern.
+- Above about 15 mph a modern engine pulls as such engines did on test, through the same engine, train rating and Auto Engineer
+  plan as above. Its near twin, the New York Central L-3 of 1940, made 4,120 drawbar horsepower at 58 mph on the road, and the
+  B-65 now makes about 4,165. At a stand and up to 15 mph nothing changes, so what it can start and drag up a grade is the same.
+- Its boiler is a modern one too. On its real 90.2 sq ft grate the fire may burn 249 lb a sq ft an hour (the Grate row shows
+  that limit for it), each lb of coal makes 13% more steam, the most is about 97,800 lb an hour, and each horsepower takes 16%
+  less steam. Flat out it burns more coal and water than before, at ordinary work less.
+- The Modern steam power setting (on) turns it off. In multiplayer the host's setting decides. Only this mod's own table marks
+  an engine modern, never engines.json or a pack's file. No other engine that comes with the game is marked, and an articulated
+  engine never is.
+
+STEAM: THE BOOSTER
+
+A booster is a small two-cylinder engine on the trailing truck's rear axle that helps an engine start and pull up to 35 mph.
+No engine that comes with the game has one. Boosters are offered only on engines with a published booster figure; today the
+B-65. The host can buy one in the Fire tab of such an engine and take it off again. Other engines have no Booster row. A
+trailing truck is not enough: a booster's size and the load on its axle need a printed source, and none was found for them.
+- The Booster row says None, Fitted, cut out, or Cut in with its pull. Under it the host has a Buy booster button with the
+  price, or Remove booster. The engine must stand still, be the railroad's own and not leased. Removing it refunds nothing.
+  Another player sees the row and a greyed button.
+- The price is 6.3% of the engine's price, the share one railroad paid for its boosters in 1937 (Railway Age, January 1 1938,
+  p. 51, lists the same 2-8-4 at $122,922 without one and $130,722 with one). The Booster price setting scales it, 0 is free.
+- It cuts in by itself at 21 mph or less when the engine stands or moves forward with the regulator open and the reverser
+  forward of center. It stays in up to 35 mph and cuts out above 35, or when the regulator closes or the reverser goes to
+  center or back. Once out above 21 mph it stays out until the engine is under 21 again. It never works in reverse.
+- Its pull is its size at a start and falls with speed by the 1926 chart, 92% at 6 mph, 77% at 12, 62% at 16, 50% at 20 and
+  36% at 25 (read off the graph), and its power is held from there to 35. It follows the boiler pressure and the regulator,
+  and never pulls more than a quarter of the load on its axle. It drives its own axle, so it never slips the drivers and
+  their slip never takes it away.
+- The B-65's is 14,000 lb, the figure of the later Lima batch of its class (the L&N M-1 specification sheet). The Baldwin
+  batch the game's engine matches had none. The load on its axle is the sheet's 127,400 lb on the trailing truck shared over
+  its two axles, 63,700 lb (the even split is reasoned). An engine goes in the table only with a published figure for both.
+- Its steam comes from the boiler while it is cut in, 30 lb an hour for each of its horsepower and never less than at 6 mph.
+  That is about 6,200 lb an hour at a stand and 10,300 at 12 mph on the B-65. No printed rate was found, so this figure is
+  reasoned, not sourced.
+- The Trailing truck boosters setting (on) turns them all off and hides the row. Bought boosters stay on their engines. In
+  multiplayer the host's setting decides.
+- The Auto Engineer does not know about the booster in this version and plans without it.
 
 STEAM: THE FIRE
 
@@ -226,35 +295,36 @@ pressure, from a steam table (IAPWS-97). Every engine starts Hot at full pressur
   or the mod were off, when its time came. Its row reads "Missed by 06:00" on the host until the next wake up or load. Back before the ready-by with the light time past, the fire is lit at once.
   Fire states off: no wake up.
 - A locomotive in transit off the map burns nothing and its boiler holds until it is back.
-- The Auto Engineer can't run an engine that can't start its train. An order with a speed to an Out engine lights it
-  (Out to Hot pace; an order at 0 mph doesn't), even one still running on its steam. The engine's tag and status say "Fire
-  coming up" (the same words until it can move, so the notice doesn't repeat) and the chat line says it once with the
-  pressure, in place of the game's no fuel and empty tender words; "Not enough steam" when the fire is lit but the train
-  is too heavy for the pressure. Once it can start, it goes with the order's speed. That wait ends if you set a speed or
-  turn the Auto Engineer off, change the fire by hand, the tender runs dry or is missing, or the wait runs past twice the
-  Out to Hot time. The speed is saved with the engine, so a save and a load in the middle of the wait
-  change nothing: the engine goes on waiting and goes when the pressure is up (a save made before 1.3.0 kept no speed, so
-  give that order again). The same goes for a hot engine run down by a long hard pull under a heavy train: stopped at a stand with
-  less pressure than its train needs to start, the Auto Engineer sets its speed to 0 as for any engine that can't start,
-  and the order's speed is written back when the pressure is up, as the fire catches up. An order
-  lights an Out engine. A Banked engine given an order that moves keeps its bank when the train behind it, its own tender
+- The Auto Engineer never lights a fire that is out, and this mod never changes, keeps, restores or ends one of its orders (1.6.12).
+  An engine that can't move (its fire is out, it is short of steam, or it is a fireless engine with no steam) is stopped by the
+  game's own check: one chat line, the speed goes to 0, and the order stays as the game left it. Give the order again once
+  the engine is ready; this mod starts nothing when the steam comes up, however long it takes, and a train that runs short of
+  steam on its way is not restarted by it either. The one exception is the game's own: while the Auto Engineer is held up by
+  a hand brake set outside yard mode or a brake line problem it never gets to that check, so the order keeps its speed and
+  goes once the brakes are clear and the engine has steam. The chat line says "Fire is out, light it and give the order again" for a fire that
+  is out, "Not enough steam yet, give the order again when it is up" for a lit or Banked fire that is short of steam, and
+  "No steam, charge it and give the order again" for a fireless engine. The engine's tag says "Fire is out", "Fire coming up",
+  "Not enough steam" or "No steam" (the same words every pass, so the notice doesn't repeat). Light the fire yourself, with the
+  Fire tab or the Engine House. A tender that really is empty keeps the game's words.
+  A Banked engine given an order that moves keeps its bank when the train behind it, its own tender
   left out, weighs no more than twice the engine's own weight (a 110 t S-51: 220 t behind it, 330 t in all) and goes if its
   banked pressure can start the train, saying "Not enough steam" if it can't. A heavier train opens the fire up to Hot
   the way the Hot button does, and the crew says so once in the message log ("Train too heavy for a banked fire, building
-  the fire up."); the engine waits for steam as above and goes when the pressure is up. The weight is read when the order
+  the fire up."); the engine then stops for steam as above until you give the order again. The weight is read when the order
   is given, so cars coupled afterwards are met at the next order; an engine you drive yourself is never touched, nor is a
-  Hot fire, an order at 0 mph or a client's game (the host decides). The 2 is a fixed number, not a setting. A tender that really is empty keeps the game's words.
+  Hot fire, an order at 0 mph or a client's game (the host decides). The 2 is a fixed number, not a setting.
 - Engine data: the mod estimates every engine from its definition (grate, heating surface, and from those the water,
   steel and loss). It ships a table for the 23 stock steam engines: a researched first pass at whether each is superheated (all the 1920s-plus
   engines are: S-51, B-65, F-71, C-55, P-43, P-48, C-46 and A-26 as rebuilt, D-46, and C-40 by a lean; the older and logging
   engines are saturated; sources and estimates are marked per engine in the code) and, for the B-65, P-43 and D-46, the
   prototype's evaporating heating surface (the game's own total includes the superheater, which makes no steam of its own, so the
-  mod's steam-making, water and loss use the evaporating part). Everything else keeps the game's total. The table is a first pass; engines.json
+  mod's steam-making, water and loss use the evaporating part, and so does the grate's estimate, whose fit was made on evaporating
+  surfaces: the D-46's grate is 48.0 sq ft and the P-43's 68.8). The B-65 has its builder's own grate, 90.2 sq ft, and the F-71 its builder's 88 sq ft (the Southern Ss of 1917, Railway Mechanical Engineer, July 1917; the estimate from the game's total surface gave 97.6). Everything else keeps the game's total. The table is a first pass; engines.json
   overrides it. Known packs' engines matched none of the 41 real classes the grate fit was built from. You can give your own figures for any
   engine in engines.json in the mod's folder, and in any .json file in an engines folder beside it (one file per pack suits), by the
   engine's definition id, any of: grateSqFt, heatingSurfaceSqFt, boilerWaterLb, boilerSteelLb, heatLossBtuPerHourF, superheated, compound, firing, cylinders, fuelOnDrivers, fuel and fuelEfficiency
   (true or false, except firing, which is "hand" or "stoker", and cylinders, fuelOnDrivers, fuel and fuelEfficiency, below; for superheated this wins over the mod's own detection, a superheater the shop fits makes any engine superheated; compound is
-  the game's own articulation type unless you say). engines.json is read
+  the game's own articulation type unless you say). A file's valves, modern, feedwaterHeater or steamLbPerHour is not used, with one line in the log for each, because they change the pull. engines.json is read
   first, then the folder's files in file-name order; a later file overrides an earlier one field by field for the same engine, with one
   line in the log naming both. Under all of them, an enabled mod pack can ship its own realistic-fuel-use.json (FOR MOD AUTHORS, below;
   the Engine data from mod packs setting); your files win over a pack's. A file that can't be read is skipped, with one line, and the others still load. The Fire tab's Data row
@@ -286,7 +356,7 @@ pressure, from a steam table (IAPWS-97). Every engine starts Hot at full pressur
 
 ## Superheater (0.5.5)
 - A saturated steam engine standing on a repair track that can overhaul gets a superheater from the shop. Right-click the engine and pick Add superheater. An engine that is superheated already, by its data or by an earlier fitting, has no such entry. It is the same shop and menu as oil conversion, and a separate job. Only adding is offered, nothing takes a superheater off.
-- The job is the host's. The engine must stand still, owned by the railroad and not leased, with Honest steam rates on. Its tender and its train do not matter. The job changes no pull and no weight. A fitted engine is superheated like one that came so. It uses 0.85 of the steam for the same work, works a shorter best cutoff and pays the superheated upkeep (see Superheated upkeep above), and its Fire tab's Superheater row reads Fitted.
+- The job is the host's. The engine must stand still, owned by the railroad and not leased, with Honest steam rates on. Its tender and its train do not matter. The job changes no pull and no weight. A fitted engine is superheated like one that came so. It uses 0.75 of the steam for the same work, works a shorter best cutoff and pays the superheated upkeep (see Superheated upkeep above), and its Fire tab's Superheater row reads Fitted.
 - The fee is a percent of the engine's price, 8 by default and never under $2,000, paid as one Equipment line in the ledger (two settings in Preferences > Mods, Superheater fee and Superheater fee at least). Both are game-balance numbers, with no period figure behind them. The $2,000 minimum is the fee for every stock engine that can be fitted, since 8 percent of the dearest of them, the K-35 at $13,100, is $1,048. The percent only matters for an engine from a pack that costs more, or at a higher setting.
 - The fitting is a mark on the engine in the save, so it stays through an oil conversion and back. Without the mod the save stays valid and the engine reads as it was.
 - Older engines were rebuilt with superheaters at their general overhauls, in the 1910s and 1920s. The shipped table notes two, the Southern Ks-1 class (1917 to 1921) and the Cotton Belt E-1 class (the mid 1920s), both from secondary sources.
@@ -465,8 +535,7 @@ whistles also sink a little as the pull lessens, on top of this. Not yet heard i
   pump of a stopped one may keep going (not yet seen in game). Only an engine this mod stopped is started again by it.
 - A slug of Locomotive Traction (a cabless unit with traction motors and no engine, fed by the diesel it is coupled to) is no engine here.
   It burns nothing and is never auto stopped or shut down. It has no Engine tab and no row in the Engine House or the feed, the fuel
-  stand does not fill its small tank, and it makes no air, so a train whose only engine is a slug is tied down like a
-  train with no engine. This needs Locomotive Traction, which says which units are slugs. Without it a slug is an ordinary diesel with an empty tank.
+  stand does not fill its small tank, and it makes no air. A slug makes no air, so a cut with only a slug in it is tied down. This needs Locomotive Traction, which says which units are slugs. Without it a slug is an ordinary diesel with an empty tank.
 - Diesel smoke (setting: Vanilla, Realistic or Smoky; Smoky by default; this computer only, a visual): the game's diesel exhaust follows the notch
   over about 5 seconds and is never dirty. Realistic and Smoky (a shade darker than Realistic) add what a real diesel shows: every notch-up is a puff of
   dark smoke (the fuel rack opens before the engine's speed and air catch up), bigger for a bigger step; a heavy pull (a loaded start)
@@ -584,19 +653,19 @@ CONSOLE (cheats on, host)
 works the engine or water is borrowed. /rfu pressure 100 sets the boiler to 100 psi (0 to working), the temperature and
 stored heat moving with it, and a lit fire then works it back to its level (a hot fire at its full rate, as after a pull). /rfu fire hot, banked or out switches the fire at once, with no relight cost and no wait: hot or banked bring the
 boiler up to that level in one step, out leaves the steam to cool. A diesel only shows what the mod knows.
-/rfu isn't in the game's /help list (the game lists only its own commands). An Auto Engineer order waiting for steam is kept
-when you set the pressure, so it goes once the engine can move; switching the fire ends the wait, as the fire buttons do.
+/rfu isn't in the game's /help list (the game lists only its own commands). Neither command touches an Auto Engineer order.
 
 ## The tab
 
 Fire tab (steam): the fire's buttons, "Boiler 85 of 200 psi, rising, full in 42 m" (or "can move in 12 m" while it can't
 start its train), "Relight" when Out, "Steam: using 4,210 lb/h, making 4,210 lb/h", "Max steam 20.5k lb/h" (steam figures from 10,000 lb/h read in thousands with one decimal, so the row keeps its width), "Glass 1,140 lb low" while the
-fireman has borrowed water ("Glass 990 lb low, refilling, about 2 m" while the injectors feed more than the engine uses), "Grate 106 lb/sq ft an hour of 150, bed 38 lb/sq ft" (the coal burned an hour for each sq ft of grate against the Grate limit setting, and the coal lying on the grate, left off while none is saved; an oil engine reads "Grate 3.4k gal/h of 6.0k" for its burner, with no bed), "Coal 120 lb/h, 9 h left", "Water 310 gal/h, 3 h 10 m left", and a read-only Superheater row, Fitted or None.
+fireman has borrowed water ("Glass 990 lb low, refilling, about 2 m" while the injectors feed more than the engine uses), "Grate 106 lb/sq ft an hour of 150, bed 38 lb/sq ft" (the coal burned an hour for each sq ft of grate against the Grate limit setting, and the coal lying on the grate, left off while none is saved; an oil engine reads "Grate 3.4k gal/h of 6.0k" for its burner, with no bed), "Coal 120 lb/h, 9 h left", "Water 310 gal/h, 3 h 10 m left", and a read-only Superheater row, Fitted or None. With a booster possible (STEAM: THE BOOSTER), a Booster row and the host's Buy booster or Remove booster button.
 - Steam: using is all the steam drawn now (working, blower, air pump, turbo-generator, whistle); making is the fire's heat
   over the boiler's loss, as steam. At steady pressure they are equal; more is made while the pressure rises; with no fire
   nothing is made. Engine tab (diesel): Run and Shut down (reading "Shut down: auto start-stop" when auto start-stop stopped it), "Fuel 3
   gal/h, 120 h left", the engine's auto start-stop switch, and a Sounds row when a sound set is installed here (see DIESELS).
-- Max steam is the most the fire can make: the Grate limit setting times the grate area, through the evaporation curve.
+- Max steam is the most the fire can make: the Grate limit setting times the grate area, through the evaporation curve
+  (a modern engine's own, STEAM: MODERN ENGINES).
   Ask for more steam than that and the boiler falls: the Boiler line says "falling 3 psi/min". That rate is an average
   over about 10 game seconds, so it follows a throttle change without flickering.
 - "Can move in" and "full in": while a cold fire is being lit they follow the relight's own plan (one minute less each
@@ -672,7 +741,7 @@ steam, percent (15, 0 to 30). Open cocks waste, percent (15, 0 to 50). Air leaks
 banked fire holds (45, 5 to 95). Hot standing loss, percent of the boiler's own heat loss a hot fire burns for (100, 100
 to 500). Lit fire relight, percent of a cold start's coal per BTU that a relight from a banked fire costs (70, 10 to
 100). Starting resistance, lb a ton to start a train (25, 0 to 200). Boiler cooling, percent of the boiler's heat loss
-(100, 25 to 400). Engine data from mod packs (on). Hook Up (on). Injector trick (Cautious; Off, Cautious or Bold). Injector size, how much the injectors can feed against the most steam the fire makes (1.3, 1.3 to 1.5; a real injector was sized 1.2 to 1.5 times the boiler's evaporation, and it only limits how fast a low glass refills). Slack start, cars behind the engines that
+(100, 25 to 400). Engine data from mod packs (on). Hook Up (on). Gentle piston speed loss (on, the host's: STEAM: POWER AT HIGH PISTON SPEED). Modern steam power (on, the host's: STEAM: MODERN ENGINES). Trailing truck boosters (on) and Booster price, percent of the period price (100, 0 to 300, 0 is free): STEAM: THE BOOSTER, the host's. Injector trick (Cautious; Off, Cautious or Bold). Injector size, how much the injectors can feed against the most steam the fire makes (1.3, 1.3 to 1.5; a real injector was sized 1.2 to 1.5 times the boiler's evaporation, and it only limits how fast a low glass refills). Slack start, cars behind the engines that
 take starting resistance at once (10, 0 to 200; 0 is the engines alone, 200 any real train whole). Auto Engineer accelerates gently (on), Comfortable acceleration (0.30 mph a second, 0.10 to 1.50) and Also for diesels (on): AE ACCELERATION, the host's. Diesel fuel rates (on;
 the idle burn and the diesel's loaded rate). Fire and engine controls: the lowest role that may
 change a fire or an engine in multiplayer (Trainmaster; the same level the game asks for to skip time). Engine House button (on): the
@@ -733,7 +802,7 @@ Played with a host and one player (0.4.0, 11-10).
 
 To give your engines real boiler figures here, put a file named exactly realistic-fuel-use.json in your pack's own folder (beside its
 Info.json), in the same format as engines.json: by engine definition id, any of grateSqFt, heatingSurfaceSqFt, boilerWaterLb,
-boilerSteelLb, heatLossBtuPerHourF, superheated (true or false), firing ("hand" or "stoker"), cylinders, fuelOnDrivers (CYLINDERS AND GRIP), fuel and fuelEfficiency (OIL FIRING). It is plain data: the mod reads only that file, from the packs
+boilerSteelLb, heatLossBtuPerHourF, superheated (true or false), firing ("hand" or "stoker"), cylinders, fuelOnDrivers (CYLINDERS AND GRIP), fuel and fuelEfficiency (OIL FIRING). The fields that change the pull (valves, modern) come from this mod's own table only. It is plain data: the mod reads only that file, from the packs
 the game has enabled, and never loads or calls anything of yours. The player can turn it off (Engine data from mod packs) and their
 own engines.json and engines folder win over it. Between two packs, the later pack identifier in plain order wins per field, and
 the log names both.
@@ -808,6 +877,17 @@ Association). Pennsylvania Railroad Test Department Bulletin 10 (class H8sb, 191
 Correspondence Schools and Blackall's air brake catechism. Locomotive data from Wikipedia's class articles (41 classes).
 Diesel idle and load: EPA Environmental Technology Verification (GP40-3), North Carolina DOT and NC State (Frey) on-board
 measurements, CARB, Union Pacific and CSX idle studies, and the BNSF Vancouver idle-reduction report.
+Arthur J. Wood, Principles of Locomotive Operation and Train Control (1916), Fig. 12: the speed factor table of the American Locomotive Co.
+Railway Age, March 8 1941, pp. 405-410: the Altoona test plant's runs of the Pennsylvania Railroad's K4s Pacifics, piston valve and poppet valve.
+Railway Age, September 6 1941, pp. 377-379 and June 26 1943, p. 1250: the New York Central's L-3 Mohawk, estimated and on the road.
+Railway Age, March 10 1928, pp. 575-579: the speed curve of a modern engine and the Type E superheater's steam rate.
+Railway Age, June 14 1926, p. 1783: the booster's pull at each speed (read off the graph).
+Railway Age, June 17 1937: the Franklin Type E booster's speeds, cut in up to 21 mph and worked up to 35 mph.
+Railway Age, January 1 1938, p. 51: the booster's price, one order of the same engine with and without it.
+Railway Age, March 8 1941, pp. 405-410: the K4s plant tests, for the modern boiler's fire and evaporation.
+Railway Age, June 26 1943: the L-3's road test, 4,120 drawbar horsepower at 58 mph.
+RLHS Scrapbook Series 1 vol. 5, the builder's specification sheet of the L&N M-1: the B-65's grate, 90.2 sq ft.
+Railway Mechanical Engineer, July 1917, p. 383: the Southern Ss (the F-71), grate 88 sq ft and superheater 1,341 sq ft.
 Every constant and its source is listed beside it in the mod's code.
 
 ## Install
@@ -872,7 +952,7 @@ each engine pumps what its real pumps did.
   nothing while the boiler is under the main reservoir's pressure plus 15 psi: it cannot pump far above its own steam.
   So a Banked engine with simple pumps stops short. Banked holds 45% of the working pressure by default, 90 psi on a 200 psi
   boiler, and its main reservoir then stops at about 75 psi, under the brake pipe's 90. Its train line does not fill, its
-  own hand brake stays held (Air until pressure) and hand brakes this mod set on its train stay on until the fire is Hot.
+  own hand brake stays held (Air until pressure).
 - Diesels. The compressor turns with the engine, so its rate follows the RPM: F7 and SW1 0.5 at idle, GP9 0.65, SD7 1.02, and
   about three times that at full speed. To pump a train up faster, put the reverser in neutral and open the throttle.
 - Which engine has what: S-23, G-24, G-16, C-25, A-23, T-17 and T-21 one 9-1/2 in. pump; D-46, G-25, T-22 and P-18 two; S-51,
@@ -907,7 +987,7 @@ Only the game can show the charge times in a real train; the rates and the join 
 With real air leaks a parked car's brake cylinder bleeds off, so cars left on air alone let go in time. They then stand only
 until something wakes them (a car coupled on, or taken from the cut), and roll. So the crew ties them down, as real crews do.
 With Tie down standing cars on (the default):
-- A cut with no locomotive in it that has stood for a minute gets hand brakes. How many is the game's own figure, the
+- Cars standing with nothing that can make air (no engine, or only engines with the fire out or shut down) get hand brakes set, once they have stood for a minute. An engine that can make air is a steam engine with its fire lit (Hot or Banked, at any pressure) or a diesel that is running. How many hand brakes is the game's own figure, the
   one it uses for a train it places: 1 for up to 9 cars, 2 for 10 to 19, 3 for 20 and more, or one for every 5 tons the
   grade pulls on the cut, whichever is more. The game's own limit of 3 is lifted, so a heavy cut on a steep grade gets what
   its grade asks for. Hand brakes already set count; only the missing ones are set, on the first cars without one; a tender
@@ -918,19 +998,14 @@ With Tie down standing cars on (the default):
 - If you release a hand brake by hand it stays off while that cut stands, for the rest of the session. The cut may roll.
   Once it has moved and stands again it is a cut left standing again, and after a load every standing cut is looked at
   again after a minute. Hand brakes that are set count, so nothing is set twice.
-- When a working locomotive is coupled to the cut, the hand brakes this mod set come off (the crew is there). Working means
-  it feeds the train's air (cut in, running or under steam, over 20 psi in its main reservoir), it has done so for five
-  seconds, and its main reservoir is up to the brake pipe's 90 psi. Until then the hand brakes stay on, so a train never
-  lets go on air it does not have yet. One you set, or another mod set, is left alone. A hand brake this mod set that
-  somebody else released is no longer the mod's, so if you set it again it is yours and it stays.
-- A train whose locomotives feed no air (1.6.1) is tied the same way once it has stood, and been without air, for a
-  minute. Its cars get the count above and each locomotive its own hand brake on top. A locomotive feeds no air when it is
-  shut down (a diesel you or auto start-stop stopped, a steam engine out of fuel or water or under a third of its
-  pressure), when it is cut out with no unit in multiple feeding it, or when its main reservoir is at 20 psi or less.
-  These are the trains whose brake cylinders bleed (AIR LEAKS). A train with one locomotive that feeds its air is never
-  tied. When a locomotive is working again, as above, the hand brakes this mod set come off, the locomotives' too. A steam
-  engine's own hand brake comes off a moment later, when its own hold lets go (Air until pressure).
-- Every time you load a save, every standing cut with no working engine is looked at after a minute.
+- When an engine in the cut has its air up, the hand brakes this mod set come off (the crew is there): it can make air, has done so for five
+  seconds, and its main reservoir is up to the brake pipe's 90 psi. A relit engine with no air yet does not let the cut go: until then the
+  hand brakes stay on, so a train never lets go on air it does not have yet. One you set, or another mod set, is left alone. A hand brake this mod set that somebody else released is no longer the
+  mod's, so if you set it again it is yours and it stays.
+- A cut with an engine that can make air is never tied, so a steam engine raising steam is never held by this. An engine that can't (the fire Out, a
+  diesel shut down or out of fuel, an engine cut out, a slug of Locomotive Traction) counts as no engine: its cut is tied, and the engine gets its own
+  hand brake too. A steam engine's own hand brake comes off a moment after the rest, when its own hold lets go (Air until pressure).
+- Every time you load a save, every standing cut with nothing that can make air is looked at after a minute.
 Why the hand brakes come off when an engine couples: the Auto Engineer will not move a train with a hand brake set (it says
 "handbrakes applied"), except in yard mode, where it drags it; a hand brake holds three times as hard as a full brake
 application. Nothing in the base game releases one.
@@ -954,7 +1029,7 @@ How the store works, for pack authors and curious players.
 - The steam comes from a small Sylva Paperboard Steam Plant, a new industry beside the mill with no contract, so it always runs. Waybill coal cars to its coal unloader (the spur, the same stretch as the mill's hopper spot) the way you would to an engine service. A stationary plant boiler is fired lightly, about 30 lb of steam per square foot of grate an hour, which this mod's own evaporation curve puts at 7.64 lb of steam per lb of coal. So a charge costs 0.131 lb of coal per lb of steam, about 1,177 lb of coal for a full charge, up to 14,131 lb a day at full output. The plant holds up to five full charges, so five engines can charge back to back, and it makes up to twelve full charges a day (one every two hours) while it has coal.
 - A charge leaves the plant's store and the coal is paid for when you buy the cars. The engine blocks the lead while it charges. If the map differs from the base map (the lead or the spur is missing or changed) the script adds nothing and logs one warning.
 - engines.json (or a pack's realistic-fuel-use.json) may give a fireless engine's tank with "fireless": true, "tankPsi" (the most the tank holds, default 350), "tankCuFt" (default 1,080) and "tankFill" (the water's share of the tank, 0 to 1, default 0.75), and the usual boilerWaterLb, boilerSteelLb and heatLossBtuPerHourF override what the tank implies. An engine with the slot pair is fireless without any of them, with the 4094's tank.
-- The Auto Engineer works a fireless engine as any other. The fire request codes (Hot, Banked, Out, Dump fire) and the superheater codes answer wrong-engine on one.
+- The Auto Engineer works a fireless engine as any other. An order given to a fireless engine with no steam gets one chat line ("No steam, charge it and give the order again") and its tag says "No steam"; charging it later starts nothing. The fire request codes (Hot, Banked, Out, Dump fire) and the superheater codes answer wrong-engine on one.
 - With the Fire states setting off, the engine keeps its charge, which falls with the steam it draws, but the store is not worked, so there is no pressure and no cooling. With the mod's settings all off, the game's own fuel step runs, which burns the charge as if it were coal and wants tender water. Leave Fire states on.
 
 ## Steam from a hot engine (1.0.0)
@@ -1002,9 +1077,10 @@ A diesel's steam generator has a ceiling and a water tank, and a coach is only a
 - A steam engine has no ceiling in lb an hour. Its boiler pressure is its limit, the line's valve already gives 8 cars at 40 psi and one more for each 5 psi, and the balance charges every pound in coal and water, so a boiler that cannot keep up loses pressure and the cars farthest from it go cold. The mod does not add a second limit there.
 - The tank is the generator's water, by model. SD7 1,200 gal (the SD7 manual's general data). F7 A unit 1,100 gal and B unit 1,800 gal, the vertical tank and the hatch tank counted together (the F7 manual: A 500 + 600, B 1,200 + 600). GP7 and GP9 800 gal. E7 1,200 gal (EMD manual 2300). E8 and E9 1,950 gal, the basic 1,350 and the 600 gal roof hatch tank counted together, as the F7's two tanks are (the E8 manual's general data and the 1951 booklet; the hatch tank was an option, so this is the fully equipped unit). The generator uses a gallon for each 8.34 lb of steam. At 2,500 lb/h an F7 A's 1,100 gal last 3 h 40 m.
 - The tank fills at a passenger stop. A train stopped on any passenger stop's track for 10 seconds takes 100 gallons a minute (the setting Generator water fill, 10 to 1,000; a hydrant's rate is not documented, this is an estimate). Not at a plain water column. A new engine starts full, and the level is saved on the engine.
-- Empty, the generator stops. The cars cool by the inside temperature rule and the Steam row reads "no water, cars cooling". The diesel's generator has three rows. Steam: its steam and its share of the ceiling ("1,300 lb/h, 26% of 2,500"). Water: the level and the time it lasts at the steam now ("1,050 of 1,100 gal, 3 h 30 m left"), with ", low" after a time under an hour ("40 m left, low"). Gen fuel: the diesel the generator burns an hour ("13 gal/h"). A full tank shows its level too, and a diesel with a tank shows the Water row out of the heat season ("1,800 of 1,800 gal", "Heat off, 1,800 of 1,800 gal" with the valve off), to top it up before a run; with the tank setting off there is no Water row. The feed has the same (FEEDS.md, generator).
+- Empty, the generator stops. The cars cool by the inside temperature rule and the Steam row reads "no water, cars cooling". The diesel's generator has three rows. Steam: its steam and its share of the ceiling ("1,300 lb/h, 26% of 2,500"). Water: the level and the time it lasts at the steam now ("1,050 of 1,100 gal, 3 h 30 m left"), with ", low" after a time under an hour ("40 m left, low"). Gen fuel: the diesel the generator burns an hour ("13 gal/h"). A full tank shows its level too, and a diesel with a tank and a passenger car coupled shows the Water row out of the heat season ("1,800 of 1,800 gal", "Heat off, 1,800 of 1,800 gal" with the valve off), to top it up before a run; with the tank setting off there is no Water row. The feed has the same (FEEDS.md, generator).
 - The water weighs. The game's own empty weight of an F7 (230,000 lb) and of an SD7 (360,000 lb) is the manuals' "fully loaded" weight, so a full tank is already in it, and the mod takes off the water that is missing: an empty F7 A is 9,174 lb lighter, half full 4,587 lb. The weight is rebuilt when the level has moved 100 gallons. The GP9 is treated the same way and the SW1 (no table row) is not changed; the game's weights for those two were not checked against a manual. The generator tank setting turns the whole tank off (the generator then never runs dry and the weight is the game's).
 - The Heat valve (Fire tab or Engine tab, for a player who may change the engine) is the train line's valve. Off, the engine heats no car and spends nothing on it, and its cars cool or are served by another able engine. It is saved on the engine, the host's word, seen by every player, and the Generator or Train heat row reads "Heat off". Another mod can ask for it through the request contract (REQUESTS.md, codes 12 and 13).
+- The generator and train heat rows show only when passenger cars are coupled. The Heat valve goes with them. An engine with only freight, or none, shows none of them, and the tab changes when a passenger car is coupled or the last one is uncoupled.
 - Multiplayer. The host works the tank, the ceiling and the valve out. A player who joins sees the generator rows and the car's weight from what the host saves on the engine (the tank level in its own key, the valve in its state). Only the game can show the replication.
 - Not modeled. The blowdown chores and a generator that stays on with the prime mover off (the E9 manual says an engine is kept running while it is used, and the mod stops it with the engine). The rating is the generator's best, with no drop for the water's temperature.
 
@@ -1025,7 +1101,7 @@ A Steam Heater Car (40ft) is for sale in the Equipment window. It is the 1937 AA
 
 The game prices a steam engine from what it can pull, times a thirst multiplier from its own guess of the water it uses a mile (from the cylinders and the drivers), plus what its tank holds. This mod puts its own water in the guess: the gallons a mile its steam model burns pulling the load the game rates the engine for, at the game's road speeds (25 and 35 mph, the mean of the two), in the game's own formula and held to the game's band, 0.85 to 1.15. Nothing else of the price changes, and a diesel is priced as the game prices it.
 
-- A thirstier engine is cheaper and a frugal one dearer, as the game meant it, but by what the engine really burns: a superheated engine is dearer than the same engine saturated. Against the game's price the 23 stock engines move from 4 percent cheaper to 18 percent dearer, the middle one about 3 percent dearer (this mod's water a mile runs under the game's guess for the middle sizes).
+- A thirstier engine is cheaper and a frugal one dearer, as the game meant it, but by what the engine really burns: a superheated engine is dearer than the same engine saturated. Against the game's price the 23 stock engines move from 4 percent cheaper to 22 percent dearer, the middle one about 7 percent dearer (this mod's water a mile runs under the game's guess for the middle sizes).
 - An oil engine's tender is priced like its coal original. The game counts only the coal slot of a tender, so an oil tender read as a cheaper car, a trade-in paid less and a bought one cost less. The fuel slot of an oil tender (or of a tank engine) now counts as the coal slot it replaces, the original's own when the Oil Conversion pack's original is loaded, else the oil's heat over coal's.
 - Multiplayer: the host takes the money, so the host's price is the price; a joined player sees the host's price in the shop window.
 - The prices follow the settings at once. The engine's price (the shop's Price line adds the tender), the Used Equipment lot, the trade-in value and the oil conversion fee (a percent of the engine's price) all read the new figure.
@@ -1122,7 +1198,35 @@ While a passenger train stands at Bryson's station, its diesel locomotives' fuel
 - The debug log gets one platform-fuel line a visit (the gallons each car took, the stand's gallons before and after, and why it ended). Nothing goes to Player.log.
 - Not tested in multiplayer, and the game's own stop test on Bryson's platform tracks is only proved on the game's code with a stand-in for the cars' positions.
 
+PERFORMANCE CURVES (1.8.0, models and reading help 1.8.1, articulated engines 1.9.1)
+A window of its own, "Performance curves", opened from the Curves button in the Engine House or the Curves row on a steam engine's Fire tab or a diesel's Engine tab (that one opens it on that engine). It draws graphs against speed, from 0 to the highest top speed of the engines picked: Pull (lb), Power (rim hp), Steam (lb an hour) for steam engines and Fuel (gal an hour) for diesels. The Steam graph shows only when a steam engine is picked and the Fuel graph only when a diesel is. Up to three engines are picked from three dropdowns, your own engines first and, below a line, every locomotive model in the game's library (the game's and your mods'), A to Z; each keeps one color in every graph and in the legend (blue, orange, bluish green, a colorblind-safe set), and the legend names the road number and the model. The Read at slider puts a line through the graphs at a speed and prints each engine's pull, power, steam and what limits it there; under the graphs are each engine's start pull, its peak power and where, the speeds the boiler limits and the wheels slip, and its top speed.
+- Pull. The bold line is the pull the engine can deliver: the least of the cylinders' (the game's own pull at full regulator and the cutoff of most pull), the boiler's and the rail's. The thin line is the game's pull. The dashed line is the pull the boiler can hold at full regulator, with the cutoff shortened until the steam used is the boiler's most; at low speed it is far above the graph and the graph leaves it off the top. With one engine picked, a shaded band is where the boiler is what limits the pull. With two or three there is no shade (the bands would run together); each engine has a ring on its bold line at the speed the boiler starts limiting and another where it stops (on the pull, power and steam graphs), and none where the boiler limits from a stand or to the top speed. A strip under the graphs shows the line styles and the ring.
+- Power is rim horsepower, the pull times mph over 375, before the engine's and tender's own running resistance. It is not drawbar horsepower; a dynamometer car reads lower by that resistance. Bold is what is available, thin the game's pull.
+- Steam is the steam drawn at the available pull (the cylinders', the booster's if it is cut in, and nothing for the pump, dynamo or whistle), against the boiler's most as a flat dashed line.
+- What is assumed for steam: full boiler pressure held, a hot fire at the Grate limit setting, water in the glass, full regulator with the reverser at the cutoff of most pull (shortened where the boiler cannot feed it), cylinder cocks shut, the engine in perfect condition on dry rail with a full tender's weight, the wheels turning at the train's speed. The engine in play can sag below these: past the boiler's limit its pressure falls instead of stopping at the limit, so the real pull falls too.
+- Read from the engine itself, as the mod runs it: the cylinders, drivers, pressure, heating surface and start pull the game made it with, the top speed it rolled (the game gives each engine its own, 5 to 9 mph over its driver's diameter in inches), the mod's own boiler for it (its grate and surface from the table or your engines.json, the modern boiler where Modern steam power is on and the engine is marked, an oil burner's cap), whether it is superheated and compound, the piston speed curve setting, and a booster if one is fitted and the setting is on (cut in from a start and held to 35 mph, its steam out of the same boiler).
+- Diesels: the thin line is the game's own maximum pull (the starting pull until 0.95 x the top notch's horsepower x 375 / mph falls under it, DieselSimulation), the bold line the pull the game's own diesel simulation settles at, at full notch forward with each speed held until it settles, held to the dry rail. The simulation is the game's code run on a copy; the engine in play is not touched. Fuel is this mod's rate at that load (the Diesel fuel rates setting; off, the game's own 0.4 lb a horsepower-hour of the engine's hp). Rim hp is the same pull x mph / 375. The weight on the rail is the car's empty weight. The Engine tab has the same Curves button.
+- Articulated engines (1.9.1): drawn as the game and this mod run them. Every engine set's pull is added (each set is a simple engine with its own cylinders, drivers and pressure, all on one reverser), one boiler feeds them all (the Steam graph is all the sets' steam together against the boiler's most), and each set meets the rail with its own weight, so the bold pull can sit under the thin one at low speed while one set is at its rail limit. A compound is drawn the way it runs: the game gives its low pressure set a pressure of its own and has no receiver between the sets, and this mod charges a compound's work 0.857 of a simple engine's steam (a superheated compound as said under the steam rate above). Nothing about how an articulated runs changed in 1.9.1. An articulated's other sets work the reverser as if their top speed were 75 mph (the game's own figure), so the cutoff of most pull is the best for the sets together.
+- No curve: fireless engines (not graphed yet), a locomotive whose figures can't be read, a slug, and a diesel with another mod's prime mover (it has no simulation to run). They are listed in the pickers with the reason beside the name, and picking one draws nothing.
+- Models (1.8.1). A model is a locomotive definition from the game's library, picked with or without a car of it. Its curve is worked the way a new car of it would be: the definition's cylinders, pressure, heating surface, published pull and weight on the drivers, this mod's table and your engines.json for the engine, and the settings in force. The top speed is the middle of the game's roll (the driver's inches plus 7 mph), where your own engine has the speed it rolled. No booster is fitted (a car has none until the shop fits one) and no superheater is added beyond what the definition or the table says. Coal or oil as the definition says. A diesel model runs the game's own simulation from the definition with the starting pull a new car is rated at. Two definitions with one model name and the same figures are one model; the same name with different figures stay two, told apart by identifier. A model's curve is worked when you pick it and kept for that model until a setting changes. A diesel of another mod that the game's own spec would run (a slug is the known case) shows as a plain diesel if the mod has not told this one it is a slug; only the game shows that.
+- Honest steam off: the engine draws the game's own steam use, not the steam these curves charge, so the Steam graph and the boiler's limit are not what the engine does; the window says so.
+- A shut window does nothing. The curves are worked when the window is built, a pick changes or a setting changes, never on a timer, and the window saves nothing. On a client it works from the client's own copy of the engine, this mod's engine table and files on that computer, and the host's settings the mod already sends (the grate limit, the piston curve, Modern steam power, the booster switch). Not tested in multiplayer.
+- Only the game can show how the window looks: that the graphs draw, where the labels sit, how the colors read, what resizing does. If a graph is missing or the window throws, it logs once in Player.log and stops after five failures; the Fire tab and the Engine House go on. With the debug log on, each curve worked writes a "curves" line with the engine's start pull and boiler beside the game's own.
+READING THE CURVES (1.8.1, also behind the ? button in the window)
+- Bold is the pull the engine can really deliver. Thin is the game's own pull. Dashed is the pull the boiler can hold. A ring marks where the boiler starts or stops limiting.
+- Three things can cap a steam engine's pull. Slow, the push of the pistons caps it, and more steam would not help. In the middle the fire and boiler cap it, they can't make steam fast enough. Fast, steam can't get in and out of the cylinders quickly enough. The readout says which.
+- A diesel pulls hardest from a stand and fades as speed rises, because its power is fixed. A steam engine starts softer and holds on at speed.
+- Rim hp is power at the wheels, pull times mph over 375. It is before the engine's own running resistance, so a drawbar figure is lower.
+- Assumed is full pressure, a hot fire, a full glass and a dry rail.
+The offline tool for the same numbers is not shipped.
+
 ## Changes
+1.9.1: Added: the Performance curves graph articulated engines, yours and any model. Changed: an engine or model with no curve (a fireless engine, one that can't be read) is listed in the pickers with the reason beside its name.
+1.9.0: Changed: a steam engine with a superheater uses about 12% less steam, so less water and coal, for the same work (the saving is 0.75, not 0.85, from period test data); the heavy superheated engines (the F-71, C-55, P-43, D-46) can pull a little more at speed, where the boiler held them back. The modern engines (the B-65 and its kind) and saturated engines are unchanged, and a superheated compound keeps its old figure. Engine prices follow the water a mile, so superheated engines cost more to buy (the 23 stock engines run from 4% under to 22% over the game's price, the C-55 $800 more) and the oil conversion fee, a percent of the price, follows. Fixed: ticking a mod in the game no longer crashes it because of this mod; this mod's hooks stay on until the game restarts and do nothing while it is unticked.
+1.8.1: Added: the Performance curves pickers list every locomotive model in the game, not only your own, and a ? button that explains the graphs. Changed: with two or three engines, rings replace the shaded bands.
+1.8.0: Added: a Performance curves window. It draws a steam engine's or a diesel's pull, power and steam or fuel against speed, for up to three engines at once, with a speed readout. Open it from the Curves button in the Engine House or on an engine's Fire or Engine tab. Changed: the F-71 makes steam like its real 1917 grate, 88 sq ft where the game's figures gave it about 98, so it is a little weaker on a long pull.
+1.7.0: Changed: a steam engine no longer loses its pull in a cliff between 1,200 and 1,800 feet a minute of piston speed. The pull is the game's own up to 1,200, then falls 0.025% for each foot a minute, 80% at 2,000, never under 60%, and an engine marked with poppet valves keeps its full pull to 1,500. The engine, the train rating and the Auto Engineer's plan all use it. The new Gentle piston speed loss setting (on) turns it off, and the host's choice decides in multiplayer. Added: modern engines (the B-65) pull and steam as such engines did on test, about 4,400 rim horsepower at 60 mph against 1,200, with the new Modern steam power setting (on). The game prices an engine from its rating, so the B-65 costs about a quarter more (its road term 21,600 against 14,000). Changed: the grate is estimated from the evaporating surface where the table gives one, so the D-46's and the P-43's boilers are smaller (about 10% and 5% less steam), and the B-65 has its builder's 90.2 sq ft. Added: a trailing truck booster the host can buy in the Fire tab of the B-65 (offered only on engines with a published booster figure). It cuts in at 21 mph or less and out above 35, pulls by the 1926 chart (14,000 lb at a start on the B-65), and uses steam from the boiler. The new Trailing truck boosters setting (on) and Booster price setting (100%). The Auto Engineer does not know about it yet.
+1.6.12: Changed: the Auto Engineer never lights a fire that is out. An engine that can't move stops, and you give the order again when it's ready: nothing is ended, kept, restored or switched to Manual for you any more, and a train that runs short of steam on its way is not restarted by the mod. Changed: cars standing with nothing that can make air (no engine, or only engines with the fire out or shut down) get hand brakes set, and a lit fire is never tied. Fixed: a fireless engine with no steam said "Fire is out"; it now says to charge it. The Auto Engineer's stop lines say the reason: fire out, not enough steam, or no steam. Changed: the generator and train heat rows on an engine's tab (and the Heat valve) show only when passenger cars are coupled. Fixed: a conversion that fails partway no longer breaks car syncing in multiplayer.
 1.6.6: The Auto Engineer's quick notch down now also works beside another mod that adds to the planner's action list. A car that Locomotive Traction had not set up yet when first asked is no longer taken for no slug for the rest of the session.
 1.6.5: Fixed the Auto Engineer braking a lone diesel to a crawl on a short move with Auto Engineer notches like a crew and Auto Engineer accelerates gently on. Right after a notch up it could not lower the notch, so it braked instead. It now notches down at once, and only a notch up waits the delay.
 1.6.4: Fixed a slug of Locomotive Traction being taken for an engine. It was auto stopped like an idle diesel, which stopped its own pull, and it kept a train with a shut-down engine from being tied down. A slug is now no engine here: no fuel burn, no auto stop, no Engine tab, no feed row, no refueling, and it makes no air. Nothing changes without Locomotive Traction.

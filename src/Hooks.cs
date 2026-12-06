@@ -32,8 +32,8 @@ namespace RealisticFuelUse
         internal static MethodInfo FuelCarM, HasFuelChangedM, MultiplierM, ResetIdleM, PlannerCommand, PlannerSay, PostNoticeM, ConsoleDispatch;
         internal static FieldInfo InspectorCarF, IdleResetF, PlannerLocoF, WheelStatesF;
         internal static MethodInfo MessageAuth, PlanCondition;
-        internal static MethodInfo CutoffM, StartThrottleM, MuSourceM;   // 0.3.0
-        internal static MethodInfo ThrottleSetM, ReverserSetM, PlanTableM, MuUpdateM, AdapterThrottleGetM;   // 0.4.0
+        internal static MethodInfo CutoffM, StartThrottleM, MuSourceM;
+        internal static MethodInfo ThrottleSetM, ReverserSetM, PlanTableM, MuUpdateM, AdapterThrottleGetM;
         // The once-a-second reflection calls as delegates made at load (MethodInfo.Invoke builds an
         // argument array and boxes a float return each call); a delegate made over the virtual or internal method keeps its dispatch
         private static Func<SteamLocomotive, Car> _fuelCar;
@@ -44,7 +44,7 @@ namespace RealisticFuelUse
         internal static bool PacksOk;
         // False when the game's active-map members aren't as C98 expects: a pack's weather file is off (the shipped table serves every map), nothing else is.
         internal static bool MapPacksOk;
-        // 0.5.0, the underblown whistle: its two targets, found apart from the rest (WhistleOk false: the game's own whistle, one log line)
+        // The underblown whistle: its two targets, found apart from the rest (WhistleOk false: the game's own whistle, one log line)
         internal static MethodInfo HornSetM, HornGetM;
         internal static bool WhistleOk;
         // round 5, the whistle's pitch: the synth player's Doppler figure and the legacy player's Update, each found by itself (null:
@@ -104,7 +104,7 @@ namespace RealisticFuelUse
             // publishes a starting tractive effort, 15 of the 55 steam definitions, so the mod scales the
             // result instead of the field. SteamLocomotive.MaxTractiveEffortAtVelocity(float) is the public override
             // (the main engine set only, as the game has it) the Auto Engineer reads in its speed model
-            // and its starting throttle; its rollout pull table does not (C28). Both are large
+            // and its starting throttle; its rollout pull table does not. Both are large
             // or virtual: not inlined.
             EngineTe = typeof(SteamEngine).GetMethod("CalculateTractiveEffort", BindingFlags.Instance | BindingFlags.Public, null, new[] { typeof(float) }, null);
             if (EngineTe == null || EngineTe.ReturnType != typeof(float)) missing.Add("SteamEngine.CalculateTractiveEffort(float)");
@@ -349,7 +349,7 @@ namespace RealisticFuelUse
             if (u != null && u.ReturnType == typeof(void) && Patchable(u) && source != null && source.FieldType == typeof(Audio.IAudioSource)) LegacyTuneM = u;
         }
 
-        // The members 0.1.4 adds (the completeness round).
+        // The members of the completeness check.
         private static void Resolve014(List<string> missing)
         {
             // the cylinder cock and horn controls are car properties under the game's own keys
@@ -410,7 +410,7 @@ namespace RealisticFuelUse
                 missing.Add("IConfigurableElement.Tooltip(Func<TooltipInfo>)");
         }
 
-        // The member 0.1.6 adds (the Auto Engineer's pull table).
+        // The member the Auto Engineer's pull table needs.
         private static void Resolve016(List<string> missing)
         {
             // the Auto Engineer's rollout builds its own pull table in managed code each rollout tick
@@ -425,7 +425,7 @@ namespace RealisticFuelUse
             if (PlanCondition == null || PlanCondition.ReturnType != typeof(float)) missing.Add("RolloutPlantBuilder.TractiveEffortConditionMultiplier(BaseLocomotive)");
         }
 
-        // The members 0.2.1 adds: the console's dispatcher, where /rfu is answered (a prefix that answers only /rfu).
+        // The members for the console's dispatcher, where /rfu is answered (a prefix that answers only /rfu).
         private static void Resolve021(List<string> missing)
         {
             // UI.Console.ConsoleCommandHandler._HandleSlashCommand(CommandProcessor, string[]), internal static string:
@@ -438,7 +438,7 @@ namespace RealisticFuelUse
                 || typeof(TrainController).GetProperty("Shared", Stat)?.PropertyType != typeof(TrainController)) missing.Add("TrainController.Shared.SelectedCar");
         }
 
-        // The members 0.5.5 adds (cylinders and the weight on the drivers): all read or written directly by Steam.cs, so a game that moved one leaves the mod patching nothing.
+        // The members for (cylinders and the weight on the drivers): all read or written directly by Steam.cs, so a game that moved one leaves the mod patching nothing.
         private static void Resolve055(List<string> missing)
         {
             FieldInfo cyl = typeof(SteamEngine).GetField("numberOfCylinders", BindingFlags.Instance | BindingFlags.Public), wod = typeof(SteamEngine).GetField("weightOnDrivers", BindingFlags.Instance | BindingFlags.Public);
@@ -455,7 +455,7 @@ namespace RealisticFuelUse
                 || typeof(Model.Ops.LoadSlotExtensions).GetMethod("CalculateMaximumCapacity", BindingFlags.Static | BindingFlags.Public, null, new[] { typeof(LoadSlot), typeof(string), typeof(Car) }, null)?.ReturnType != typeof(float)) missing.Add("CarLoadLibrary.GetLoad, Load.Pounds, LoadSlot.CalculateMaximumCapacity");
         }
 
-        // The members 0.4.2 adds (the purchase window's rows and the feed's designs).
+        // The members for (the purchase window's rows and the feed's designs).
         private static void Resolve042(List<string> missing)
         {
             // EquipmentWindow.BuildCarDetails(UIPanelBuilder, CarDefinition), private, void: the purchase
@@ -468,7 +468,7 @@ namespace RealisticFuelUse
             if (typeof(UIPanelBuilder).GetMethod("AddField", new[] { typeof(string), typeof(string) })?.ReturnType != typeof(IConfigurableElement)
                 || typeof(IConfigurableElement).GetMethod("Tooltip", new[] { typeof(string), typeof(string) }) == null)
                 missing.Add("UIPanelBuilder.AddField(string, string), IConfigurableElement.Tooltip(string, string)");
-            // C45, C46 (src/Designs.cs): the definition members a design is worked from, and the content library's list
+            // The definition members a design is worked from (src/Designs.cs), and the content library's list
             if (typeof(SteamLocomotiveDefinition).GetProperty("MainDriverIndex")?.PropertyType != typeof(int)
                 || typeof(SteamLocomotiveDefinition).GetProperty("Wheelsets")?.PropertyType != typeof(List<WheelsetDefinition>)
                 || typeof(WheelsetDefinition).GetProperty("Diameter")?.PropertyType != typeof(float)
@@ -481,7 +481,7 @@ namespace RealisticFuelUse
                 || typeof(SteamEngineSetDefinition).GetProperty("Wheelsets")?.PropertyType != typeof(List<WheelsetDefinition>)
                 || typeof(DieselLocomotiveDefinition).GetProperty("WheelDiameterIn")?.PropertyType != typeof(float))
                 missing.Add("the locomotive definitions' pistons, pressure, drivers and WheelDiameterIn");
-            // C47, C48 (src/Steam.cs IsCompound, src/Diesel.cs ExternalStop, src/Packs.cs Has): a compound's own word and the prime mover's Running flag (the pack list is C43's)
+            // A compound's own word (src/Steam.cs IsCompound) and the prime mover's Running flag (src/Diesel.cs ExternalStop), and the pack list (src/Packs.cs Has)
             if (typeof(ArticulatedSteamLocomotiveDefinition).GetProperty("ArticulationType")?.PropertyType != typeof(ArticulationType)
                 || !Enum.IsDefined(typeof(ArticulationType), "Compound")
                 || typeof(DieselPrimeMover).GetProperty("Running", BindingFlags.Instance | BindingFlags.Public)?.PropertyType != typeof(bool))
@@ -491,8 +491,8 @@ namespace RealisticFuelUse
                 missing.Add("TrainController.ContentLibrary.AllCarDefinitionInfos");
         }
 
-        // The members 0.3.0 adds (Hook Up, the slack-aware start's partners) and the delegates for the per-second calls.
-        // The members 0.4.0 adds (the 1916 rule).
+        // The members for (Hook Up, the slack-aware start's partners) and the delegates for the per-second calls.
+        // The members for (the 1916 rule).
         private static void Resolve040(List<string> missing, Func<bool> packTypes)
         {
             // RolloutPlantBuilder.AccumulateSteamEffort(SteamLocomotive, int), private, builds one steam engine's
@@ -630,7 +630,7 @@ namespace RealisticFuelUse
             if (_fuelCar == null || _multiplier == null || (MuSourceM != null && _muSource == null)) missing.Add("delegates for FuelCar, FuelConsumptionMultiplier, FindMuSourceLocomotive");
         }
 
-        // The members 0.2.0 adds (the move check and the engine data's key).
+        // The members for (the move check and the engine data's key).
         private static void Resolve020(List<string> missing)
         {
             // SteamEngine.MaximumTractiveEffort (public float, the pull at full pressure and 0 mph, set by
@@ -693,19 +693,19 @@ namespace RealisticFuelUse
     //  9. Prefix AutoEngineerPlanner.Say and NoticeExtensions.PostNotice: the Auto Engineer's "empty tender" line and "No fuel"
     //     note say the fire is out (or coming up) when it is the mod's fire that stopped the engine.
     // 10. Postfix PropertyChangeAuthorizationRuleAttribute.CheckAuthorization: a steam engine's own handbrake can't be
-    //     released while its air is too low (AIR UNTIL PRESSURE, 0.1.4).
+    //     released while its air is too low (AIR UNTIL PRESSURE).
     // 11. Postfix RolloutPlantBuilder.TractiveEffortConditionMultiplier: the Auto Engineer plans a steam engine's pull at
-    //     its pressure too (0.1.6).
-    // 12. Postfix SteamLocomotive.CutoffSettingForVelocity: Hook Up's reverser for an engine the Auto Engineer runs (0.3.0).
-    // 13. Postfix AutoEngineer.CalculateThrottleForTargetVelocityStarting: the gentle start (0.3.0).
-    // 14. Prefix and postfix RolloutPlantBuilder.AccumulateSteamEffort: the cutoff calls inside it are the planner's table's (0.4.0).
-    // 15. Postfix SteamLocomotiveControl's AbstractThrottle and AbstractReverser setters: the 1916 rule's regulator (0.4.0).
-    // 16. Postfix EquipmentWindow.BuildCarDetails: a locomotive design's engine rows in the purchase window (0.4.2).
+    //     its pressure too.
+    // 12. Postfix SteamLocomotive.CutoffSettingForVelocity: Hook Up's reverser for an engine the Auto Engineer runs.
+    // 13. Postfix AutoEngineer.CalculateThrottleForTargetVelocityStarting: the gentle start.
+    // 14. Prefix and postfix RolloutPlantBuilder.AccumulateSteamEffort: the cutoff calls inside it are the planner's table's.
+    // 15. Postfix SteamLocomotiveControl's AbstractThrottle and AbstractReverser setters: the 1916 rule's regulator.
+    // 16. Postfix EquipmentWindow.BuildCarDetails: a locomotive design's engine rows in the purchase window.
     // 17. Prefix LocomotiveControlAdapter.Horn's setter and postfix its getter: a steam whistle gets less of its cord under a low
-    //     boiler, and the cab's cord still reads as pulled (0.5.0). These two are apart from the rest: both on or neither, and a
+    //     boiler, and the cab's cord still reads as pulled. These two are apart from the rest: both on or neither, and a
     //     failure to find or apply them leaves the game's own whistle and one log line (PatchWhistle).
     // 18. Postfix SpectralMorphSynthPlayer.ComputeDopplerRatio and postfix WhistlePlayer.Update: a steam whistle pulled under a low
-    //     boiler sounds flat (0.5.0 round 5). Apart again, and each by itself: one that isn't found or won't go on leaves that kind
+    //     boiler sounds flat. Apart again, and each by itself: one that isn't found or won't go on leaves that kind
     //     of whistle its own pitch (its loudness still follows the boiler) and one log line (PatchPitch).
     internal static class Hooks
     {
@@ -748,52 +748,61 @@ namespace RealisticFuelUse
             harmony.Patch(Reflect.MuUpdateM, transpiler: Of(nameof(MuSourceThrottle)));
             PatchWhistle(harmony, Reflect.WhistleOk ? Reflect.HornSetM : null, Reflect.WhistleOk ? Reflect.HornGetM : null);
             PatchPitch(harmony, Reflect.DopplerM, Reflect.LegacyTuneM);
-            // 19, last and by itself, like 17 and 18: the Auto Engineer's notch timer and the diesel smoke (0.5.3, src/CrewHooks.cs)
+            // 19, last and by itself, like 17 and 18: the Auto Engineer's notch timer and the diesel smoke (src/CrewHooks.cs)
             try { CrewHooks.Patch(harmony); }
             catch (Exception e) { Main.Log?.Warning("Realistic Steam and Fuel Use: the Auto Engineer's notch timer and the diesel smoke stay the game's own (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 30, by itself: the engines' lamps follow the dynamo (1.4.0, src/Lamps.cs): their own patches, their own failure handling
+            // 30, by itself: the engines' lamps follow the dynamo (src/Lamps.cs): their own patches, their own failure handling
             try { CrewHooks.PatchLamps(harmony); }
             catch (Exception e) { Main.Log?.Warning("Realistic Steam and Fuel Use: the engines' lamps stay the game's own (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 31, by itself: the real air leaks (1.4.0, src/AirLeaks.cs): their own patch and failure handling
+            // 31, by itself: the real air leaks (src/AirLeaks.cs): their own patch and failure handling
             try { AirLeaks.Patch(harmony); }
             catch (Exception e) { AirLeaks.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: air leaks stay off (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 1.6.0: MU main reservoirs joined (MuAir), a second postfix on the same TrainController.FixedUpdate
+            // MU main reservoirs joined (MuAir), a second postfix on the same TrainController.FixedUpdate
             try { MuAir.Patch(harmony); }
             catch (Exception e) { MuAir.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: MU main reservoirs stay apart (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 32, by itself: the Customize window's copy button reaches the F7B Steam Generator Car (1.4.1, src/F7bPaint.cs): its own shape check, its own failure handling
+            // 32, by itself: the Customize window's copy button reaches the F7B Steam Generator Car (src/F7bPaint.cs): its own shape check, its own failure handling
             try { F7bPaint.Patch(harmony); }
             catch (Exception e) { F7bPaint.CopyOn = false; Main.Log?.Warning("Realistic Steam and Fuel Use: the Customize copy button skips the F7B Steam Generator Car as the game's does (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 21, by itself: the superheated upkeep (0.5.4, src/Upkeep.cs): the repair parts (0.5.5: no wear), with their own hooks and failure handling
+            // 21, by itself: the superheated upkeep (src/Upkeep.cs): the repair parts (no wear), with their own hooks and failure handling
             try { Upkeep.Patch(harmony); }
             catch (Exception e) { Main.Log?.Warning("Realistic Steam and Fuel Use: the superheated upkeep is the game's own (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // the firebox glow's members (0.5.4, src/FireGlow.cs): found now, or the glow stays the game's own
+            // the firebox glow's members (src/FireGlow.cs): found now, or the glow stays the game's own
             try { if (!FireGlow.Resolve()) Main.Log?.Warning("Realistic Steam and Fuel Use: the firebox glow stays the game's own on this game version (FireboxEffectController isn't as expected); the rest of the mod works"); }
             catch (Exception e) { Main.Log?.Warning("Realistic Steam and Fuel Use: the firebox glow stays the game's own (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
             // 20, by itself: the debug log's planner line (src/PlannerLog.cs); its own patches, its own failure handling
             try { PlannerLog.Patch(harmony, CrewHooks.BeginTickM); }
             catch (Exception e) { Main.Log?.Warning("Realistic Steam and Fuel Use: the debug log's planner line is off (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 23, by itself: the planner's fuel check treats a diesel auto start-stop stopped (tank not empty) as fueled (0.5.4, src/PlannerFuel.cs)
+            // 23, by itself: the planner's fuel check treats a diesel auto start-stop stopped (tank not empty) as fueled (src/PlannerFuel.cs)
             try { PlannerFuel.Patch(harmony); }
             catch (Exception e) { Main.Log?.Warning("Realistic Steam and Fuel Use: the Auto Engineer keeps the game's fuel check for stopped diesels (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 25, by itself: oil conversion at a repair track (0.5.5, src/Convert.cs): its own load check, its own failure handling
+            // 25, by itself: oil conversion at a repair track (src/Convert.cs): its own load check, its own failure handling
             try { OilConvert.Patch(harmony); }
             catch (Exception e) { OilConvert.Off = true; OilConvert.Live = false; Main.Log?.Warning("Realistic Steam and Fuel Use: oil conversion is off (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 26, by itself: the Auto Engineer's comfortable rate of acceleration (0.5.5, src/AccelCap.cs): its own checks, its own failure handling
+            // 26, by itself: the Auto Engineer's comfortable rate of acceleration (src/AccelCap.cs): its own checks, its own failure handling
             try { AccelCap.Patch(harmony); }
             catch (Exception e) { AccelCap.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: the Auto Engineer keeps the game's own rate of acceleration (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 27, by itself: the steam charging point, one map water column turned into a steam spout (0.6.0, src/SteamCharger.cs): its own shape check, its own failure handling
+            // 27, by itself: the steam charging point, one map water column turned into a steam spout (src/SteamCharger.cs): its own shape check, its own failure handling
             try { SteamCharger.Patch(harmony); }
             catch (Exception e) { SteamCharger.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: the steam charging point is off (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 28, by itself: an engine bought new or used arrives cold and dead, or part-loaded (0.6.0, src/ArrivalHook.cs): its own shape check, its own failure handling
+            // 28, by itself: an engine bought new or used arrives cold and dead, or part-loaded (src/ArrivalHook.cs): its own shape check, its own failure handling
             try { ArrivalHook.Patch(harmony); }
             catch (Exception e) { ArrivalHook.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: engines arrive as the game makes them (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 30, by itself: a steam engine's price follows this mod's own fuel use, an oil tender's fuel counts like the coal it replaces (1.0.0, src/Pricing.cs): its own shape check, its own failure handling
+            // 30, by itself: a steam engine's price follows this mod's own fuel use, an oil tender's fuel counts like the coal it replaces (src/Pricing.cs): its own shape check, its own failure handling
             try { Pricing.Patch(harmony); }
             catch (Exception e) { Pricing.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: engines are priced as the game prices them (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 29, by itself: the water of a diesel's steam generator tank is weight on the car (0.6.0 round 3, src/GenTank.cs): its own shape check, its own failure handling
+            // 29, by itself: the water of a diesel's steam generator tank is weight on the car (src/GenTank.cs): its own shape check, its own failure handling
             try { GenTank.Patch(harmony); }
             catch (Exception e) { GenTank.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: the generator water's weight is off (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
-            // 24, by itself: the exhaust plays two beats a cylinder a turn (0.5.5, src/ChuffBeats.cs)
+            // 33, by itself: the piston speed factor, one postfix every place that works a steam engine's pull from its size follows (src/PistonHook.cs): its own shape check, its own failure handling
+            try { PistonHook.Patch(harmony); }
+            catch (Exception e) { PistonHook.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: the piston speed curve stays the game's own (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
+            // 34, by itself and after 33 (it needs the piston curve's patch on): the modern engines' pull, one postfix every place that works a steam engine's pull from its size follows (src/SuperHook.cs)
+            try { SuperHook.Patch(harmony); }
+            catch (Exception e) { SuperHook.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: the modern engines' pull stays the game's own (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
+            // 35, by itself: the trailing truck booster's pull, added after the drivers' slip step (src/BoosterHook.cs): its own shape check, its own failure handling
+            try { BoosterHook.Patch(harmony); }
+            catch (Exception e) { BoosterHook.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: the booster is off (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
+            // 24, by itself: the exhaust plays two beats a cylinder a turn (src/ChuffBeats.cs)
             try { ChuffBeats.Patch(harmony); }
             catch (Exception e) { Main.Log?.Warning("Realistic Steam and Fuel Use: the exhaust keeps four beats a turn (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
         }
@@ -817,8 +826,7 @@ namespace RealisticFuelUse
             }
             catch (Exception e)
             {
-                try { harmony.Unpatch(set, before); } catch (Exception) { }
-                try { harmony.Unpatch(get, after); } catch (Exception) { }
+                // what went on stays and does nothing (nothing is ever unpatched, src/PatchOnce.cs): WhistleOn is false, so both bodies return at once
                 Main.Log?.Warning("Realistic Steam and Fuel Use: the whistle stays the game's own (its hooks wouldn't go on; the rest of the mod works): " + PathClean.CleanText(e.Message));
             }
             return WhistleOn;
@@ -850,7 +858,7 @@ namespace RealisticFuelUse
                 RuntimeHelpers.PrepareMethod(after.MethodHandle);
                 harmony.Patch(target, postfix: new HarmonyMethod(after)); return true;
             }
-            catch (Exception) { try { if (after != null) harmony.Unpatch(target, after); } catch (Exception) { } return false; }
+            catch (Exception) { return false; }   // what went on stays and does nothing (nothing is ever unpatched, src/PatchOnce.cs): the body tests PitchLive, which this false keeps off
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -865,26 +873,29 @@ namespace RealisticFuelUse
             _detailsOff = false;
             CrewHooks.ResetWorld();
             try { OilConvert.ResetWorld(); } catch (Exception) { }
-            try { PlatformFuel.ResetWorld(); PlatformFuel.LoadPairs(); } catch (Exception) { }   // 1.5.0: the fueling's world-load reset and its pairs
+            try { PlatformFuel.ResetWorld(); PlatformFuel.LoadPairs(); } catch (Exception) { }   // The fueling's world-load reset and its pairs
             SteamCharger.ResetWorld(); PlantSteam.ResetWorld();
             PaxHeat.ResetWorld();
-            Slug.ResetWorld();   // 1.6.4: which units Locomotive Traction says are slugs (asked once a car, kept for the world)
-            LtLoad.ResetWorld();   // 0.6.0 round 3: whether Tetz's Diesel Traction counts the generator's loss and the auxiliaries in its load
-            Outdoor.ResetWorld();   // 0.6.0 weather: the boiler's air latches and the client's copy of the host's air
-            // 0.6.0: the weather table is read now, at the world load, from the loaded map's pack or the mod's own folder (the map is active before the mods' world load runs, C98); the host works the heat
+            Slug.ResetWorld();   // Which units Locomotive Traction says are slugs (asked once a car, kept for the world)
+            LtLoad.ResetWorld();   // Whether Tetz's Diesel Traction counts the generator's loss and the auxiliaries in its load
+            Outdoor.ResetWorld();   // Weather: the boiler's air latches and the client's copy of the host's air
+            // The weather table is read now, at the world load, from the loaded map's pack or the mod's own folder (the map is active before the mods' world load runs); the host works the heat
             try { if (StateManager.IsHost) HeatTable.Ensure(); } catch (Exception) { }
             SmokeClass.Load();
             EngineData.Load();
             FuelOil.Build();
+            PistonHook.Build();   // the engine sizes the data marks as poppet valved (a failure inside is one log line and none marked)
+            SuperHook.Build();    // the modern engine sizes and their pull tables (a failure inside is one log line and none marked)
+            BoosterHook.Reset();  // a new world tries the booster's failures again
             Designs.Reset();
-            Compat.Reset(); AirLeaks.Reset(); MuAir.Reset(); TieDown.Reset();   // 1.4.0: Diesel Compressor RPM is looked for again (his assembly may load after this mod's), the leaks' latch and clock start over
+            Compat.Reset(); AirLeaks.Reset(); MuAir.Reset(); TieDown.Reset();   // Diesel Compressor RPM is looked for again (his assembly may load after this mod's), the leaks' latch and clock start over
             Compat.Detect(); Compat.Say();
             if (DebugLog.On && Compat.DocRuns) Dbg.DocFound(true);
             F7bPaint.ResetWorld();
-            F7bPaint.Apply();   // 1.4.1: the F7B Steam Generator Car's paint rows (its own try inside: a failure is one log line, never the mod's stand-down); after the packs' Main.rl scripts, which have run before this world load
+            F7bPaint.Apply();   // The F7B Steam Generator Car's paint rows (its own try inside: a failure is one log line, never the mod's stand-down); after the packs' Main.rl scripts, which have run before this world load
             Steam.Reset();
             Diesel.Reset();
-            Fans.Reset();   // 1.3.0: a stand-down of the fans' follow in the last world is forgotten
+            Fans.Reset();   // A stand-down of the fans' follow in the last world is forgotten
             World.Register();
             Main.Log?.Info("Realistic Steam and Fuel Use: " + Cfg.Now.Describe() + ", passenger heat " + Main.Settings.passengerHeat + ", air leaks " + (Compat.DocRuns ? "Diesel Compressor RPM's" : (Main.Settings.airLeaks ? "on" : "off")) + (StateManager.IsHost ? "" : " (the host's settings)"));
             if (DebugLog.On) Dbg.WorldIn(StateManager.IsHost);
@@ -894,12 +905,14 @@ namespace RealisticFuelUse
         internal static void LeaveWorld()
         {
             if (DebugLog.On) Dbg.WorldEnd();
-            try { Fans.RestoreAll(); } catch (Exception) { }   // 1.3.0: every radiator fan this mod slowed is back at full speed (before the records are dropped)
+            try { Fans.RestoreAll(); } catch (Exception) { }   // Every radiator fan this mod slowed is back at full speed (before the records are dropped)
             try { Steam.Restore(); } catch (Exception) { }
             try { Diesel.Restore(); } catch (Exception) { }
-            try { SoundPlay.RestoreAll(); } catch (Exception) { }   // 0.5.3 round 2: every engine's own sound profile back (before the world load's reset destroys the set profiles)
+            try { SoundPlay.RestoreAll(); } catch (Exception) { }   // Every engine's own sound profile back (before the world load's reset destroys the set profiles)
             try { Designs.Reset(); } catch (Exception) { }
             try { FuelOil.Reset(); } catch (Exception) { }
+            try { PistonHook.Reset(); } catch (Exception) { }
+            try { SuperHook.Reset(); } catch (Exception) { }
             try { World.Unregister(); } catch (Exception) { }
         }
 
@@ -982,17 +995,18 @@ namespace RealisticFuelUse
             try
             {
                 if (Steam.Tick(__instance, true, __0)) return false;
-                // 0.5.5: not handled (the mod's settings are off): an oil-fired engine still pays in gallons, never the game's pounds out of a gallon tank
+                // Not handled (the mod's settings are off): an oil-fired engine still pays in gallons, never the game's pounds out of a gallon tank
                 return !Steam.OilGameStep(__instance, __0);
             }
             catch (Exception e) { Failed("the steam fuel charge", e); return !Steam.TookFuel; }
         }
 
-        // 0.5.5, oil: the definition's fuel, for the oil-fired engines this mod answers for (FuelOil); everything else is the game's own, untouched.
-        // 0.6.0: and a fireless definition's (FuelOil.IsFireless), whether or not the mod is switched on (the game's validation asks before any world exists, and a fireless engine
+        // Oil: the definition's fuel, for the oil-fired engines this mod answers for (FuelOil); everything else is the game's own, untouched.
+        // And a fireless definition's (FuelOil.IsFireless), whether or not the mod is switched on (the game's validation asks before any world exists, and a fireless engine
         // that was refused there would be gone from the library)
         private static void AfterFuelId(SteamLocomotiveDefinition __instance, ref string __result)
         {
+            if (!Switch.Loaded) return;   // An unloaded mod's hook does nothing, the fireless answer too (the game's own until the game restarts); Loaded, not Live: a stand-down keeps it
             try
             {
                 if (__result == "rr/coal" && FuelOil.IsFireless(__instance)) { __result = Fireless.LoadId; return; }
@@ -1025,7 +1039,7 @@ namespace RealisticFuelUse
             catch (Exception e) { Failed("the steam pull", e); }
         }
 
-        // The Auto Engineer's pull table (C28): each steam engine's row is multiplied by the same pressure factor as its real
+        // The Auto Engineer's pull table: each steam engine's row is multiplied by the same pressure factor as its real
         // pull (AfterEngineTe), so the planner plans the pull the engine has. Diesels and a full boiler: the game's own number.
         private static void AfterPlanPull(BaseLocomotive __0, ref float __result)
         {
@@ -1039,7 +1053,7 @@ namespace RealisticFuelUse
             catch (Exception e) { Failed("the Auto Engineer's steam pull", e); }
         }
 
-        // Hook Up (C32): the reverser an Auto Engineer engine works to at this speed; the game's own for everything else.
+        // Hook Up: the reverser an Auto Engineer engine works to at this speed; the game's own for everything else.
         private static void AfterCutoff(SteamLocomotive __instance, float __0, ref float __result)
         {
             if (!Switch.Live) return;
@@ -1047,13 +1061,13 @@ namespace RealisticFuelUse
             catch (Exception e) { Failed("Hook Up", e); }
         }
 
-        // The planner's pull table (C38): the cutoff calls between these two are the table's (Steam.HookReverser gives it the
+        // The planner's pull table: the cutoff calls between these two are the table's (Steam.HookReverser gives it the
         // cutoff a full notch runs). A throw inside the game's method leaves the mark set until the next build, half a second
-        // later, sets it again and clears it: meanwhile the Auto Engineer gets the table's cutoff, 0.3.0's behavior.
-        private static void BeforeTable() { Steam.InTable = 1; }
-        private static void AfterTable() { Steam.InTable = 0; }
+        // later, sets it again and clears it: meanwhile the Auto Engineer gets the table's cutoff.
+        private static void BeforeTable() { if (!Switch.Live) return; Steam.InTable = 1; }
+        private static void AfterTable() { if (!Switch.Live) return; Steam.InTable = 0; }
 
-        // The 1916 rule (C39): after the game sets a steam engine's regulator or reverser from its property, the regulator is
+        // The 1916 rule: after the game sets a steam engine's regulator or reverser from its property, the regulator is
         // trimmed for an engine the Auto Engineer runs (and a new notch moves its reverser first).
         private static void AfterThrottle(RollingStock.Steam.SteamLocomotiveControl __instance)
         {
@@ -1069,7 +1083,7 @@ namespace RealisticFuelUse
             catch (Exception e) { Failed("the regulator", e); }
         }
 
-        // The underblown whistle (C57). The setter: the value on its way to the whistle becomes the cord times the boiler's share
+        // The underblown whistle. The setter: the value on its way to the whistle becomes the cord times the boiler's share
         // (Steam.Blow; a diesel's horn and anything the mod doesn't know pass as they are). The getter: the cab's cord is placed by
         // the cord as pulled, not by the lesser figure the whistle got; it has nothing to do unless some whistle is underblown now.
         private static void BeforeHorn(RollingStock.LocomotiveControlAdapter __instance, ref float __0)
@@ -1086,7 +1100,7 @@ namespace RealisticFuelUse
             catch (Exception e) { WhistleFault(PathClean.CleanText(e.ToString(), 2000)); }
         }
 
-        // A multiple-unit follower's copy of its source's throttle (C42): the one read of the source's
+        // A multiple-unit follower's copy of its source's throttle: the one read of the source's
         // AbstractThrottle in PeriodicUpdateForMu goes through MuThrottle. The shape is checked when the patch goes on: exactly one such
         // read, or the hooks don't go on and nothing is patched (a decision from the game's own dll, made again at every patch).
         // The call has the stack shape of the one it replaces (the adapter in, a float out), and is changed in place so no label moves.
@@ -1105,7 +1119,7 @@ namespace RealisticFuelUse
         }
 
         // What a follower copies from its source: the source's notch when the mod has trimmed that engine's regulator (the notch is what
-        // the Auto Engineer commanded and what 0.3.1 gave), else the game's own value. Once a second per follower; allocates nothing.
+        // the Auto Engineer commanded), else the game's own value. Once a second per follower; allocates nothing.
         private static float MuThrottle(RollingStock.LocomotiveControlAdapter source)
         {
             float game = source.AbstractThrottle;
@@ -1114,7 +1128,7 @@ namespace RealisticFuelUse
             catch (Exception e) { Failed("a follower's throttle", e); return game; }
         }
 
-        // The gentle start (C33): the throttle a steam engine's train needs to start, for the game's resistance plus half its pull.
+        // The gentle start: the throttle a steam engine's train needs to start, for the game's resistance plus half its pull.
         private static void AfterStartThrottle(AutoEngineer __instance, float __0, float __2, ref float __result)
         {
             if (!Switch.Live) return;
@@ -1185,7 +1199,7 @@ namespace RealisticFuelUse
             catch (Exception e) { UiFailed("the Fire tab", e); }
         }
 
-        // The purchase window's rows for a locomotive design (0.4.2). A throw adds nothing more, logs once and stands the rows down for
+        // The purchase window's rows for a locomotive design. A throw adds nothing more, logs once and stands the rows down for
         // the session (the world load resets it); the window is the game's own either way. The builder is the game's struct, by value.
         private static void AfterDetails(UIPanelBuilder __0, CarDefinition __1)
         {
@@ -1214,13 +1228,13 @@ namespace RealisticFuelUse
             try
             {
                 BaseLocomotive loco = Reflect.PlannerLoco(__instance);
-                string mine = message == Text.GameChat ? Steam.FireStop(loco, true) : Diesel.StopSay(loco);   // 0.4.2: and a diesel the mod shut down
+                string mine = message == Text.GameChat ? Steam.FireStop(loco, true) : Diesel.StopSay(loco);   // And a diesel the mod shut down
                 if (mine != null) message = mine;
             }
             catch (Exception e) { TextFailed("the Auto Engineer's fire line", e); }
         }
 
-        // A property change's authorization, value and all (C24): a release of a steam engine's own handbrake while its air is
+        // A property change's authorization, value and all: a release of a steam engine's own handbrake while its air is
         // too low is refused, on the machine that sends it (with the game's toast, there) and on the host for a client's
         // message (the game sends the client the host's value back). A failure keeps the game's answer.
         private static void AfterMessageAuth(Game.PlayerId __0, Game.Messages.IGameMessage __2, ref bool __result)
@@ -1231,7 +1245,7 @@ namespace RealisticFuelUse
         }
 
         // The stop note on the engine's tag and status (the planner's stop note key, text "No fuel"): the fire's
-        // words for a steam engine the fire stopped, "Auto stop" for a diesel auto start-stop shut down, "Shut down" for one shut down by hand (0.4.2).
+        // words for a steam engine the fire stopped, "Auto stop" for a diesel auto start-stop shut down, "Shut down" for one shut down by hand.
         // A diesel's note shows once per shutdown episode; the planner's repeats every 2 s return false, so an X stays
         // dismissed (Diesel.FirstPost). Steam's note and the game's own "No fuel" are as before.
         private static bool BeforeNotice(Car car, string key, ref string content)
@@ -1256,7 +1270,7 @@ namespace RealisticFuelUse
 
     internal static class PitchHooks
     {
-        // The whistle's pitch (C58), round 5. The synth: the ratio its player is about to hand the synth, times the ratio of the
+        // The whistle's pitch. The synth: the ratio its player is about to hand the synth, times the ratio of the
         // engine's flat figure (Steam.Pitch; a diesel's horn player, a whistle not pulled flat and the game's own figure otherwise
         // pass as they are). The return value only: the player's own smoothing state is not touched, and the synth's field is
         // written by the player itself. The legacy player: its source's pitch as Update just set it, times the same ratio.

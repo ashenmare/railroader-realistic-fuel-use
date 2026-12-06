@@ -41,7 +41,7 @@ namespace RealisticFuelUse
             On = true;
         }
 
-        // The game's members as C119 describes them; null when they are, else what is not.
+        // Null when Car.UpdateLoadWeight, Car._loadWeight and Car.UpdateSwayMassCoeff are as this patch needs them and UpdateLoadWeight can be patched; else what is not.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static string Resolve(out MethodInfo m)
         {
@@ -131,13 +131,13 @@ namespace RealisticFuelUse
                 if (double.IsNaN(r.GenGal)) { double saved = State.ReadGenWater(kv); r.GenGal = double.IsNaN(saved) ? tank : Math.Min(tank, saved); if (!double.IsNaN(saved)) r.GenWritten = saved; }
                 else
                 {
-                    // 1.1.0: a level changed from outside between our steps (another mod raising it, the contract in FEEDS.md): the saved value is not the one we last wrote, so it is taken, held to the tank
+                    // A level changed from outside between our steps (another mod raising it, the contract in FEEDS.md): the saved value is not the one we last wrote, so it is taken, held to the tank
                     double ext = State.ReadGenWater(kv);
                     if (!double.IsNaN(ext) && !double.IsNaN(r.GenWritten) && Math.Abs(ext - r.GenWritten) > 1e-3) { r.GenGal = Math.Min(tank, ext); r.GenWritten = ext; }
                 }
                 level = r.GenGal;
             }
-            double capWant = Main.Settings.generatorTank ? tank : 0.0;   // 1.1.0: the tank's size on the car for other mods (0: no tank)
+            double capWant = Main.Settings.generatorTank ? tank : 0.0;   // The tank's size on the car for other mods (0: no tank)
             if (capWant != r.GenCapWritten) { r.GenCapWritten = capWant; State.WriteGenCap(kv, capWant); }
             bool atStop = false;
             if (tankOn && level < tank - 1e-6) { StopWater.Refresh(now); atStop = StopWater.Has(loco); }

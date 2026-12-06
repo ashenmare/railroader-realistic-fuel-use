@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 
 namespace RealisticFuelUse
 {
-    // Tetz's Diesel Traction and what its engine load holds (per car from API 4). Its MechanicalLoadHp can already hold the generator's loss (0.95) and the auxiliaries, so the
+    // Tetz's Diesel Traction and what its engine load holds (per car from API 4). Its MechanicalLoadHp can already hold the generator's loss and the auxiliaries, so the
     // diesel fuel is charged on it as it is (Burn.DieselGph, loadHasAux) for the cars where it does, and on the game's own V x I / 746 (our 0.93 and auxiliary rise) for the rest.
     // The meaning is asked of LT per car: TetzsDieselTraction.Api.EngineLoadMeaning(Car), added in its Api 4 (posted as 2.8.0):
     //   2 = the load holds the generator's loss and the auxiliaries (charge as it is), 1 = the loss but no auxiliaries (as it is, with our auxiliary rise), 0 = the game's electrical output (divide by 0.93, add the rise).
@@ -17,7 +17,7 @@ namespace RealisticFuelUse
     {
         internal const double RefreshS = 60.0;
         private static MethodInfo _meaning;   // the bound EngineLoadMeaning, null when LT has none
-        private static Caller _call;          // 1.4.0: the same method as a delegate made once per world load (MethodInfo.Invoke built an object[] and boxed the answer at every call)
+        private static Caller _call;          // The same method as a delegate made once per world load (MethodInfo.Invoke built an object[] and boxed the answer at every call)
         private static bool _hasAux;          // the old Electrics.Auxiliaries is there (no meaning method: every diesel counts as 2)
         // the gate's seam: the assemblies to look in (null in the mod: the AppDomain's)
         internal static Func<Assembly[]> Seam = null;

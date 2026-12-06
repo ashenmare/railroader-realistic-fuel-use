@@ -30,14 +30,14 @@ namespace RealisticFuelUse
                 case 1: { SteamLocomotive steam = (SteamLocomotive)car; tabs.AddTab("Fire", TabId, b => Guard(() => BuildSteam(b, steam))); break; }
                 case 2: { DieselLocomotive diesel = (DieselLocomotive)car; tabs.AddTab("Engine", TabId, b => Guard(() => BuildDiesel(b, diesel))); break; }
                 case 3: { DieselLocomotive diesel3 = (DieselLocomotive)car; tabs.AddTab("Engine", TabId, b => Guard(() => BuildForeign(b, diesel3))); break; }
-                // 1.1.0: the steam heater car: its Generator row and Heat valve
+                // The steam heater car: its Generator row and Heat valve
                 case 4: tabs.AddTab("Heater", TabId, b => Guard(() => BuildHeater(b, car))); break;
-                // 0.6.0: a passenger or baggage car with its heat on (the host's): one row, "Outside 28 F, heated, 130 lb/h of steam"
+                // A passenger or baggage car with its heat on (the host's): one row, "Outside 28 F, heated, 130 lb/h of steam"
                 default: if (!(car is BaseLocomotive) && PaxHeat.HasTab(car)) tabs.AddTab("Heat", TabId, b => Guard(() => BuildCar(b, car))); break;
             }
         }
 
-        // The purchase window's rows for a locomotive design (0.4.2; Hooks.AfterDetails). The texts are all made before the first row is
+        // The purchase window's rows for a locomotive design (Hooks.AfterDetails). The texts are all made before the first row is
         // added, so a throw while working them out adds nothing. A steam design: Max steam (with the grate and the heating surface in
         // its tooltip) when Fire states is on, Boiler pressure, Superheated when Honest steam is on, Drivers; a diesel: Drivers; any
         // other car: nothing. The labels and styles are the game's own AddField rows.
@@ -51,7 +51,7 @@ namespace RealisticFuelUse
             string max = null, tip = null, boiler = null, sh = null;
             if (d.Steam)
             {
-                if (c.Fire && d.MaxSteam >= 5.0) { max = Text.MaxRow(d.MaxSteam);   // 0.4.2: nothing to show (under the 10 lb/h the text rounds to) gives no row, not "0 lb/h"
+                if (c.Fire && d.MaxSteam >= 5.0) { max = Text.MaxRow(d.MaxSteam);   // Nothing to show (under the 10 lb/h the text rounds to) gives no row, not "0 lb/h"
                     tip = Text.DesignTip(d.Grate, d.GrateSourced, d.Hs, d.HsSourced); }
                 boiler = Text.PsiRow(d.Psi);
                 if (c.Honest) sh = Text.YesNo(d.Sh);
@@ -66,18 +66,18 @@ namespace RealisticFuelUse
         }
 
         // Which tab a car gets: 1 the Fire tab (steam), 2 the Engine tab (a diesel with an engine the mod runs: the game's own DieselPrimeMover, or
-        // another mod's prime mover with horsepower, Diesel.Engine), 3 the one-line Engine tab for a diesel with none, 0 none (and 0 for a slug of Locomotive Traction, 1.6.4).
+        // another mod's prime mover with horsepower, Diesel.Engine), 3 the one-line Engine tab for a diesel with none, 0 none (and 0 for a slug of Locomotive Traction).
         // a diesel whose prime mover has no horsepower (Tetz's Diesel Traction slugs, its dig 1 and 3) is not one the mod runs or
         // can shut down: it gets a note and no controls. Tetz's diesel-hydraulics have an engine: the Engine tab, stopped through IPrimeMover.Running.
         internal static int TabKind(Car car)
         {
             if (car is SteamLocomotive) return 1;
-            if (!(car is BaseLocomotive) && HeaterCar.IsHeater(car)) return 4;   // 1.1.0: the steam heater car
-            if (car is DieselLocomotive diesel && diesel.primeMover != null) return Slug.Is(diesel) ? 0 : (Diesel.Engine(diesel) ? 2 : 3);   // 1.6.4: a slug of Locomotive Traction gets no tab at all (the one-line note tab is for another mod's engine)
+            if (!(car is BaseLocomotive) && HeaterCar.IsHeater(car)) return 4;   // The steam heater car
+            if (car is DieselLocomotive diesel && diesel.primeMover != null) return Slug.Is(diesel) ? 0 : (Diesel.Engine(diesel) ? 2 : 3);   // A slug of Locomotive Traction gets no tab at all (the one-line note tab is for another mod's engine)
             return 0;
         }
 
-        // 0.6.0: the heat tab of a passenger car: its row reads the engines' rows as they change (Periodic), nothing is rebuilt
+        // The heat tab of a passenger car: its row reads the engines' rows as they change (Periodic), nothing is rebuilt
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void BuildCar(UIPanelBuilder b, Car car)
         {
@@ -86,7 +86,7 @@ namespace RealisticFuelUse
             b.AddExpandingVerticalSpacer();
         }
 
-        // 1.1.0: the steam heater car's tab: the Generator row (its steam, its share of the ceiling, the diesel an hour, the time each tank lasts, from the car's own slots) and the Heat valve for a player who may
+        // The steam heater car's tab: the Generator row (its steam, its share of the ceiling, the diesel an hour, the time each tank lasts, from the car's own slots) and the Heat valve for a player who may
         // change the car (the host's word, saved on the car like an engine's). The rows read live (Periodic); the tab rebuilds only when the saved switch flips.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void BuildHeater(UIPanelBuilder b, Car car)
@@ -103,12 +103,15 @@ namespace RealisticFuelUse
             b.AddExpandingVerticalSpacer();
         }
 
-        // 0.6.0: the engine's heat rows: "Train heat" with a steam engine's lb an hour, or a diesel's generator as "Steam" (its lb an hour and share of the ceiling), "Water" (the tank and its time) and "Gen fuel"
-        // (the gallons an hour), when the heat is on (a client: when the host has written figures). 1.4.2: the diesel's one Generator row is those three rows. with the train heat switch under it for a player
-        // who may change the engine (host's word, saved on the engine).
+        // The engine's heat rows: "Train heat" with a steam engine's lb an hour, or a diesel's generator as "Steam" (its lb an hour and share of the ceiling), "Water" (the tank and its time) and "Gen fuel"
+        // (the gallons an hour), when the heat is on (a client: when the host has written figures). The diesel's one Generator row is those three rows. with the train heat switch under it for a player
+        // who may change the engine (host's word, saved on the engine). None of them show unless a passenger car is coupled to the engine (PaxHeat.CutHasPassengers); the tab rebuilds when that changes.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void AddHeatRow(UIPanelBuilder b, BaseLocomotive loco, bool diesel, bool may)
         {
+            bool pax = PaxHeat.CutHasPassengers(loco);
+            WatchCut(b, loco, pax);
+            if (!pax) return;
             if (!PaxHeat.ShowRow(loco))
             {   // no heat season: a diesel with a generator tank still shows its level (to top it up before a run)
                 if (diesel && HasTank(loco)) b.AddField("Water", Safe(() => IdleText(loco)), UIPanelBuilder.Frequency.Periodic).Tooltip("Water", "The generator's water tank.");
@@ -123,6 +126,28 @@ namespace RealisticFuelUse
             else b.AddField("Train heat", Safe(() => HeatText(loco, false)), UIPanelBuilder.Frequency.Periodic);
             if (may) b.AddFieldToggle("Heat valve", () => !State.ReadHeatOff(loco.KeyValueObject), v => Click(loco, v ? Requests.HeatOn : Requests.HeatOff), true)
                       .Tooltip("Heat valve", "Off: this engine heats no cars.");
+        }
+
+        // Rebuild the tab when a passenger car is coupled to the engine or the last one is uncoupled: Car.OnCoupledDidChange fires (from the car's Update) on every car of a cut whose coupling changed
+        // (Car.HandleCoupledChange asks for it). The panel drops the hook when it rebuilds or closes (UIPanel.UnregisterForEvents).
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void WatchCut(UIPanelBuilder b, BaseLocomotive loco, bool paxNow)
+        {
+            UIPanelBuilder panel = b;
+            Action changed = () =>
+            {
+                try { if (PaxHeat.CutHasPassengers(loco) != paxNow) panel.Rebuild(); }
+                catch (Exception) { }
+            };
+            loco.OnCoupledDidChange += changed;
+            b.AddObserver(new Unhook(() => loco.OnCoupledDidChange -= changed));
+        }
+
+        private sealed class Unhook : IDisposable
+        {
+            private Action _undo;
+            internal Unhook(Action undo) { _undo = undo; }
+            public void Dispose() { Action u = _undo; _undo = null; if (u != null) u(); }
         }
 
         private static bool HasTank(BaseLocomotive loco)
@@ -196,7 +221,7 @@ namespace RealisticFuelUse
         }
 
         // Rebuild the tab when what shapes it changes (the fire's mode and the superheat switch; the diesel's state and switch),
-        // or the settings in force do (World.ObserveCfg). Other writes of the saved state (0.1.4: the pressure of a boiler with
+        // or the settings in force do (World.ObserveCfg). Other writes of the saved state (the pressure of a boiler with
         // no fire, written a psi at a time while it works) leave the tab alone: its rows are Periodic and read live.
         private static void Watch(UIPanelBuilder b, Car loco)
         {
@@ -222,7 +247,7 @@ namespace RealisticFuelUse
             bool may = Control.MayChange(loco);
             Watch(b, loco);
             if (!c.On) { b.AddField("Fire", "Off"); return; }
-            // 0.6.0: a fireless engine has no fire, no coal and no tender water: its pressure, its charge and its steam
+            // A fireless engine has no fire, no coal and no tender water: its pressure, its charge and its steam
             if (c.Fire && FuelOil.IsFireless(loco.LocoDefinition))
             {
                 b.AddField("Fire", "None, fireless");
@@ -264,8 +289,8 @@ namespace RealisticFuelUse
                 b.AddField("Steam", Safe(() => SteamText(loco)), UIPanelBuilder.Frequency.Periodic);
                 b.AddField("Max steam", Safe(() => MaxText(loco)), UIPanelBuilder.Frequency.Periodic);
                 b.AddField("Grate", Safe(() => GrateText(loco)), UIPanelBuilder.Frequency.Periodic);
-                b.AddField("Firing", SafeText(() => Steam.Find(loco)?.OilCe > 0 ? "Oil burner" : (Steam.StokerFed(loco, out string _) ? "Stoker" : "Hand-fired")));   // 0.5.3: the same decision the smoke makes (a switcher is hand-fired, then the weight rule); 0.5.5: an oil-fired engine has a burner (the record's OilCe)
-                // 0.3.0: while the Glass flag is on (the saved "gb", the same on host and client; the tab rebuilds when it flips)
+                b.AddField("Firing", SafeText(() => Steam.Find(loco)?.OilCe > 0 ? "Oil burner" : (Steam.StokerFed(loco, out string _) ? "Stoker" : "Hand-fired")));   // The same decision the smoke makes (a switcher is hand-fired, then the weight rule); an oil-fired engine has a burner (the record's OilCe)
+                // While the Glass flag is on (the saved "gb", the same on host and client; the tab rebuilds when it flips)
                 if (State.ReadGlass(loco.KeyValueObject))
                     b.AddField("Glass", Safe(() => GlassText(loco)), UIPanelBuilder.Frequency.Periodic);
             }
@@ -273,11 +298,39 @@ namespace RealisticFuelUse
             b.AddField("Water", Safe(() => SteamFuelText(loco, false)), UIPanelBuilder.Frequency.Periodic);
             string dataFiles = EngineData.FilesOf(loco.DefinitionInfo?.Identifier);
             if (dataFiles != null) b.AddField("Data", dataFiles);   // the player's own files this engine's figures came from
-            if (c.Honest) b.AddField("Superheater", SafeText(() => SafeFitted(loco) ? "Fitted" : "None"));   // 0.5.5: read only (the engine's design, or the shop's Add superheater job)
+            if (c.Honest) b.AddField("Superheater", SafeText(() => SafeFitted(loco) ? "Fitted" : "None"));   // Read only (the engine's design, or the shop's Add superheater job)
+            if (SafeShows(loco)) AddBoosterRow(b, loco);
+            if (SafeOffers(loco)) b.AddField("Curves", b.ButtonStrip(s => s.AddButton("Performance curves", () => CurveWindow.Open(loco)))).Tooltip("Performance curves", "Pull, power and steam against speed.");
             b.AddExpandingVerticalSpacer();
         }
 
-        // 0.6.0, steam from a hot engine: the switch on the engine to be warmed or charged (a request code, the host checks it), and a line while steam moves
+        private static bool SafeOffers(BaseLocomotive loco)
+        {
+            try { return CurveWindow.Offers(loco); }
+            catch (Exception) { return false; }
+        }
+
+        private static bool SafeShows(SteamLocomotive loco)
+        {
+            try { return BoosterHook.Shows(loco); }
+            catch (Exception) { return false; }
+        }
+
+        // The booster: its state ("None", "Fitted, cut out", "Cut in, 9,780 lb", read live), and a button the host uses to buy it (with its price) or take it off. A client sees the same
+        // button greyed: buying is the host's. The tab rebuilds when the saved "bst" flips (State.Shape). Every other condition (owned, not leased, standing still, the money) is
+        // answered at the click.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void AddBoosterRow(UIPanelBuilder b, SteamLocomotive loco)
+        {
+            bool fitted = BoosterHook.Fitted(loco);
+            b.AddField("Booster", Safe(() => BoosterHook.RowText(loco)), UIPanelBuilder.Frequency.Periodic)
+             .Tooltip("Booster", "A small engine on the trailing truck. It cuts in under 21 mph and out above 35.");
+            string carId = loco.id;
+            string label = fitted ? "Remove booster" : "Buy booster, " + OilTwin.Money(BoosterHook.PriceOf(loco));
+            b.AddButton(label, () => BoosterHook.AskSafe(carId, !fitted)).Disable(!StateManager.IsHost);
+        }
+
+        // Steam from a hot engine: the switch on the engine to be warmed or charged (a request code, the host checks it), and a line while steam moves
         // ("Blower steam from NP 3000 at 2,500 lb/h" on a lit receiver, "Warming from" an unlit one, "Charging from" a fireless one; "Feeding NP 40 at 2,500 lb/h" on the donor; with no rate, "..., waiting for spare steam" and "..., no spare steam").
         // The rows rebuild with the saved switch and partner names (State.Shape); the rate is a Periodic read.
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -336,7 +389,7 @@ namespace RealisticFuelUse
             return Text.SteamRow(u, m);
         }
 
-        // "1,200 lb low": the water borrowed from the glass (0.3.0; the host's own, a client's from the host's last write); "..., refilling, about 4 m" while fed > used (0.5.5)
+        // "1,200 lb low": the water borrowed from the glass (the host's own, a client's from the host's last write); "..., refilling, about 4 m" while fed > used
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static string GlassText(SteamLocomotive loco)
         {
@@ -347,7 +400,7 @@ namespace RealisticFuelUse
             return Text.Glass(s.Borrowed(r.B), fed - used);
         }
 
-        // "106 lb/sq ft an hour of 150, bed 38 lb/sq ft" (0.5.5): the coal rate over the grate against the Grate limit, and the coal on the grate; an oil
+        // "106 lb/sq ft an hour of 150, bed 38 lb/sq ft": the coal rate over the grate against the Grate limit, and the coal on the grate; an oil
         // engine reads its burner in gallons, no bed. The host's own figures, a client's from the host's draw and "fw" writes.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static string GrateText(SteamLocomotive loco)
@@ -357,7 +410,7 @@ namespace RealisticFuelUse
             if (StateManager.IsHost) coal = r.DrawCoal;
             else State.ReadDraw(loco.KeyValueObject, out coal, out double _, out double _);
             if (r.OilCe > 0) return Text.BurnerRow(coal / r.OilCe, r.B.CapRate * r.B.Grate / r.OilCe);
-            return Text.GrateRow(coal, r.B.Grate, r.B.Tune.GrateCap, s.M);
+            return Text.GrateRow(coal, r.B.Grate, r.B.CapRate, s.M);   // the engine's own limit: the setting, or 249/150 of it for a modern fire (SuperPower)
         }
 
         // "6,200 lb/h": the most steam the fire makes at the grate limit (Boiler.SteamMax; the settings are the host's on a client)
@@ -374,7 +427,7 @@ namespace RealisticFuelUse
             catch (Exception) { return false; }
         }
 
-        // "34 F, rain" (0.6.0 weather): the air the boiler works in, the host's own or a client's from the host's publish; "70 F, no weather" where there is no table
+        // "34 F, rain": the air the boiler works in, the host's own or a client's from the host's publish; "70 F, no weather" where there is no table
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static string OutsideText(SteamLocomotive loco)
         {
@@ -426,7 +479,7 @@ namespace RealisticFuelUse
             double ac = 0, aw = 0, rc = 0, rw = 0;
             bool have = r != null && r.Roll.Rate(out ac, out aw);
             bool recent = have && r.Roll.Recent(out rc, out rw);
-            if (coal && r != null && r.OilCe > 0)   // 0.5.5: the model's rates are lb of coal as fired; an oil tank is read in gallons
+            if (coal && r != null && r.OilCe > 0)   // The model's rates are lb of coal as fired; an oil tank is read in gallons
                 return Text.FuelRow(nowRate / r.OilCe, "gal", have, ac / r.OilCe, q, recent, rc / r.OilCe);
             return Text.FuelRow(nowRate, coal ? "lb" : "gal", have, coal ? ac : aw, q, recent, coal ? rc : rw);
         }
@@ -440,7 +493,7 @@ namespace RealisticFuelUse
             Watch(b, loco);
             if (!c.On) { b.AddField("Engine", "Off"); return; }
             State.ReadDiesel(loco.KeyValueObject, out bool off, out bool byAuto, out bool autoOn);
-            bool rtbStop = !off && Diesel.RtbStopped(loco);   // 0.5.1: stopped by Rex's Tool Box: shown as shut down
+            bool rtbStop = !off && Diesel.RtbStopped(loco);   // Stopped by Rex's Tool Box: shown as shut down
             string stopName = byAuto ? Text.AutoStopButton : Text.ShutNote;   // an auto stop names itself on the button (the world tag says Auto stop)
             if (may)
                 b.AddField("Engine", b.ButtonStrip(s =>
@@ -451,14 +504,15 @@ namespace RealisticFuelUse
             else b.AddField("Engine", off || rtbStop ? stopName : "Running");
             if (c.Diesel) b.AddField("Fuel", Safe(() => DieselFuelText(loco)), UIPanelBuilder.Frequency.Periodic);
             AddHeatRow(b, loco, true, may);
-            // 0.5.0: every diesel has its own switch, always shown (no railroad-wide setting stands over it); a request like the buttons above
+            // Every diesel has its own switch, always shown (no railroad-wide setting stands over it); a request like the buttons above
             b.AddFieldToggle("Auto start-stop", () => autoOn, v => Click(loco, v ? Requests.AutoOn : Requests.AutoOff), may)
              .Tooltip("Auto start-stop", "Shuts down after 10 idle minutes; starts when used.");
             if (Main.Settings.engineSounds) { try { AddSoundRow(b, loco); } catch (Exception e) { Hooks.UiFailed("the sound choice", e); } }
+            if (SafeOffers(loco)) b.AddField("Curves", b.ButtonStrip(s => s.AddButton("Performance curves", () => CurveWindow.Open(loco)))).Tooltip("Performance curves", "Pull, power and fuel against speed.");
             b.AddExpandingVerticalSpacer();
         }
 
-        // 0.5.3: which installed sound set is this engine's whole sound, start and stop too (SoundPick). Shown when a set is installed here or one is saved on the engine.
+        // Which installed sound set is this engine's whole sound, start and stop too (SoundPick). Shown when a set is installed here or one is saved on the engine.
         // A write goes through the game's property path (a client's is checked at the host against the control level, Hooks.AfterAuth).
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void AddSoundRow(UIPanelBuilder b, DieselLocomotive loco)
@@ -491,7 +545,7 @@ namespace RealisticFuelUse
             bool have = r != null && r.Roll.Rate(out a, out unused);
             bool recent = have && r.Roll.Recent(out ra, out unused);
             string row = Text.FuelRow(nowRate, "gal", have, a, q, recent, ra);
-            return StateManager.IsHost && PlatformFuel.IsFilling(loco) ? row + Text.FillingWord : row;   // 1.5.0: the host's own figure; a client's window does not say it
+            return StateManager.IsHost && PlatformFuel.IsFilling(loco) ? row + Text.FillingWord : row;   // The host's own figure; a client's window does not say it
         }
     }
 }

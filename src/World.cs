@@ -47,10 +47,10 @@ namespace RealisticFuelUse
                 catch (Exception e) { Main.WarnOnce("auto-move", "Realistic Steam and Fuel Use: couldn't carry the old auto start-stop setting over to the engines (logged once): " + PathClean.CleanText(e.Message)); }
                 Publish();
             }
-            else { _observer = Follow(kv); _airObserver = kv.Observe(Outdoor.AirKey, v => { try { Outdoor.ClientSet(v); } catch (Exception) { Outdoor.Client = default(Air); } }, true); }   // 0.6.0 weather: the host's air
+            else { _observer = Follow(kv); _airObserver = kv.Observe(Outdoor.AirKey, v => { try { Outdoor.ClientSet(v); } catch (Exception) { Outdoor.Client = default(Air); } }, true); }   // Weather: the host's air
         }
 
-        // Host (0.6.0 weather): the air the boilers work in, for the clients' quotes: "air" { f: outside F, w: tender water F (whole degrees), r: true while it rains }. Written when it changes.
+        // Host (weather): the air the boilers work in, for the clients' quotes: "air" { f: outside F, w: tender water F (whole degrees), r: true while it rains }. Written when it changes.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static bool PublishAir(int outsideF, int waterF, bool rain)
         {
@@ -62,13 +62,13 @@ namespace RealisticFuelUse
             return true;
         }
 
-        // 0.5.0, once per world, at the host's first load of it on this version: before 0.5.0 a railroad-wide auto start-stop
-        // setting stood over every diesel's own switch and was saved in this object's "cfg" ("auto"). If the saved cfg says the
+        // Once per world, at the host's first load of it on this version: a world saved before version 0.5.0 had a railroad-wide auto start-stop
+        // setting over every diesel's own switch, saved in this object's "cfg" ("auto"). If the saved cfg says the
         // mod was on with that setting off (House.MigrateOff), every diesel with an engine and no choice of its own is written
         // off, so the player's old choice holds; a world saved with it on, or never saved with the mod, writes nothing. Once:
         // Publish then writes "auto" true for good (a constant now, kept so a client on an older version still shows the
         // switch), so the next load reads on and moves nothing. The world's cars are there: mods' world load runs after the
-        // restore (map 2.18, C01), and a car bought later starts on.
+        // restore (map 2.18), and a car bought later starts on.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static int MoveAuto(KeyValueStorage kv)
         {
@@ -148,15 +148,17 @@ namespace RealisticFuelUse
         private static Value Write(Cfg c) => Value.Dictionary(new Dictionary<string, Value>
         {
             { "on", Value.Bool(c.On) }, { "steam", Value.Bool(c.Honest) }, { "fire", Value.Bool(c.Fire) },
-            { "diesel", Value.Bool(c.Diesel) }, { "auto", Value.Bool(true) }, { "level", Value.Int(c.Level) },   // "auto": retired in 0.5.0 (MoveAuto), a constant
+            { "diesel", Value.Bool(c.Diesel) }, { "auto", Value.Bool(true) }, { "level", Value.Int(c.Level) },   // "auto": retired (MoveAuto), a constant
             { "outMin", Value.Int(c.OutMin) }, { "bankMin", Value.Int(c.BankMin) },
-            { "restart", Value.Int(c.RestartPct) }, { "cocks", Value.Int(c.CocksPct) }, { "leak", Value.Int(0) },   // retired in 1.4.0 (airLeakPercent): 0 so a client of an older version, which reads it, charges no synthetic leak
+            { "restart", Value.Int(c.RestartPct) }, { "cocks", Value.Int(c.CocksPct) }, { "leak", Value.Int(0) },   // retired (airLeakPercent): 0 so a client of an older version, which reads it, charges no synthetic leak
             { "minPct", Value.Int(c.MinPct) },
             { "grate", Value.Int((int)c.Tune.GrateCap) }, { "bank", Value.Int((int)Math.Round(c.Tune.BankFraction * 100)) },
             { "hotLoss", Value.Int((int)Math.Round(c.Tune.HotLoss * 100)) }, { "lit", Value.Int((int)Math.Round(c.Tune.LitFactor * 100)) },
             { "startLb", Value.Int((int)c.Tune.StartLbPerTon) }, { "cool", Value.Int((int)Math.Round(c.Tune.CoolMult * 100)) },
             { "hook", Value.Bool(c.HookUp) }, { "inj", Value.Int(c.Tune.Injector) }, { "slack", Value.Int(c.Tune.SlackCars) },
             { "sz", Value.Int((int)Math.Round(c.Tune.InjectorShare * 100)) },
+            { "piston", Value.Bool(c.PistonCurve) }, { "super", Value.Bool(c.SuperPower) },
+            { "booster", Value.Bool(c.Booster) }, { "boosterPct", Value.Int(c.BoosterPct) },
         });
 
         private static readonly Settings Defaults = new Settings();
@@ -178,7 +180,13 @@ namespace RealisticFuelUse
                            n("lit", Defaults.litRelightPercent), n("startLb", Defaults.startingResistance), n("cool", Defaults.coolingLossPercent),
                            d.TryGetValue("hook", out Value hk) && hk.Type == KeyValue.Runtime.ValueType.Bool ? hk.BoolValue : Defaults.hookUp,
                            n("inj", Tuning.InjectorOf(Defaults.injectorTrick)), n("slack", Defaults.slackStartCars),
-                           n("sz", (int)Math.Round(Defaults.injectorSize * 100.0)));
+                           n("sz", (int)Math.Round(Defaults.injectorSize * 100.0)),
+                           // a host of an older version writes neither key and its pull is the game's own, so a missing key reads as off, not as the default (the piston curve, the modern engines)
+                           d.TryGetValue("piston", out Value pc) && pc.Type == KeyValue.Runtime.ValueType.Bool && pc.BoolValue,
+                           d.TryGetValue("super", out Value sp) && sp.Type == KeyValue.Runtime.ValueType.Bool && sp.BoolValue,
+                           // the booster the same way: a host of an older version has no booster pull
+                           d.TryGetValue("booster", out Value bo) && bo.Type == KeyValue.Runtime.ValueType.Bool && bo.BoolValue,
+                           n("boosterPct", Defaults.boosterPricePercent));
         }
     }
 }

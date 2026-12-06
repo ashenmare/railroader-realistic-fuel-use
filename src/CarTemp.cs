@@ -11,7 +11,7 @@ namespace RealisticFuelUse
     // One passenger car's remembered inside temperature (the rule is Thermal in src/Logic.cs). The HOST decides: an engine's heat step (PaxHeat.Step) advances every steam-line car of the
     // consist it walks, once per game second at most (a second engine at the same second reads what the first did), and a car nobody is working loses its heat when it is next looked at, worked out
     // from the game second its record was last advanced to (a coast, exact in closed form, Thermal.Coast). The temperature is saved with the car in its own key; a client reads that key.
-    // Car.KeyValueObject's "_" keys are host-write-only and replicate (see State, C09); a car's key-value data is saved with the car. The key holds { t: Float F, a: Int the game second t is
+    // Car.KeyValueObject's "_" keys are host-write-only and replicate (see State's note on host-only keys); a car's key-value data is saved with the car. The key holds { t: Float F, a: Int the game second t is
     // as of, h: Bool the car was under steam or the station's floor then, d: Int -1 cooling, 0 steady, 1 warming }. A write of an equal value sends nothing. Breaks if wrong: a client reads no
     // temperature (it shows none), and a save does not keep it (a loaded car starts at 60 F, or the air if warmer).
     internal sealed class CarRec
@@ -37,7 +37,7 @@ namespace RealisticFuelUse
         internal static double Start(double outF, bool station)
         {
             if (StartAt != null) return StartAt(outF, station);
-            // 1.1.0: a car seen for the first time with no saved temperature (every car of a save made before the memory, a car new to the world: no mark tells those apart, a coach has no arrival mark) starts at the
+            // A car seen for the first time with no saved temperature (every car of a save made before the memory, a car new to the world: no mark tells those apart, a coach has no arrival mark) starts at the
             // yard hold, 60 F, or the air when that is warmer, wherever it stands: not at the air, which put every coach of a first load cold
             return double.IsNaN(outF) || outF < Thermal.StationHoldF ? Thermal.StationHoldF : outF;
         }
@@ -58,7 +58,7 @@ namespace RealisticFuelUse
             {
                 r.T = Start(outF, station); r.At = at;
                 Recs[car] = r;
-                Flush(car, r, true);   // 1.1.0: the first sight is written once (host only: every caller is), so the next load reads this key and does not start the car over
+                Flush(car, r, true);   // The first sight is written once (host only: every caller is), so the next load reads this key and does not start the car over
                 return r;
             }
             Recs[car] = r;

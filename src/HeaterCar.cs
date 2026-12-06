@@ -11,7 +11,7 @@ using Model.Ops;
 
 namespace RealisticFuelUse
 {
-    // The steam heater car (1.1.0), the game side (the numbers, the tanks' step and the row are Heater in src/Heater.cs). A data-only car (Scripts/Data.rl clones the 1937 AAR 40 ft boxcar) with two real load
+    // The steam heater car, the game side (the numbers, the tanks' step and the row are Heater in src/Heater.cs). A data-only car (Scripts/Data.rl clones the 1937 AAR 40 ft boxcar) with two real load
     // slots, water 0 and diesel 1. It is a heat source for the passenger cars like a diesel's generator: PaxHeat.Step works the consist with the car as the engine that asks (Heat.Serve gives every car to the
     // nearest able source, ceilings, line loss and wear as for any engine) and the car's steam draws water and diesel from its slots. A plain Car has no periodic step of its own, so the host steps every
     // heater car about once a real second from whichever locomotive's tick comes first (Sweep); the cars are found by definition id at world load and when the car count changes (and every minute).
@@ -34,7 +34,7 @@ namespace RealisticFuelUse
         internal double WaterCap, FuelCap, PendWater, PendFuel, LastT = double.NaN;
         internal bool Seen;
         internal double WaterGalH, FuelGalH;   // this second's use, gallons an hour (the row and the feed)
-        internal double LogT = double.NaN;      // 1.6.2: the game second of this car's last "heater-car" debug line (one a game minute)
+        internal double LogT = double.NaN;      // The game second of this car's last "heater-car" debug line (one a game minute)
     }
 
     internal static class HeaterCar
@@ -73,7 +73,7 @@ namespace RealisticFuelUse
             return true;
         }
 
-        // The condition factor of the car's generators like a diesel's (C116): the game's own curve of the car's condition; NaN (no derate) when the config isn't there
+        // The condition factor of the car's generators like a diesel's: the game's own curve of the car's condition; NaN (no derate) when the config isn't there
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static double FactorOf(Car car)
         {
@@ -184,7 +184,7 @@ namespace RealisticFuelUse
                 h.PendFuel = Write(car, h.FuelSlot, Heater.FuelLoad, fuel, nf, h.FuelCap);
             }
             PaxHeat.PublishEngine(kv, r, now);
-            if (DebugLog.On && slots && (double.IsNaN(h.LogT) || now - h.LogT >= 60.0 || now < h.LogT)) { h.LogT = now; Dbg.HeaterCar(car.id, now, ready, r.HeatWhy, draw, w, nw, f, nf, atStop); }   // 1.6.2: one line a game minute
+            if (DebugLog.On && slots && (double.IsNaN(h.LogT) || now - h.LogT >= 60.0 || now < h.LogT)) { h.LogT = now; Dbg.HeaterCar(car.id, now, ready, r.HeatWhy, draw, w, nw, f, nf, atStop); }   // one line a game minute
         }
 
         // The slot is written when the unwritten change reaches a quarter gallon, or the tank reaches empty or full (the nearest: the tender's Pending steps); returns the change left unwritten.
@@ -212,7 +212,7 @@ namespace RealisticFuelUse
             return Requests.WhyApplied;
         }
 
-        // The car window's Steam, Water and Fuel rows (row 0, 1, 2; 1.4.2: split from the one Generator row): the host's own figures, a client's from the host's saved ones; the tanks from the slots on every machine.
+        // The car window's Steam, Water and Fuel rows (row 0, 1, 2; Split from the one Generator row): the host's own figures, a client's from the host's saved ones; the tanks from the slots on every machine.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static string RowText(Car car, int row)
         {
@@ -220,7 +220,7 @@ namespace RealisticFuelUse
             if (StateManager.IsHost && !HeatTable.On(now)) return row == 0 ? "Passenger heat is off" : "";
             Figure(car, out double lb, out double gal, out int cars, out double cap, out int shortCars, out int why, out double water, out double waterCap, out double fuel, out double fuelCap);
             Heater.Rows(lb, gal, cap, Heater.CapLbH, shortCars, why, cars > 0, water, waterCap, fuel, fuelCap, out string steam, out string waterRow, out string fuelRow);
-            return row == 0 ? steam : row == 1 ? waterRow : row == 2 && StateManager.IsHost && PlatformFuel.IsFilling(car) ? fuelRow + Text.FillingWord : fuelRow;   // 1.5.0: ", filling" on the host while a stand pumps into it
+            return row == 0 ? steam : row == 1 ? waterRow : row == 2 && StateManager.IsHost && PlatformFuel.IsFilling(car) ? fuelRow + Text.FillingWord : fuelRow;   // ", filling" on the host while a stand pumps into it
         }
 
         // The car's figures as the row and the feed read them (the host's record, a client's saved key); the tanks as the slots hold them.

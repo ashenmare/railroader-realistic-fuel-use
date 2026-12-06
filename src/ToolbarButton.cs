@@ -11,9 +11,8 @@ using UnityEngine.UI;
 
 namespace RealisticFuelUse
 {
-    // 0.5.2: the Engine House button is the house's shared one (HouseToolbar.cs). This mod registers a row (its title, its icon, the window's
-    // toggle); with another ashenmare mod beside it the two share one "ashenmare" menu button, alone it keeps its own icon, as before. (Until
-    // 0.5.1 a postfix on TopRightArea.OnEnable cloned the timetable button here; HouseToolbarPatch does that now, for every mod.) The shared
+    // The Engine House button is the house's shared one (HouseToolbar.cs). This mod registers a row (its title, its icon, the window's
+    // toggle); with another ashenmare mod beside it the two share one "ashenmare" menu button, alone it keeps its own icon. HouseToolbarPatch adds the shared button, for every mod. The shared
     // switch is a row in Preferences > Mods, kept in step with the other mods' rows. The "Engine House button" setting still shows or hides the
     // button: off is no row at all. Client side UI only. A failure here leaves the bar as the game made it, one log line, and nothing else
     // of the mod is touched.
@@ -55,9 +54,9 @@ namespace RealisticFuelUse
             HouseToolbar.Unregister(Id);
         }
 
-        // After a save in Preferences > Mods. 1.6.2: the row is a Mirror field of the settings section (Revision 11): it always shows the live switch, and what arrives here
+        // After a save in Preferences > Mods. The row is a Mirror field of the settings section (Revision 11): it always shows the live switch, and what arrives here
         // under the key is the live switch unless the player changed the row. So a value that differs from the switch was just changed here and sets it; an equal one says
-        // nothing. (Until 1.6.1 the section could hold a stale value, and this mod kept what the file held to tell an edit from one.)
+        // nothing.
         internal static void Applied(JObject saved)
         {
             try
@@ -93,7 +92,6 @@ namespace RealisticFuelUse
     {
         internal const string HarmonyId = "ashenmare.realistic-fuel-use.toolbar";
         private const BindingFlags Inst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        private static Harmony _harmony;
         private static Sprite _icon;
 
         // `TopRightArea.OnEnable()` (private, void) and its serialized `timetableButton` (a `Button`): the toolbar's own
@@ -105,17 +103,22 @@ namespace RealisticFuelUse
             FieldInfo timetable = typeof(TopRightArea).GetField("timetableButton", Inst);
             if (onEnable == null) return "TopRightArea.OnEnable()";
             if (timetable == null || timetable.FieldType != typeof(Button)) return "TopRightArea.timetableButton";
-            var harmony = new Harmony(HarmonyId);
-            _harmony = harmony;
-            harmony.CreateClassProcessor(typeof(HouseToolbarPatch)).Patch();
+            // 1.9.0, the patch-once rule (src/PatchOnce.cs): the shared button's patch goes on once per game process and is never taken off; it only reads the shared registry, which
+            // ToolbarHook.Stop has emptied of this mod's row, so it does nothing for this mod while the mod is unloaded.
+            string held;
+            if (PatchOnce.Begin(HarmonyId, out held))
+            {
+                var harmony = new Harmony(HarmonyId);
+                try { harmony.CreateClassProcessor(typeof(HouseToolbarPatch)).Patch(); PatchOnce.Done(HarmonyId); }
+                catch (Exception) { PatchOnce.Failed(HarmonyId); throw; }
+            }
+            else if (held != null) return held;
             return null;
         }
 
-        // The patch off, the row out, the icon forgotten (an unload; also the start of a Patch)
+        // The icon forgotten (an unload; also the start of a Patch). The patch stays on (src/PatchOnce.cs).
         internal static void Remove()
         {
-            try { _harmony?.UnpatchAll(HarmonyId); } catch (Exception) { }
-            _harmony = null;
             _icon = null;
         }
 

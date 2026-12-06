@@ -8,7 +8,7 @@ using RollingStock;
 
 namespace RealisticFuelUse
 {
-    // The firebox door (0.5.3), on the game. An engine whose model has a firebox door gets it swung open while the fireman fires and shut again after. The host does it, on
+    // The firebox door, on the game. An engine whose model has a firebox door gets it swung open while the fireman fires and shut again after. The host does it, on
     // the engine's own key-value property for the door, which the game replicates and the door's animator observes on every machine, so every player sees it and no client
     // writes. It is decoration: nothing of the fire, the fuel or the pull is touched. Support is read from the game, never from a name: (1) the engine's definition has a
     // ToggleAnimation component keyed "firebox", "firebox.door" or "fireboxdoor" (20 of the 23 stock steam engines, with a cab click; found from the definition, so it needs no model loaded), or (2) its loaded model

@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace RealisticFuelUse
 {
-    // Since 1.4.0 a cold engine hauled by another is a dead engine until it gets steam, with no chuffs, and the whistle does not steam at 0 psi.
+    // A cold engine hauled by another is a dead engine until it gets steam, with no chuffs, and the whistle does not steam at 0 psi.
     // The game's exhaust beats: Chuff.FixedUpdate turns the road speed into the filter's engine speed and schedules the smoke puff from the filter's
     // phase; ChuffFilter.OnAudioFilterRead writes silence when that speed is under 0.001. Nothing in the game looks at the engine's fuel there:
     // a hauled dead engine's wheels turn, so it chuffs (the stack's effect and its effort do stop at HasFuel false). So a prefix on Chuff.FixedUpdate
@@ -71,8 +71,7 @@ namespace RealisticFuelUse
             catch (Exception e)
             {
                 try { Main.Log?.Warning("Realistic Steam and Fuel Use: a hauled dead engine's exhaust stays the game's own (its hook wouldn't go on; the rest of the mod works): " + PathClean.CleanText(e.Message)); } catch (Exception) { }
-                try { harmony.Unpatch(FixedM, HarmonyPatchType.All, harmony.Id); } catch (Exception) { }
-                On = false;
+                On = false;   // what went on stays and does nothing (nothing is ever unpatched, src/PatchOnce.cs)
             }
         }
 
@@ -120,7 +119,7 @@ namespace RealisticFuelUse
             var wc = r.PlumeCtl as WhistleController;
             if (wc == null)   // Unity's null: a destroyed controller is looked for again
             {
-                // Since 1.6.2: an engine with no whistle controller was searched at every frame of an underblown whistle; now a miss waits PlumeRetry calls
+                // An engine with no whistle controller was searched at every frame of an underblown whistle; now a miss waits PlumeRetry calls
                 // (a second or two of frames) before the model is searched again, so a controller that turns up late is still found
                 if (r.PlumeWait > 0) { r.PlumeWait--; return; }
                 Transform body = loco.BodyTransform;

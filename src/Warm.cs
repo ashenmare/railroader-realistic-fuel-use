@@ -5,7 +5,7 @@ using Model;
 
 namespace RealisticFuelUse
 {
-    // Steam from a hot engine (0.6.0). The player picks it on the Fire tab of the engine to be warmed or charged (the receiver). A hot steam engine coupled to it, with nothing between
+    // Steam from a hot engine. The player picks it on the Fire tab of the engine to be warmed or charged (the receiver). A hot steam engine coupled to it, with nothing between
     // but tenders (the donor), gives it steam by a hose: a cold or relighting boiler warms toward the donor's pressure, a fireless engine's store charges to it, and a lit receiver's
     // blower draws on it first (Share, src/Logic.cs). The donor pays every pound as steam drawn, so its water and its fire are debited by its own balance (Draws takes GivePend as
     // auxiliary steam). Host only: the receiver's switch is a request code (Control.Take), the figures a client reads are the saved "hs", "hd", "hg" and "hr" (State).
@@ -80,7 +80,7 @@ namespace RealisticFuelUse
                 SteamLocomotive donor = FindDonor(loco, out Rec dr);
                 if ((object)donor == null)   // Take: no hot engine coupled
                 {
-                    // no hot engine coupled, but standing at the steam charging point the plant's steam is there for a boiler engine
+                    // No hot engine coupled, but standing at the steam charging point: the plant's steam is there for a boiler engine
                     if (!PlantSteam.Offered(loco, r) || Share.Why(FireMode.Hot, PlantSteam.Psig, r.S.T, r.B.Ts, SteamTable.TsatPsig(PlantSteam.Psig)) != Share.Go) return WhyNoDonor;
                     r.ShareOn = true;
                     State.Write(loco.KeyValueObject, d => State.PutShare(d, true, "", "", 0));

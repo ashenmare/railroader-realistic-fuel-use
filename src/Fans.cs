@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace RealisticFuelUse
 {
-    // Since 1.3.0 a diesel shut down (the auto start-stop's, or Control's own shut down) has its radiator fans slow to a stop, and they spin up again when it starts.
+    // A diesel shut down (the auto start-stop's, or Control's own shut down) has its radiator fans slow to a stop, and they spin up again when it starts.
     // The game has no engine-off idea for its fans (the game's code and the packs' bundles): SD7's fans are a looping state in an AnimatorController ("RadiatorFans", no parameters,
     // two layers at speed 4) on the model's "engine" Animator; the GP9's are a looping KeyValueBoolAnimator on the key "gp9.radiator_fans.running" that the pack's own script
     // sets true at every model load; the F7 and the SW1 have no fan animation (static meshes), the compressor's fan animation follows the compressor (the game stops it at HasFuel false).
@@ -44,9 +44,9 @@ namespace RealisticFuelUse
             if (Broken) return;
             try
             {
-                if (!r.FanSeeded) { r.FanSeeded = true; r.FanShare = off ? 0.0 : 1.0; }   // 1.3.0: first sight of this engine (a world loaded with it already shut down): start from the saved state, no spin and stop
+                if (!r.FanSeeded) { r.FanSeeded = true; r.FanShare = off ? 0.0 : 1.0; }   // First sight of this engine (a world loaded with it already shut down): start from the saved state, no spin and stop
                 r.FanLoco = loco;
-                if (DebugLog.On && r.FanLogged != 0 && r.FanLogged != (off ? 1 : 2)) Dbg.Fans(loco.id, off, r.FanShare);   // 1.6.2: one line when the fans are told to stop or turn again
+                if (DebugLog.On && r.FanLogged != 0 && r.FanLogged != (off ? 1 : 2)) Dbg.Fans(loco.id, off, r.FanShare);   // one line when the fans are told to stop or turn again
                 r.FanLogged = off ? 1 : 2;
                 bool moving = FanRamp.Moving(r.FanShare, off);
                 if (!off && !moving) { if (r.FanSet != null || r.FanLooked) { r.FanSet = null; r.FanBody = null; r.FanLooked = false; } return; }   // running, fans at their own speed: nothing held, nothing found
@@ -60,17 +60,17 @@ namespace RealisticFuelUse
                 if (set == null || set.Empty) return;   // a model with no fan animation: nothing to move
                 Apply(loco, set, share, false);
                 Applied++;
-                r.FanTouched = share < 1.0;   // 1.3.0: an animator this mod scaled is put back by RestoreAll
+                r.FanTouched = share < 1.0;   // An animator this mod scaled is put back by RestoreAll
             }
             catch (Exception failure)
             {
                 Broken = true;
-                try { RestoreAll(); } catch (Exception) { }   // 1.3.0: no animator is left slowed when the feature turns itself off
+                try { RestoreAll(); } catch (Exception) { }   // No animator is left slowed when the feature turns itself off
                 Main.WarnOnce("fail-fans", "Realistic Steam and Fuel Use: the radiator fans' follow of the engine-off state failed and is off for this session (logged once): " + PathClean.CleanText(failure.ToString(), 2000));
             }
         }
 
-        // 1.3.0: every animator this mod scaled goes back to its own speed, once: the feature turned itself off (Broken), the mod stood down or was unloaded (Hooks.LeaveWorld), a world left.
+        // Every animator this mod scaled goes back to its own speed, once: the feature turned itself off (Broken), the mod stood down or was unloaded (Hooks.LeaveWorld), a world left.
         // Never throws; one destroyed animator does not stop the rest.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void RestoreAll()
@@ -111,9 +111,9 @@ namespace RealisticFuelUse
         }
 
         internal static bool IsFanKey(string key) => key != null && key.IndexOf("fan", StringComparison.OrdinalIgnoreCase) >= 0;
-        // 1.4.0: an Animator is a fan's by its controller's name alone. Its PlayableGraphAnimatorAdapter says nothing: the SD7's only Animator (the model's "engine", controller
+        // An Animator is a fan's by its controller's name alone. Its PlayableGraphAnimatorAdapter says nothing: the SD7's only Animator (the model's "engine", controller
         // RadiatorFans, ld-sd7 bundle read with UnityPy) also carries the adapter the game adds at runtime for every KeyValueBoolAnimator and control clip on that model
-        // (KeyValueBoolAnimator.cs OnEnableWithProperties: animator.PlayableGraphAdapter().AddPlayable). 1.3.0 skipped any Animator with the adapter, so it skipped the fans and they never stopped.
+        // (KeyValueBoolAnimator.cs OnEnableWithProperties: animator.PlayableGraphAdapter().AddPlayable). So an Animator is not skipped for carrying the adapter: skipping it would skip the fans and they would never stop.
         // A graph-only Animator (a door) has no controller, which the first test already leaves out.
         internal static bool IsFanAnimator(string controllerName, bool hasGraphAdapter) => IsFanName(controllerName);
         internal static bool IsFanName(string name) => name != null && name.IndexOf("fan", StringComparison.OrdinalIgnoreCase) >= 0;

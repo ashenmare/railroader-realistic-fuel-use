@@ -60,7 +60,7 @@ namespace RealisticFuelUse
         private static int _gen = -1;
 
         // Each engine's controls on its burn line, so a stalled train of several engines shows who worked which way.
-        // notch: the throttle property the cab or the Auto Engineer sets (Steam.ThrottleKey, C39); reverser: the reverser property;
+        // notch: the throttle property the cab or the Auto Engineer sets (Steam.ThrottleKey); reverser: the reverser property;
         // facing: the game's FrontIsA as +1/-1, which the game itself compares between coupled engines;
         // pushes: facing x the reverser's sign, 0 when centred (under 0.1, the game's own mark), so two engines with opposite pushes
         // pull against each other; mu: its multiple-unit switch. NaN for a property never set.
@@ -92,7 +92,7 @@ namespace RealisticFuelUse
 
         // ---- the engine's minute: the burn model, the run time, the refuels ----
 
-        // The move check at a stand (0.5.1, the downhill start): a line when the verdict changes (the engine can or can no longer start its
+        // The move check at a stand (the downhill start): a line when the verdict changes (the engine can or can no longer start its
         // train), when the way of the coming move changes (the reverser thrown, the Auto Engineer's order turned, or the first look), at the first
         // second at a stand after moving, and when the grade along the move differs by 0.1 percent or more from the last line's, so a stop and a
         // start the same way on a downgrade is on the log.
@@ -149,7 +149,7 @@ namespace RealisticFuelUse
                     DebugLog.Event(Main.Id, "burn", OilFields(r.OilCe, new object[] { "id", id, "kind", "steam", "t", now, "mode", ModeName(mode), "psi", psi, "pmax", r.Pmax, "mph", mph, "throttle", r.Throttle,
                                    "pull", r.Pull, "canMove", canMove, "ae", ae, "coalLbH", r.DrawCoal, "waterGalH", r.DrawWater, "steamLbH", r.DrawSteam,
                                    "makingLbH", r.DrawMaking, "coal", coal, "water", water }, "fuelGalH", r.DrawCoal, "fuelGal", coal));
-                // the controls (C65): regulator and gear are the engine's own SteamEngine fields, what the cylinders get (Hook Up may
+                // the controls: regulator and gear are the engine's own SteamEngine fields, what the cylinders get (Hook Up may
                 // trim the regulator: trimmed); pushes follows the gear, the reverser the cylinders use. Each minute with the burn
                 // line, and at once when the way it pushes, its multiple-unit switch or the Auto Engineer changes (why: "minute" or "change"; "start" for its first line since the log was switched on, which compares with nothing).
                 if (host)
@@ -191,7 +191,7 @@ namespace RealisticFuelUse
                 if (due && host)
                     DebugLog.Event(Main.Id, "burn", "id", id, "kind", "diesel", "t", now, "running", !off, "by", off ? (byAuto ? "auto" : "hand") : "-", "hp", r.MaxHp,
                                    "loadHp", loadHp, "idleGalH", Burn.DieselIdleGph(r.MaxHp, r.Era567), "era567", r.Era567, "galH", r.DrawFuel, "fuel", fuel);
-                // the controls (C65), as a steam engine's: a diesel's notch is its throttle property (x 8 the notch), pushes follows
+                // the controls, as a steam engine's: a diesel's notch is its throttle property (x 8 the notch), pushes follows
                 // its reverser property; ae from its orders (the aiOrders property the game's planner keeps)
                 if (host)
                 {
@@ -214,7 +214,7 @@ namespace RealisticFuelUse
 
         // A refuel: the quantity rose by more than Rolling's own threshold since the last second, which is also what starts the hour's window over.
         // Start and end only, with the totals.
-        // 0.5.5, oil firing: for an oil-fired engine (ce > 0, lb of coal as fired a gallon stands for) the line carries fuel=oil and the same figures in gallons
+        // Oil firing: for an oil-fired engine (ce > 0, lb of coal as fired a gallon stands for) the line carries fuel=oil and the same figures in gallons
         // next to the coal-equivalent ones (the lb of coal as fired stay, they are what the model works in); a coal engine's line is as it was.
         private static object[] OilFields(double ce, object[] kv, params object[] galNamed)
         {
@@ -275,7 +275,7 @@ namespace RealisticFuelUse
 
         // ---- a player's or the planner's change ----
 
-        // The fire's mode changed (since 1.6.3): `who` is what asked (request, wake, tender-dry, dump, rfu), from and to are FireMode numbers, code the request's (0 for the rest).
+        // The fire's mode changed: `who` is what asked (request, wake, tender-dry, dump, rfu), from and to are FireMode numbers, code the request's (0 for the rest).
         // m and start are the coal on the grate (lb a sq ft) and the full its "N% left" is against, before and after; coal the tender's coal (lb), before and after
         // (the click itself draws none: the building of a bed is drawn in the seconds that follow, so the second line of the same engine shows it).
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -308,7 +308,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // 0.5.1: Rex's Tool Box stopped this engine (its key an Int 0) or it runs again; a line on each change only (Diesel.Tick).
+        // Rex's Tool Box stopped this engine (its key an Int 0) or it runs again; a line on each change only (Diesel.Tick).
         [MethodImpl(MethodImplOptions.NoInlining)]
         // auto stop was due and held back, the generator heating cars
         internal static void StopHeld(string id, int cars, double lbPerHour)
@@ -318,7 +318,7 @@ namespace RealisticFuelUse
         }
 
         // a diesel's generator tank ran dry (empty) or got water again (water), and the weight adjustment of the car changed
-        // 1.5.0: one line a visit to a platform that fuels (the units full, the train gone, the stand dry, or the setting turned off): gallons each car took, the stand's gallons before and after
+        // One line a visit to a platform that fuels (the units full, the train gone, the stand dry, or the setting turned off): gallons each car took, the stand's gallons before and after
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void PlatformFuel(string stop, string source, List<string> ids, List<double> gal, double before, double after, string why)
         {
@@ -332,7 +332,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // 1.5.0: a platform fuel pair at the world load: whether its stop, its stand and its load were found; dead when one is missing
+        // A platform fuel pair at the world load: whether its stop, its stand and its load were found; dead when one is missing
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void PlatformPair(string stop, string source, string load, bool stopFound, bool standFound, bool loadFound, bool dead)
         {
@@ -464,7 +464,7 @@ namespace RealisticFuelUse
             DebugLog.Event(Main.Id, "notice-end", "id", id, "repeats", n, "why", why);
         }
 
-        // ---- 0.5.3: the Auto Engineer's notch timer and the diesel smoke ----
+        // ---- the Auto Engineer's notch timer and the diesel smoke ----
 
         // A throttle changed on an engine the planner (or its start) had asked about within a second and a half (CrewHooks.Wrote, host only): the car,
         // the notch it is on now and the real seconds since the change before it (a word when that isn't known). One line a change.
@@ -483,7 +483,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // 1.6.5: the notch delay would have hidden ThrottleDown from a plan's root and the crew's rule offered it (CrewHooks.Offer), once per throttle change (as notch-hold): the car,
+        // The notch delay would have hidden ThrottleDown from a plan's root and the crew's rule offered it (CrewHooks.Offer), once per throttle change (as notch-hold): the car,
         // the seconds of delay left, the notch it was on and the one the down step goes to, and what the plan then chose (yes: the down step; no: something else, named in action;
         // none: the plan was abandoned before it chose). Written as the same planner begins its next plan, about half a second later.
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -510,7 +510,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // A diesel's start or shutdown, as this machine saw its saved off flag change (0.5.3, Diesel.Tick), with the kind of 567 the definition is, the pack it got
+        // A diesel's start or shutdown, as this machine saw its saved off flag change (Diesel.Tick), with the kind of 567 the definition is, the pack it got
         // (null: none, so no sound) and the volume it would play at (pack volume x the setting, 0 to 1).
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void EngineSound(string id, string def, int dir, string kind, string pick, string pack, float volume)
@@ -544,9 +544,9 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // ---- 0.5.3: the steam smoke ----
+        // ---- the steam smoke ----
 
-        // 0.5.5: the mod wrote the engines' cylinder counts (each engine set: the count now, the game's own before).
+        // The mod wrote the engines' cylinder counts (each engine set: the count now, the game's own before).
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Cylinders(SteamLocomotive loco, SteamEngine[] engines, int[] was)
         {
@@ -559,7 +559,130 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // 0.5.5: the weight on the drivers followed the fuel (written when it first does and at each 1,000 lb of change): the figure now, the definition's, the share that rode on the
+        // A steam engine's piston speed curve, once when its record is made (one line per engine set): the curve it got (game, common or poppet), the knee in ft a minute and the slope a ft a minute,
+        // and the piston speed and the factor at 30, 50 and 70 mph.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void PistonCurve(string id, int set, string curve, float knee, float slope, float p30, float f30, float p50, float f50, float p70, float f70)
+        {
+            try
+            {
+                DebugLog.Event(Main.Id, "piston-curve", "id", id ?? "", "set", set, "curve", curve, "knee", Math.Round(knee, 0), "slope", Math.Round(slope, 5),
+                    "ps30", Math.Round(p30, 0), "f30", Math.Round(f30, 3), "ps50", Math.Round(p50, 0), "f50", Math.Round(f50, 3), "ps70", Math.Round(p70, 0), "f70", Math.Round(f70, 3));
+            }
+            catch (Exception) { }
+        }
+
+        // A modern engine's pull and boiler, once when its record is made: whether the rule is in force, the rated pull (lb) and heating surface its table was made with, the game's own falloff and the
+        // pull in its place at 30, 50 and 70 mph (lb, full pressure), the design boiler (lb an hour), what the cylinders ask at their peak (lb an hour) and the one over the other.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void ModernPull(string id, int set, bool live, double te0, double hs, double g30, double m30, double g50, double m50, double g70, double m70, double steam, double ask)
+        {
+            try
+            {
+                DebugLog.Event(Main.Id, "super-power", "id", id ?? "", "set", set, "live", live, "te0", Math.Round(te0, 0), "hs", Math.Round(hs, 0),
+                    "g30", Math.Round(g30, 0), "m30", Math.Round(m30, 0), "g50", Math.Round(g50, 0), "m50", Math.Round(m50, 0), "g70", Math.Round(g70, 0), "m70", Math.Round(m70, 0),
+                    "steam", Math.Round(steam, 0), "ask", Math.Round(ask, 0), "over", ask > 0 ? Math.Round(steam / ask, 4) : double.NaN);
+            }
+            catch (Exception) { }
+        }
+
+        // The performance curves window worked one engine's curve (src/CurveRead.cs): the inputs read from the live engine, the start pull and the boiler's most steam as the curve has them
+        // beside the live engine's own (the game's MaximumTractiveEffort and the record's boiler), and the marks the window shows. One line a run: a pick, an open, a settings change.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void Curves(string id, int slot, CurveEngine e, CurveResult r, double liveStart, double liveSteamMax)
+        {
+            try
+            {
+                DebugLog.Event(Main.Id, "curves", "id", id ?? "", "def", e.Id ?? "", "slot", slot, "top", Math.Round(r.TopMph, 2), "start", Math.Round(r.StartTe, 1), "liveStart", Math.Round(liveStart, 1),
+                    "steamMax", Math.Round(r.SteamMax, 1), "liveSteamMax", Math.Round(liveSteamMax, 1), "grate", Math.Round(r.Grate, 2), "peakHp", Math.Round(r.PeakHp, 0), "peakMph", Math.Round(r.PeakHpMph, 1),
+                    "boilerFrom", double.IsNaN(r.CrossoverBoilerMph) ? "-" : Math.Round(r.CrossoverBoilerMph, 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    "boilerTo", double.IsNaN(r.CrossoverEndMph) ? "-" : Math.Round(r.CrossoverEndMph, 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    "modern", e.ModernOn, "booster", e.UseBooster, "oil", e.Oil, "piston", e.PistonFix, "superheated", e.Sh);
+            }
+            catch (Exception) { }
+        }
+
+        // A diesel's curve (src/CurveRead.cs): the engine, the inputs read from its definition and prime mover, and the marks the window shows. One line a run.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void CurvesDiesel(string id, int slot, Curves.DieselInput d, CurveResult r)
+        {
+            try
+            {
+                DebugLog.Event(Main.Id, "curves-diesel", "id", id ?? "", "def", d.Id ?? "", "slot", slot, "top", Math.Round(r.TopMph, 2), "start", Math.Round(d.StartingTe, 1), "maxHp", Math.Round(d.MaxHp, 0),
+                    "hp8", Math.Round(d.Hp8, 0), "peakHp", Math.Round(r.PeakHp, 0), "peakMph", Math.Round(r.PeakHpMph, 1), "kneeMph", double.IsNaN(r.HpKneeMph) ? "-" : Math.Round(r.HpKneeMph, 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    "fuelMax", Math.Round(r.PeakFuelGph, 2), "era567", d.Era567, "gameFuel", d.GameFuel);
+            }
+            catch (Exception) { }
+        }
+
+        // A model's curve (src/CurveRead.cs, a definition with no car, 1.8.1): its identifier, steam or diesel, the start pull the curve has and the definition's own (a diesel's rating, a steam model's published pull, 0 when it has none),
+        // the top speed, the boiler's most steam (0 for a diesel), the peak and where, and whether it came from the cache. One line a pick.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void CurvesModel(string defId, int slot, CurveResult r, bool cached, double defStart)
+        {
+            try
+            {
+                DebugLog.Event(Main.Id, "curves-model", "def", defId ?? "", "slot", slot, "kind", r.Diesel ? "diesel" : "steam", "top", Math.Round(r.TopMph, 2), "start", Math.Round(r.StartTe, 1),
+                    "steamMax", r.Diesel ? 0.0 : Math.Round(r.SteamMax, 1), "peakHp", Math.Round(r.PeakHp, 0), "peakMph", Math.Round(r.PeakHpMph, 1), "modern", r.Modern, "oil", r.Engine.Oil, "superheated", r.Superheated,
+                    "defStart", Math.Round(defStart, 1), "cached", cached);
+            }
+            catch (Exception) { }
+        }
+
+        // A booster cut in or out (BoosterHook.Step, on the step it changes): the engine, in or out, the speed (mph), the pull it adds now (lb, 0 at a cut-out), its steam (lb an hour,
+        // 0 at a cut-out), the regulator and the reverser the game held.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void BoosterCut(string id, bool cutIn, double mph, double pull, double steam, float regulator, float reverser)
+        {
+            try
+            {
+                DebugLog.Event(Main.Id, cutIn ? "booster-in" : "booster-out", "id", id ?? "", "mph", Math.Round(mph, 2), "pull", Math.Round(pull, 0), "steam", Math.Round(steam, 0),
+                    "regulator", Math.Round(regulator, 3), "reverser", Math.Round(reverser, 3));
+            }
+            catch (Exception) { }
+        }
+
+        // An engine that may have a booster, once when its record is made: its size (lb, the table's), the load
+        // on its axle (lb, the table's), the rated pull and the weights (given), and the limit, a quarter of that load.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void BoosterRecord(string id, string def, double size, double rated, double axle, double weight, double drivers, double limit)
+        {
+            try
+            {
+                DebugLog.Event(Main.Id, "booster-record", "id", id ?? "", "def", def ?? "", "size", Math.Round(size, 1), "rated", Math.Round(rated, 1),
+                    "axle", Math.Round(axle, 1), "weight", Math.Round(weight, 0), "drivers", Math.Round(drivers, 0), "limit", Math.Round(limit, 1));
+            }
+            catch (Exception) { }
+        }
+
+        // A booster bought or removed (the host): the car, its definition, fitted or taken off, the price charged (0 for a removal), the price setting (%), the engine's price, and the
+        // railroad's balance before and after.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void BoosterBought(string car, string def, bool fit, int fee, int percent, int enginePrice, int before, int after)
+        {
+            try
+            {
+                DebugLog.Event(Main.Id, fit ? "booster-buy" : "booster-remove", "car", car ?? "", "def", def ?? "", "fee", fee, "percent", percent, "price", enginePrice,
+                    "before", before, "after", after);
+            }
+            catch (Exception) { }
+        }
+
+        // A steam engine's grate, once when its record is made: the sq ft, where it came from (data, or the estimate from the evaporating or the total heating surface), the game's own estimate
+        //, the estimate's inputs (the
+        // starting pull lb, the swept cu ft, the boiler psi and the surface it used) and the most steam the fire makes (lb an hour) and whether that is the modern boiler's.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void Grate(string id, double grate, string from, double te0, double swept, double psi, double hs, double steamMax, bool modern, double gameGrate)
+        {
+            try
+            {
+                DebugLog.Event(Main.Id, "boiler-grate", "id", id ?? "", "grate", Math.Round(grate, 2), "from", from ?? "", "game", Math.Round(gameGrate, 2), "te0", Math.Round(te0, 1), "swept", Math.Round(swept, 4),
+                    "psi", Math.Round(psi, 1), "hs", Math.Round(hs, 1), "steamMax", Math.Round(steamMax, 0), "modern", modern);
+            }
+            catch (Exception) { }
+        }
+
+        // The weight on the drivers followed the fuel (written when it first does and at each 1,000 lb of change): the figure now, the definition's, the share that rode on the
         // drivers, the coal and water on board and when full (lb).
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Grip(SteamLocomotive loco, float wod, float def, double share, double fuelLb, double fullLb)
@@ -572,7 +695,7 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void SteamSmokeClass(SteamLocomotive loco, int level, int mode, bool stoker, string why, bool oil = false)
         {
-            try { DebugLog.Event(Main.Id, "steam-smoke-class", "id", loco.id, "level", RealisticFuelUse.SmokeLevel.Names[level], "mode", mode, "firing", oil ? "oil" : (stoker ? "stoker" : "hand"), "firingBy", oil ? "oil" : (why ?? "weight")); }   // 0.5.5: an oil-fired engine has a burner, no stoker and no hand firing
+            try { DebugLog.Event(Main.Id, "steam-smoke-class", "id", loco.id, "level", RealisticFuelUse.SmokeLevel.Names[level], "mode", mode, "firing", oil ? "oil" : (stoker ? "stoker" : "hand"), "firingBy", oil ? "oil" : (why ?? "weight")); }   // an oil-fired engine has a burner, no stoker and no hand firing
             catch (Exception) { }
         }
 
@@ -594,7 +717,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // ---- 0.5.3: the firebox door ----
+        // ---- the firebox door ----
 
         // The host swung the door of a steam engine (what: open; shut, with why timer or off and how many game-clock-free real seconds since the last firing; taken, the door was
         // shut by someone else before we did; left, the door was already open and is not ours). src: where the door was found, the engine's definition or its model.
@@ -605,7 +728,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // The firebox glow (0.5.4): its state changed (out, banked, good, hard, flare) with the factors written (colour, light, flicker: 1 is the game's own look), the burn it read, or the
+        // The firebox glow: its state changed (out, banked, good, hard, flare) with the factors written (colour, light, flicker: 1 is the game's own look), the burn it read, or the
         // game's own look put back (restored).
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void FireGlow(SteamLocomotive loco, string state, float color, float light, float speed, float burn)
@@ -614,7 +737,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // The superheated upkeep (0.5.4): the first repair of an engine that was scaled (once per engine and kind in each debug log): the kind, the percent set, the base amount and the amount used.
+        // The superheated upkeep: the first repair of an engine that was scaled (once per engine and kind in each debug log): the kind, the percent set, the base amount and the amount used.
         // repair: the share of the shop's work a percent of condition takes.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Upkeep(SteamLocomotive loco, string kind, int pct, double baseAmount, double usedAmount)
@@ -623,7 +746,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // Air leaks (1.4.0; 1.6.2: once a round of the bleed's turns, a minute, when the number of cars bled in it is not the last line's, and the first round after the log is
+        // Air leaks (once a round of the bleed's turns, a minute, when the number of cars bled in it is not the last line's, and the first round after the log is
         // switched on): cars in the world, cars whose pipe lost air in the round's last sweep, cars whose cylinder bled in the round, sets woken, the sweeps of a round, and one car
         // of each leak with its pressure before and after (the pipe's over one sweep, the cylinder's over cylS seconds), so the two rates can be read off one line.
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -639,7 +762,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // Real air pumps (1.6.0): an engine's pumps, once when its record first asks: the definition, whether it has a row, the rate (psi a second: a steam engine's at full pressure, a
+        // Real air pumps: an engine's pumps, once when its record first asks: the definition, whether it has a row, the rate (psi a second: a steam engine's at full pressure, a
         // diesel's at idle; with no row the game's own) and whether it follows the engine's RPM.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void AirPump(string id, string def, bool row, double rate, bool diesel)
@@ -648,8 +771,8 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // ---- 1.6.2: every feature that changes the game has a line that proves it ----
-        // The steam lamps (1.4.0): an engine's headlight, cab lights and its tender's lamp went dark (the dynamo is not running) or light again
+        // ---- every feature that changes the game has a line that proves it ----
+        // The steam lamps: an engine's headlight, cab lights and its tender's lamp went dark (the dynamo is not running) or light again
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Lamps(Rec r, Car tender, bool dark)
         {
@@ -657,7 +780,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // A dead engine hauled (1.4.0): the exhaust beats went silent (no working steam) or came back
+        // A dead engine hauled: the exhaust beats went silent (no working steam) or came back
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Chuffs(string id, bool silent, bool hasSteam, bool canMove)
         {
@@ -665,7 +788,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // Air until pressure (0.1.4): a steam engine's own hand brake is held (its release refused) or free again, with the main reservoir and the feed pressure that decided it
+        // Air until pressure: a steam engine's own hand brake is held (its release refused) or free again, with the main reservoir and the feed pressure that decided it
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void HandHold(SteamLocomotive loco, bool held)
         {
@@ -691,7 +814,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // The radiator fans (1.3.0): told to stop (the engine is shut down) or to turn again; share is where their speed is on the way (1 full, 0 stopped)
+        // The radiator fans: told to stop (the engine is shut down) or to turn again; share is where their speed is on the way (1 full, 0 stopped)
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Fans(string id, bool stop, double share)
         {
@@ -699,7 +822,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // The F7B Steam Generator Car's paint (1.4.1), at a world load: the stock F7B's paint rows found, the rows and Customize panels copied to the car
+        // The F7B Steam Generator Car's paint, at a world load: the stock F7B's paint rows found, the rows and Customize panels copied to the car
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void F7bPaint(int stock, int rows, int panels)
         {
@@ -707,7 +830,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // What an engine costs (1.0.0): a price this mod changed, the game's and ours; once for each pair while the log is on
+        // What an engine costs: a price this mod changed, the game's and ours; once for each pair while the log is on
         private static readonly HashSet<long> Priced = new HashSet<long>();
         private static int _pricedGen = -1;
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -735,7 +858,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // Passenger heat (1.0.0): one line a game minute for each engine or heater car that serves cars: the cars it heats, those the station or a shop warms for it, the steam they
+        // Passenger heat: one line a game minute for each engine or heater car that serves cars: the cars it heats, those the station or a shop warms for it, the steam they
         // draw (line loss in) and its fuel, the outside temperature, the cars it could not serve, its line pressure and its ceiling
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Heat(string id, Rec r, double now, double psig, double cap)
@@ -748,7 +871,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // The steam heater car (1.1.0) and the platform water fill: one line a game minute: whether it can heat (why not: the Heat tab's code), the steam it makes, and its water
+        // The steam heater car and the platform water fill: one line a game minute: whether it can heat (why not: the Heat tab's code), the steam it makes, and its water
         // and fuel before and after this second (filling: it stands at a platform and takes water)
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void HeaterCar(string id, double now, bool ready, int why, double steamLbH, double water, double waterAfter, double fuel, double fuelAfter, bool filling)
@@ -761,7 +884,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // 1.6.2: an auto-stopped (or idling) diesel's model loaded and the game reset its idle timer itself (its bell and horn observers, AutoStop.Touched): not a touch, so no
+        // An auto-stopped (or idling) diesel's model loaded and the game reset its idle timer itself (its bell and horn observers, AutoStop.Touched): not a touch, so no
         // start and no new idle spell. One line a model load, only when the timer did change.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void ModelLoadNoTouch(string id, bool off, bool byAuto)
@@ -770,9 +893,9 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // Tie down standing cars (1.6.0; 1.6.2: why, the locomotives' share and the cars braked): one line a cut tied: its first car, its size, the hand brakes the game's rule
-        // asks, those already set, those set now (engines: how many of them are dead locomotives' own), why (stood: a cut with no locomotive stood its minute; dead-train: its
-        // locomotives had all made no air for a minute; cars-changed: a tied cut lost or gained cars, tied at once) and the ids of the cars braked now.
+        // Tie down standing cars: one line a cut tied: its first car, its size, the hand brakes the game's rule asks, those already set, those set now (engines: how many of them are
+        // dead locomotives' own), why (stood: a cut with nothing that can make air stood its minute; dead-train: such a cut had a locomotive in it; cars-changed: a tied cut lost or gained cars, tied at once)
+        // and the ids of the cars braked now.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void TieDown(string firstCar, int cars, int want, int have, int set, int engines, string why, string braked)
         {
@@ -780,8 +903,8 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // 1.6.2: a locomotive that is ready is coupled to a marked cut: the mod's own hand brakes released, the cars whose marks were cleared, the steam engines whose own hand
-        // brake waits for their hold (held), the locomotive, its looks in a row feeding the cut, its main reservoir and its feed valve pressure (NaN: no main reservoir to read)
+        // A locomotive that is ready is coupled to a marked cut: the mod's own hand brakes released, the cars whose marks were cleared, the steam engines whose own hand
+        // brake waits for their hold (held), the locomotive, its looks in a row able to make air, its main reservoir and its feed valve pressure (NaN: no main reservoir to read)
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void TieRelease(string firstCar, int cars, int released, int marks, int held, Car engine, int looks)
         {
@@ -795,7 +918,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // 1.6.2: a marked cut moved: its cut size is forgotten (standing again it is tied again); kept: the hand brakes still noted as the mod's own
+        // A marked cut moved: its cut size is forgotten (standing again it is tied again); kept: the hand brakes still noted as the mod's own
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void TieForget(string firstCar, int cars, int kept)
         {
@@ -803,7 +926,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // 1.6.2 (S2): a hand brake this mod set was found released by someone else: its note is gone, the car's next hand brake is not the mod's
+        // A hand brake this mod set was found released by someone else: its note is gone, the car's next hand brake is not the mod's
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void TieNote(string car, int cars)
         {
@@ -811,7 +934,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // MU main reservoirs joined (1.6.0): one line when the number of joined diesel units in the world changes
+        // MU main reservoirs joined: one line when the number of joined diesel units in the world changes
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void MuJoin(int units)
         {
@@ -819,7 +942,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // A unit seen to be a slug of Locomotive Traction (since 1.6.4): one line the first time this car is seen, so a log shows what the mod stopped doing for it. `gamePm` is true when
+        // A unit seen to be a slug of Locomotive Traction: one line the first time this car is seen, so a log shows what the mod stopped doing for it. `gamePm` is true when
         // it carries the game's own prime mover (Locomotive Traction replaces it for a slug, so normally false).
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Slug(string id, string def, bool gamePm)
@@ -828,7 +951,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // Diesel Compressor RPM (1.4.0): found at the world load, so the air leaks and the pump's rate stand down
+        // Diesel Compressor RPM: found at the world load, so the air leaks and the pump's rate stand down
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void DocFound(bool running)
         {
@@ -870,17 +993,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // 1.3.0: a steam engine's wait for pressure across a save. what: restored (the world was read with the wait in it; how: saved key or the orders still showing
-        // a speed), resumed (the kept speed written back to the Auto Engineer's orders), dropped (the wait ended with nothing written: the orders off or another speed,
-        // `now` says which). mph the kept speed, ageS how long it was kept (game seconds), why the orders as found.
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static void SteamHold(string id, string what, int mph, double ageS, string why)
-        {
-            try { DebugLog.Event(Main.Id, "steam-hold", "id", id, "what", what, "mph", mph, "ageS", Math.Round(ageS), "why", why); }
-            catch (Exception) { }
-        }
-
-        // 1.3.0: an order met a banked fire and a train over twice the engine's own weight: the pounds behind it, the engine's own, what the Hot request answered.
+        // An order met a banked fire and a train over twice the engine's own weight: the pounds behind it, the engine's own, what the Hot request answered.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void BankedHeavy(string id, double trailLb, double engineLb, string why, int mph)
         {

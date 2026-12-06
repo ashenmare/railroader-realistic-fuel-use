@@ -87,13 +87,13 @@ namespace RealisticFuelUse
         }
 
         // b with the cap and the floor (the transpiled call). Not covered: b as it came.
-        internal static float ClampB(float b) => _active ? Math.Max(Math.Min(b, _cap), Floor) : b;
+        internal static float ClampB(float b) => Switch.Live && _active ? Math.Max(Math.Min(b, _cap), Floor) : b;
 
         // (B) the postfix on TrainPlantModel.MaxAccel: the planner's pull as the rollout's, while the cap is on for this Build. A Build that is not covered is never scaled.
         internal static float Scaled(float maxAccel) => _active ? maxAccel * _pullScale : maxAccel;
-        private static void AfterMaxAccel(ref float __result) { __result = Scaled(__result); }
+        private static void AfterMaxAccel(ref float __result) { if (!Switch.Live) return; __result = Scaled(__result); }
         // the Build is over: the planner's pull is the game's own again until the next covered Build (MaxAccel has no other reader, but nothing here counts on that)
-        private static void After() { _active = false; }
+        private static void After() { if (!Switch.Live) return; _active = false; }
 
         // ---- finding and patching ----
 
@@ -153,9 +153,7 @@ namespace RealisticFuelUse
             }
             catch (Exception e)
             {
-                try { harmony.Unpatch(LimitM, HarmonyPatchType.All, harmony.Id); } catch (Exception) { }
-                try { if (MaxAccelM != null) harmony.Unpatch(MaxAccelM, HarmonyPatchType.All, harmony.Id); } catch (Exception) { }
-                On = false;
+                On = false;   // what went on stays (nothing is ever unpatched, src/PatchOnce.cs) and does nothing: every body tests Live (On) first
                 why = PathClean.CleanText(e.Message);
             }
             Main.Log?.Warning("Realistic Steam and Fuel Use: the Auto Engineer keeps the game's own rate of acceleration (" + why + "); the rest of the mod works");
@@ -189,6 +187,7 @@ namespace RealisticFuelUse
 
         private static void Before(ISpeedControlPlant plant, float[] gradePercent, ref float seedMps)
         {
+            if (!Switch.Live) return;
             _active = false;   // a Build that is not covered never inherits the last one's state
             try { if (!Live) return; Decide(plant, gradePercent, ref seedMps); }
             catch (Exception e) { _active = false; Failed("the Auto Engineer's rate of acceleration", e); }

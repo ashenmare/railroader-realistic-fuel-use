@@ -8,7 +8,7 @@ using Model.Ops;
 
 namespace RealisticFuelUse
 {
-    // The /rfu console command (0.2.1, a test tool): on the selected locomotive, host only and only with cheats on (the gate the
+    // The /rfu console command (a test tool): on the selected locomotive, host only and only with cheats on (the gate the
     // game's own /set uses). /rfu shows the boiler; /rfu pressure <psi> sets it; /rfu fire hot|banked|out switches the fire at
     // once. Hooked as a prefix on the game's slash command dispatcher that answers only "/rfu" and leaves every other line to
     // the game (Hooks.BeforeConsole).
@@ -30,7 +30,7 @@ namespace RealisticFuelUse
             string sub = a[1].ToLowerInvariant();
             if (sub != "pressure" && sub != "fire" && sub != "charge") return Usage;
             if (!(loco is SteamLocomotive steam)) return "/rfu " + sub + " is for steam engines.";
-            if (sub == "charge") return Charge(steam, a);   // 0.6.0, a test tool for a fireless engine (no charging point yet)
+            if (sub == "charge") return Charge(steam, a);   // A test tool for a fireless engine (no charging point yet)
             if (sub == "fire" && FuelOil.IsFireless(steam.LocoDefinition)) return "A fireless engine has no fire.";
             if (!Cfg.Now.Fire) return "Fire states are off in the settings.";
             if (a.Length != 3) return Usage;
@@ -90,7 +90,7 @@ namespace RealisticFuelUse
                 return "Not a number: " + text + ". " + Usage;
             Cfg c = Cfg.Now;
             r.S = Balance.SetPressure(r.B, r.S, psi, c.OutMin, c.BankMin);
-            Commit(steam, r, false);
+            Commit(steam, r);
             return steam.DisplayName + ": boiler set to " + Math.Round(SteamTable.PsigAt(r.S.T)).ToString("0", CultureInfo.InvariantCulture)
                  + " of " + Math.Round(r.Pmax).ToString("0", CultureInfo.InvariantCulture) + " psi.";
         }
@@ -103,19 +103,16 @@ namespace RealisticFuelUse
             FireMode mode = (FireMode)f;
             BoilerState was = r.S; double coalWas = DebugLog.On ? Steam.TenderCoal(steam) : double.NaN;
             r.S = Balance.Jump(r.B, r.S, mode);
-            Commit(steam, r, true);
+            Commit(steam, r);
             if (DebugLog.On && was.Mode != mode) Dbg.FireChange(steam.id, "rfu", (int)was.Mode, (int)mode, 0, was, r.S, coalWas, Steam.TenderCoal(steam));
             return steam.DisplayName + ": fire " + text.ToLowerInvariant() + ", boiler " + Math.Round(SteamTable.PsigAt(r.S.T)).ToString("0", CultureInfo.InvariantCulture) + " psi.";
         }
 
-        // The state is the host's own, written the normal way (every machine follows), and the engine freed or stopped now. A kept
-        // Auto Engineer order (WantMph) survives a pressure change, which is the case it is for (set the pressure, the order resumes
-        // once the engine can move); a fire change ends it, as the player's own fire change does (Control.Apply).
+        // The state is the host's own, written the normal way (every machine follows), and the engine freed or stopped now.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void Commit(SteamLocomotive steam, Rec r, bool endOrder)
+        private static void Commit(SteamLocomotive steam, Rec r)
         {
             r.RateU = 0; r.ForceWrite = true;
-            if (endOrder) r.WantMph = 0;
             Steam.PublishBoiler(steam, r, TimeWeather.Now.TotalSeconds);
             Steam.Tick(steam, false, 0f);
         }

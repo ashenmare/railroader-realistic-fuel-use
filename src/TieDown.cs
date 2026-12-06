@@ -9,19 +9,14 @@ using Model.Physics;
 
 namespace RealisticFuelUse
 {
-    // Since 1.6.0, after a boxcar ran away from an interchange and derailed, the crew
-    // ties down a cut it leaves. With real air leaks a parked car's brake cylinder bleeds off (AirLeaks), so a cut left on air alone lets go in time; the game does not move a car at rest,
+    // The crew ties down a cut it leaves. With real air leaks a parked car's brake cylinder bleeds off (AirLeaks), so a cut left on air alone lets go in time; the game does not move a car at rest,
     // so it stands until something wakes it (the game's own set setter, when a neighbour is coupled on or taken away), and then it rolls. In the base game the cylinder
     // never leaks and the car stands.
-    // Since 1.6.1 (a passenger train parked for the night with its engines shut down): A TRAIN WHOSE EVERY LOCOMOTIVE IS SHUT DOWN is the same hazard and is
-    // tied the same way. "Shut down" is the game's own flag that a locomotive makes no air, LocomotiveAirSystem.HasFuel (the pump's gate;
-    // a diesel's follows its prime mover, which this mod's engine stop holds false; a steam engine's is this mod's own gate, false with no fuel or water or
-    // under a third of its pressure). A train with one locomotive that makes air is never tied (so a lead that is shut down ahead of a running unit is not: that unit supplies it,
-    // MuAir). Such a train must have been seen with no live locomotive for a minute of looks (Burn.AirLeak.TieDeadLooks), so a pressure hovering at the gate does not flap the hand
-    // brakes. Its cars get the game's count as below, cars first, and EVERY dead locomotive gets its own hand brake on top (the game gives a placed locomotive its independent
-    // brake, but that is air and bleeds off with the rest; a dead engine is held by its hand brake). When a locomotive makes air again the mod's own
-    // hand brakes come off, the locomotives' too.
-    // THE RULE: a cut with NO locomotive in it that has stood for a minute gets hand brakes, once. How many is the game's own figure, TrainController.CalculateNumHandbrakes (private
+    // A STANDING CUT IS TIED WHEN NOTHING IN IT CAN MAKE AIR (CanMakeAir): a steam engine whose fire is lit (Hot or Banked, at any pressure) or a diesel that is running can; a locomotive
+    // that can't (steam with the fire Out, a shut-down diesel, a slug, an engine cut out) counts as no locomotive. A cut with one that can is never tied, so an engine raising steam
+    // is not held by hand brakes. Cars first, and every dead locomotive's own hand brake on top (the game gives a placed locomotive its independent brake,
+    // but that is air and bleeds off with the rest). When something in the cut can make air again the mod's own hand brakes come off, the locomotives' too.
+    // THE RULE: a cut with nothing in it that can make air, that has stood for a minute, gets hand brakes, once. How many is the game's own figure, TrainController.CalculateNumHandbrakes (private
     // static: by car count, 1 for 5 to 9 cars, 2 for 10 to 19, 3 for 20 and more, or by the cut's grade force, one for every 5 tons, whichever is more, never
     // under 1); the game's own ceiling of 3 is lifted to the number of cars (its own parameter), so a heavy cut on a steep grade gets what its grade force asks for. Which cars: as the game
     // tops up a cut it leaves (TeleportLoadingIndustry.ApplyHandbrakesToCut): the hand brakes already set count, the missing ones go on the
@@ -30,32 +25,28 @@ namespace RealisticFuelUse
     // A CUT THAT LOSES CARS (the interchange takes some, a player uncouples some) is a new cut: it is looked at again at once, not after a minute, because the cars that held it may
     // be the ones that left. The cut's size when it was tied is kept on each car for that.
     // THE PLAYER IS OBEYED: a tied cut is not tied again while it stands as the same cut in the same session, so a hand brake the player releases stays off (the cut may roll, as
-    // real). When it has moved and stands again it is a cut left standing again, and is tied again. After a load every standing cut is looked at again (1.6.2, below).
+    // real). When it has moved and stands again it is a cut left standing again, and is tied again. After a load every standing cut is looked at again (below).
     // AN ENGINE COMES: the Auto Engineer will not move a train with a hand brake set outside yard mode ("N handbrakes applied", AutoEngineerPlanner.ShouldStopForPitfall)
     // and in yard mode drags it (a hand brake is three times a full service application, CarAirSystem.CalculateTargetBrakePercent),
     // and nothing in the base game releases one. So when a locomotive is coupled to a cut, the hand brakes THIS MOD set come off (the crew is there); one the
-    // player or another mod set is left alone. A cut with a locomotive in it that makes air is never tied.
-    // Since 1.6.2: THE CUT IS A RUN OF COUPLED CARS, AND THE MOD KEEPS NO MEMORY OF IT BUT THE CARS' OWN MARKS. 1.6.0 and 1.6.1 took the
-    // integration set for the cut and kept "has an engine / tied / waiting" per set object. Both were wrong. (1) A set also holds cars that merely stand within about 2 m of each
+    // player or another mod set is left alone.
+    // THE CUT IS A RUN OF COUPLED CARS, AND THE MOD KEEPS NO MEMORY OF IT BUT THE CARS' OWN MARKS. The game's integration set is not the cut, and memory kept per set object ("has an engine / tied / waiting")
+    // fails twice. (1) A set also holds cars that merely stand within about 2 m of each
     // other, coupled or not (TrainController.UpdateSetForCar), so an engine stopped beside a cut was "an engine has come". (2) When an engine runs
     // onto a standing cut the game queues the car that MOVED and joins with Union(moved car, other), which keeps the moved
     // car's set and re-homes the other's cars into it: the ENGINE's set survives, its memory already said "engine",
     // so the release never ran, the marks stayed, and a car set down again with a stale mark read as "the same cut, the player released it" and was never tied (a runaway).
     // Now: each look walks every set's cars in order and cuts them where two neighbours are not coupled (both end gears, the game's own test); each
-    // run is judged on what it is at that look (Burn.AirLeak.TieVerdict has the table) from its cars' marks, their stopped clocks and its locomotives' air. The only memory in the
+    // run is judged on what it is at that look (Burn.AirLeak.TieVerdict has the table) from its cars' marks, their stopped clocks and whether its locomotives can make air. The only memory in the
     // mod is per LOCOMOTIVE (the same object whatever set it is in): how many looks in a row it has, or has not, made air.
     //  - The mark's cut size carries the stamp of the session that wrote it. Only a size this session wrote for this very cut says "tied, leave it alone". A size from another
     //    session (a load, a mark of 1.6.0 or 1.6.1, a while with the mod or the setting off) decides nothing: it never skips a tie (the cut is tied again when it has stood,
     //    only missing hand brakes are set) and never brings one forward. Cars tied in THIS session that stand in another cut (cars have left or joined) are tied at once.
     //  - An engine coupled to a marked cut releases and clears at EVERY look in which it is ready, never on a change of memory; while it is not ready and the cut moves, the sizes go.
-    //  - READY: the mod's hand brakes come off only when a coupled locomotive has fed the cut for Burn.AirLeak.TieLiveLooks looks in a row AND its main reservoir is at the
-    //    feed valve pressure (the hold rule's own line, Burn.Hold). 1.6.1 released at the first look any locomotive read HasFuel, air or no air: four diesels started after hours
-    //    shut down let a 24 car train go with empty cylinders (seen in a log), the game's default HasFuel true at a load could do the same before the mod's
-    //    first tick, and one live look undid sixty dead ones. A steam engine's OWN hand brake waits one step more, for its hold (Untie).
+    //  - READY: the mod's hand brakes come off only when a coupled locomotive has been able to make air for Burn.AirLeak.TieLiveLooks looks in a row AND its main reservoir is at the
+    //    feed valve pressure (Burn.Hold's line): a relit cut on a grade must not let go with no air to hold it. One look is not enough: the game's default HasFuel true at a load
+    //    could release before the mod's first tick. A steam engine's own hand brake waits one step more, for its hold (Untie).
     //  - THE NOTE: the note "this mod set this hand brake" dies at the look that finds that hand brake released, so one the player sets later on that car is the player's.
-    //  - LIVE: a locomotive counts when it FEEDS its cut by the air leaks' own test (AirLeaks.Feeds: not cut out, makes air or is fed by a joined unit, main reservoir over
-    //    20 psi), not by HasFuel alone as in 1.6.1. So the trains whose cylinders bleed are the trains that are tied: one whose only running locomotive is cut out, or whose lead
-    //    is shut down ahead of a running unit with Join MU main reservoirs off, bled in 1.6.1 and was never tied.
     // Host only; once a second from the air leaks' own physics hook; no allocation in a look once its tables have grown (the game's count is asked only when a cut is tied).
     internal static class TieDown
     {
@@ -68,7 +59,7 @@ namespace RealisticFuelUse
         private static float _timer;
         private static bool _gap;                             // the mod was not watching (off, stood down, a client) since the last look: every size is another session's now
         internal static int Stamp;                            // this session's stamp (1 to Burn.AirLeak.TieStampMax; a new one at every world load and after every gap)
-        // the only memory: each locomotive's looks in a row feeding its cut or not (Burn.AirLeak.AirLooks), last look's and this look's
+        // the only memory: each locomotive's looks in a row able to make air or not (Burn.AirLeak.AirLooks), last look's and this look's
         private static Dictionary<object, int> _was = new Dictionary<object, int>(RefEq.Instance), _now = new Dictionary<object, int>(RefEq.Instance);
         private static readonly HashSet<object> Seen = new HashSet<object>(RefEq.Instance);   // the sets walked in this look
         private static readonly List<Car> Cut = new List<Car>();
@@ -179,12 +170,28 @@ namespace RealisticFuelUse
             }
         }
 
+        // Can this locomotive make air? A steam engine: its fire is lit, Hot or Banked, at any pressure (Out: no). A diesel: its prime mover is running and has fuel (a shut-down one, or one
+        // with an empty tank, no). Never a slug, never an engine that is cut out. One with no locomotive air system, or of another kind, is taken by the game's own pump gate (HasFuel); one
+        // with no air system to read counts as able, so its cut is never tied.
+        internal static bool CanMakeAir(Car c)
+        {
+            var la = c.air as LocomotiveAirSystem;
+            if (Slug.Is(c)) return false;
+            if ((object)la == null) return true;
+            if (la.IsCutOut) return false;
+            var steam = c as SteamLocomotive;
+            if ((object)steam != null && Cfg.Now.Fire) return State.ReadMode(steam.KeyValueObject) != FireMode.Out;
+            var diesel = c as DieselLocomotive;
+            if ((object)diesel != null && (object)diesel.primeMover != null) return diesel.primeMover.Running && diesel.primeMover.HasFuel;
+            return la.HasFuel;
+        }
+
         // one cut: cars[from] to cars[to - 1], coupled each to the next
         private static void Run(IReadOnlyList<Car> cars, int from, int to)
         {
             int n = to - from;
-            bool live = false, ready = false, moving = false, stood = true, bardo = false;
-            int dead = 0, deadLooks = int.MaxValue, sized = 0, same = 0, fresh = 0, ours = 0, readyLooks = 0;
+            bool air = false, dead = false, ready = false, moving = false, stood = true, bardo = false;
+            int sized = 0, same = 0, fresh = 0, ours = 0, readyLooks = 0;
             Car engine = null;
             for (int i = from; i < to; i++)
             {
@@ -193,21 +200,19 @@ namespace RealisticFuelUse
                 if (c.IsInBardo) bardo = true;
                 if (c.IsLocomotive)
                 {
-                    // does it feed its cut (the air leaks' own test, so what bleeds is what is tied)? One with no locomotive air system cannot be read as shut down: it counts
-                    // as live, its train is never tied; one with no main reservoir to read is taken by the game's own pump gate alone
-                    var la = c.air as LocomotiveAirSystem;
-                    bool makes = (object)la == null || ((object)la.MainReservoir == null ? la.HasFuel : AirLeaks.Feeds(la));
+                    bool makes = CanMakeAir(c);
+                    if (!makes) dead = true;
                     int before;
                     if (!_was.TryGetValue(c, out before)) before = 0;
                     int looks = Burn.AirLeak.AirLooks(before, makes);
                     _now[c] = looks;
                     if (makes)
                     {
-                        live = true;
+                        air = true;
+                        var la = c.air as LocomotiveAirSystem;
                         bool main = (object)la != null && (object)la.MainReservoir != null;
                         if (!ready && Burn.AirLeak.TieReady(looks, main, main ? la.MainReservoir.Pressure : 0.0, main ? la.brakeFeedValvePressure : 0.0)) { ready = true; engine = c; readyLooks = looks; }
                     }
-                    else { dead++; if (-looks < deadLooks) deadLooks = -looks; }
                 }
                 float? s = Stopped(c);
                 if (!s.HasValue) moving = true;
@@ -226,9 +231,9 @@ namespace RealisticFuelUse
                 if (size > 0) { sized++; if (size == n) same++; if (Burn.AirLeak.TieStamp(mark) == Stamp) fresh++; }
             }
             if (bardo) return;   // a cut partly in transit: left as it is
-            switch (Burn.AirLeak.TieVerdict(live, ready, n, sized, same, fresh, ours, moving, stood, dead, dead == 0 ? 0 : deadLooks))
+            switch (Burn.AirLeak.TieVerdict(air, ready, n, sized, same, fresh, ours, moving, stood))
             {
-                case Burn.AirLeak.TieSet: Tie(cars, from, to, Burn.AirLeak.TieChanged(n, sized, same, fresh) ? "cars-changed" : (dead > 0 ? "dead-train" : "stood")); break;
+                case Burn.AirLeak.TieSet: Tie(cars, from, to, Burn.AirLeak.TieChanged(n, sized, same, fresh) ? "cars-changed" : (dead ? "dead-train" : "stood")); break;
                 case Burn.AirLeak.TieForget: Forget(cars, from, to); break;
                 case Burn.AirLeak.TieRelease: Untie(cars, from, to, engine, readyLooks); break;
             }
@@ -267,7 +272,7 @@ namespace RealisticFuelUse
                 bool ours = applied && Ours(c);
                 bool now = false;
                 if (!applied && have + set < want && (object)c.air != null && !c.CarType.IsTender && !c.IsLocomotive) { Brake(c, true); set++; ours = now = true; }
-                if (!applied && c.IsLocomotive && (object)c.air != null) { Brake(c, true); engines++; ours = now = true; }   // 1.6.1: every dead locomotive, on top of the cars' count
+                if (!applied && c.IsLocomotive && (object)c.air != null) { Brake(c, true); engines++; ours = now = true; }   // every dead locomotive, on top of the cars' count
                 if (now && braked != null) { if (braked.Length > 0) braked.Append(';'); braked.Append(c.id); }
                 Write(c, Burn.AirLeak.TieMark(n, ours, Stamp));
             }
@@ -277,7 +282,7 @@ namespace RealisticFuelUse
         }
 
         // An engine that is ready is coupled on: this mod's own hand brakes come off, and every mark goes. One exception: a steam engine whose own hand brake the mod set and whose
-        // hold is still on (the hold of 0.1.4 refuses that release, with a note to the player, until its main reservoir is a psi over the feed pressure and its own tick has
+        // hold is still on (the hold refuses that release, with a note to the player, until its main reservoir is a psi over the feed pressure and its own tick has
         // seen it: Hold.Next, Steam.RefuseHandbrake) is not asked yet: it keeps the note that the hand brake is the mod's, and is released at the look that finds the hold off.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void Untie(IReadOnlyList<Car> cars, int from, int to, Car engine, int looks)

@@ -42,14 +42,14 @@ namespace RealisticFuelUse
             if (!Switch.Live || !StateManager.IsHost || v.IsNull) return;
             int code = v.Type == KeyValue.Runtime.ValueType.Int ? v.IntValue : -1;
             loco.KeyValueObject[State.RequestKey] = Value.Null();
-            Report(loco, code, loco is BaseLocomotive bl ? Take(bl, code) : HeaterCar.Take(loco, code));   // 1.1.0: the steam heater car takes the heat switch through the same key
+            Report(loco, code, loco is BaseLocomotive bl ? Take(bl, code) : HeaterCar.Take(loco, code));   // The steam heater car takes the heat switch through the same key
         }
 
         // The host's own change (from its window): the same as a request, with no result written.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Apply(Car loco, int code) { if (loco is BaseLocomotive bl) Take(bl, code); else HeaterCar.Take(loco, code); }
 
-        // 0.5.5: the host's answer to a request it took, on the car (State.ResultKey). Only on a request, never on a tick.
+        // The host's answer to a request it took, on the car (State.ResultKey). Only on a request, never on a tick.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void Report(Car loco, int code, string why)
         {
@@ -87,16 +87,16 @@ namespace RealisticFuelUse
             if (code == Requests.HeatOn || code == Requests.HeatOff) return HeatSwitch(loco, code == Requests.HeatOff);
             if (loco is SteamLocomotive steam)
             {
-                // 0.6.0: steam from a hot engine, its own codes (the receiver's switch), a fireless engine too
+                // Steam from a hot engine, its own codes (the receiver's switch), a fireless engine too
                 if (Warm.IsCode(code)) return Warm.Take(steam, code);
-                // 0.6.0: a fireless engine has no fire to change or light and no superheater to switch
+                // A fireless engine has no fire to change or light and no superheater to switch
                 if (FuelOil.IsFireless(steam.LocoDefinition)) return Requests.WhyWrongEngine;
-                // 0.5.0, wake up: its codes are outside Requests (House), tested first; with fire states off there is no fire to light
+                // Wake up: its codes are outside Requests (House), tested first; with fire states off there is no fire to light
                 if (House.IsWake(code)) { if (!c.Fire) return Requests.WhyFireOff; Wake(steam, code); return Requests.WhyApplied; }
                 if (!Requests.ValidFor(true, code)) return Requests.ValidFor(false, code) ? Requests.WhyWrongEngine : Requests.WhyRefused;
                 if (code == Requests.SuperheatOn || code == Requests.SuperheatOff)
                 {
-                    return Requests.WhyRemoved;   // 0.5.5: the Fire tab's switch is gone, an engine is superheated by its design or the shop's job; codes 4 and 5 stay numbered, change nothing and say so
+                    return Requests.WhyRemoved;   // The Fire tab's switch is gone, an engine is superheated by its design or the shop's job; codes 4 and 5 stay numbered, change nothing and say so
                 }
                 if (!c.Fire) return Requests.WhyFireOff;
                 if (code == Requests.DumpFire)
@@ -115,12 +115,11 @@ namespace RealisticFuelUse
                 Rec rec = Steam.RecFor(steam);
                 if (rec.S.Mode == mode) return Requests.WhySame;
                 BoilerState was = rec.S; double coalWas = DebugLog.On ? Steam.TenderCoal(steam) : double.NaN;
-                // 0.4.2: the player's Out burns the fire down (the bed gives its heat on a falling curve); the other drops stay instant
+                // The player's Out burns the fire down (the bed gives its heat on a falling curve); the other drops stay instant
                 rec.S = mode == FireMode.Out ? Balance.OutBurn(rec.B, rec.S, rec.Last.Fire, c.OutMin, c.BankMin)
                                              : Balance.Change(rec.B, rec.S, mode, c.OutMin, c.BankMin);
                 Steam.PublishBoiler(steam, rec, TimeWeather.Now.TotalSeconds);
-                if (rec.WakeLack != House.LackNone) Steam.SetWake(steam, rec, rec.Wake, House.LackNone);   // 0.5.0: the last wake up's "not lit" note is old news
-                rec.WantMph = 0;   // a fire change is not the order's wait any more (Relight)
+                if (rec.WakeLack != House.LackNone) Steam.SetWake(steam, rec, rec.Wake, House.LackNone);   // The last wake up's "not lit" note is old news
                 Steam.Tick(steam, false, 0f);   // stop or free the engine now, not at the next second
                 if (DebugLog.On) Dbg.FireChange(steam.id, "request", (int)was.Mode, (int)mode, code, was, rec.S, coalWas, Steam.TenderCoal(steam));
                 return Requests.WhyApplied;
@@ -141,7 +140,7 @@ namespace RealisticFuelUse
             return Requests.WhyWrongEngine;
         }
 
-        // 0.5.5, code 11: shut down as auto start-stop does (byAuto: the Auto Engineer's orders are kept, new orders or a touch start it again, the
+        // Code 11: shut down as auto start-stop does (byAuto: the Auto Engineer's orders are kept, new orders or a touch start it again, the
         // game's startable contract reads `off` and `by` 2). Already shut down (by hand or by auto) is left as it is: a hand shutdown is never made
         // restartable. Not stood still, or with its auto start-stop off, the next tick would start it again (Diesel.Tick), and with orders that want movement nothing would start it until new orders, so those are refused.
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -160,7 +159,7 @@ namespace RealisticFuelUse
             return Requests.WhyApplied;
         }
 
-        // 0.5.5, another mod's call (RequestApi.Request): the host applies and writes the result, a client writes the request as the window does (only
+        // Another mod's call (RequestApi.Request): the host applies and writes the result, a client writes the request as the window does (only
         // when the game would let this player, MayChange). True when the host's answer is applied or same-state, or a client's request was written;
         // false for an unknown car, a code outside 1 to 13, a mod that is off or stood down, or a client the game would refuse. Main thread, never throws.
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -186,7 +185,7 @@ namespace RealisticFuelUse
             catch (Exception e) { Hooks.Failed("another mod's request", e); return false; }
         }
 
-        // 0.5.0, wake up ("ready by"), host: a steam engine's ready-by is set to the next time the game clock reads the asked minute of
+        // Wake up ("ready by"), host: a steam engine's ready-by is set to the next time the game clock reads the asked minute of
         // the day (House.NextAt, from the host's own clock), or cleared. Saved with the engine ("wk"); the step lights the fire a
         // relight before it (Steam.Draws, House.Step). The same request key, so the same authority, as the Fire tab's buttons.
         [MethodImpl(MethodImplOptions.NoInlining)]

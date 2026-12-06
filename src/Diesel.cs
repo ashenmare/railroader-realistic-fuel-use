@@ -25,7 +25,7 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Reset() { Posted.Clear(); Restore(); }
 
-        // 0.5.0 round 7: the cars whose stop note was posted in their present shutdown episode (the car's id). The planner posts it again
+        // The cars whose stop note was posted in their present shutdown episode (the car's id). The planner posts it again
         // every 2 s and an X on the tag only clears it until the next post: the first post of an
         // episode shows, the repeats are skipped (Hooks.BeforeNotice), and Control.ShutDown begins a new one (every shutdown goes through it). Allocates
         // only on a first post of a car; the host posts it, so a client's set stays empty.
@@ -76,21 +76,21 @@ namespace RealisticFuelUse
             }
         }
 
-        // 0.4.2 round G: whether a diesel has an engine the mod runs: the game's own DieselPrimeMover, or another mod's prime mover (Tetz's
+        // Whether a diesel has an engine the mod runs: the game's own DieselPrimeMover, or another mod's prime mover (Tetz's
         // diesel-hydraulics) reached only through the game's IPrimeMover interface when the definition has horsepower. A diesel with none
         // (Tetz's slugs are written with 0 hp) is left alone: nothing to burn, nothing to shut down. No type of another mod is named.
         // DieselLocomotive.primeMover is an IPrimeMover; DieselLocomotiveDefinition.MaxHorsepower
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static bool Engine(DieselLocomotive loco)
         {
-            if (Slug.Is(loco)) return false;   // 1.6.4: a slug of Locomotive Traction has no engine of its own: nothing to burn, stop, start or show (C146)
+            if (Slug.Is(loco)) return false;   // A slug of Locomotive Traction has no engine of its own: nothing to burn, stop, start or show
             IPrimeMover pm = loco.primeMover;
             if (pm == null) return false;
             if (pm is DieselPrimeMover) return true;
             return loco.DefinitionInfo.Definition is DieselLocomotiveDefinition def && def.MaxHorsepower > 0;
         }
 
-        // 1.6.4: a unit seen to be a slug. Its definition is learned (a delivery has no car to ask: ArrivalHook), and with the debug log on, one line the first time this car is seen.
+        //: a unit seen to be a slug. Its definition is learned (a delivery has no car to ask: ArrivalHook), and with the debug log on, one line the first time this car is seen.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void SlugSeen(DieselLocomotive loco)
         {
@@ -108,7 +108,7 @@ namespace RealisticFuelUse
             if (_rtb < 0)
             {
                 bool? ask = AskRtb();
-                if (ask == null) return false;   // 0.4.2: no pack list yet: not decided (asked again next second), never latched as "no RTB"
+                if (ask == null) return false;   // No pack list yet: not decided (asked again next second), never latched as "no RTB"
                 _rtb = ask.Value ? 1 : 0;
             }
             return _rtb == 1;
@@ -129,7 +129,7 @@ namespace RealisticFuelUse
         // DieselPrimeMover.Running (public bool, true at start) and Packs.Has above
         internal static bool ExternalStop(bool rtb, bool off, bool running, bool hasFuel, float fuel) => Shutdown.External(rtb, off, running, hasFuel, fuel);
 
-        // 0.5.1: Rex's Tool Box's own Stop, which leaves the game's Running and HasFuel true and writes the car's KeyValue key below as an Int 0
+        // Rex's Tool Box's own Stop, which leaves the game's Running and HasFuel true and writes the car's KeyValue key below as an Int 0
         // (read from the reviewed 1.6.59b build only: Int 0 is stopped; null, 1 or anything else is not). Read only while an assembly named
         // RexsRealisticTrucks is loaded (by name, never referenced; asked once per world, the latch reset with the shut-down set), so a stale key
         // after RTB is removed means nothing. The mod only reads the key and never writes it. Known limit: RTB itself leaves the BeeMan GP38's
@@ -185,13 +185,13 @@ namespace RealisticFuelUse
             string defId = loco.DefinitionInfo.Identifier;
             string model = SmokeClass.BaseOf(defId) ?? defId;   // a Locomotive Gearing variant is its base model's engine
             var r = new Rec { MaxHp = def != null ? def.MaxHorsepower : 0, Era567 = Burn.Is567(defId),
-                              GenCapLbH = Heat.GeneratorCapLbH(model), GenTankGal = Heat.TankGal(model), GenWeightRow = Heat.HasGeneratorRow(model) };   // 0.6.0 round 3: the generator's ceiling and tank by model
+                              GenCapLbH = Heat.GeneratorCapLbH(model), GenTankGal = Heat.TankGal(model), GenWeightRow = Heat.HasGeneratorRow(model) };   // The generator's ceiling and tank by model
             float[] table = def?.NotchRpm;
             if (table != null && table.Length == 9 && table[8] > 0f) { r.NotchRpm = table; r.TopRpm = table[8]; r.IdleRatio = table[0] / (double)table[8]; }
             return r;
         }
 
-        // 0.4.2: the engine's own fuel load, read through the cached key (Steam.LoadAt, the tender's way): the game's own
+        //: the engine's own fuel load, read through the cached key (Steam.LoadAt, the tender's way): the game's own
         // GetLoadInfo(string, out int) builds a key string and boxes an int on every read, 64 bytes, and this runs twice a second per diesel.
         // The slot is found once per engine; an engine with no slot requiring the fuel takes the game's own search each time.
         private static float FuelOf(DieselLocomotive loco, string fuelId, out int slot)
@@ -216,7 +216,7 @@ namespace RealisticFuelUse
             if (loco.air is LocomotiveAirSystem air) air.HasFuel = has;
         }
 
-        // 0.4.2 round G: another mod's prime mover (Tetz's diesel-hydraulics), through the game's IPrimeMover only. The game rewrites HasFuel
+        // Another mod's prime mover (Tetz's diesel-hydraulics), through the game's IPrimeMover only. The game rewrites HasFuel
         // from the tank every second and this mod patches that setter on its own DieselPrimeMover only, so for
         // this one the stop is its Running flag, which the game's code never sets again (the dig, NOTES-G): no pull, no fuel (its own
         // FuelConsumptionRate reads 0), no rpm. Only an engine this mod stopped is started again here.
@@ -242,7 +242,7 @@ namespace RealisticFuelUse
 
         // The planner's stop note ("No fuel", under the planner's stop note key) on a diesel auto start-stop shut down
         // while the Auto Engineer is on at 0 mph (a stop the game's own rule allows): the fuel is fine, so the note says the
-        // engine auto stopped ("Auto stop", as before 0.4.2; the Engine tab's button has the longer words). Null for any other engine or stop, so the game's
+        // engine auto stopped ("Auto stop"; the Engine tab's button has the longer words). Null for any other engine or stop, so the game's
         // words stand (a shut down by hand, a really empty tank, the mod or its diesel rates off).
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static string StopNote(BaseLocomotive loco)
@@ -288,22 +288,22 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Tick(DieselLocomotive loco, float realDt)
         {
-            PlatformFuel.Sweep();   // 1.5.0: the stand tops up the tanks of a train at a paired stop, before any tick below has read a level (host, once a second, never throws)
-            HeaterCar.Sweep();   // 1.1.0: the steam heater cars are stepped from whichever engine ticks first, even with the mod off (it lets them go): HeaterCar.Sweep, about once a real second, host only
+            PlatformFuel.Sweep();   // The stand tops up the tanks of a train at a paired stop, before any tick below has read a level (host, once a second, never throws)
+            HeaterCar.Sweep();   // The steam heater cars are stepped from whichever engine ticks first, even with the mod off (it lets them go): HeaterCar.Sweep, about once a real second, host only
             Cfg c = Cfg.Now;
             IPrimeMover pm = loco.primeMover;
             if (pm == null) return;
             bool own = pm is DieselPrimeMover;
             if (!Engine(loco))
             {
-                // 1.6.4: a slug is no engine here (Slug.Is): not even when it carries the game's own prime mover. The one debug line of the first sight, and its definition is learned for deliveries.
+                // A slug is no engine here (Slug.Is): not even when it carries the game's own prime mover. The one debug line of the first sight, and its definition is learned for deliveries.
                 if (Slug.Is(loco)) SlugSeen(loco);
                 return;   // another mod's prime mover with no engine (a slug): not ours
             }
             if (!c.On) { if (IsShut(pm)) { if (own) SetShut(pm, false); else ApplyOther(pm, false); } Rec off0 = Steam.Find(loco); if (off0 != null) { if (StateManager.IsHost) Steam.SetAirDiesel(loco, off0, double.NaN, false); PaxHeat.Release(off0); off0.LastT = double.NaN; off0.SoundLatch = SoundEdge.Unknown; SoundPlay.Sync(loco, off0, false); Fans.Sync(loco, off0, false, realDt); } return; }   // no stale gap when it is switched on again
             Rec r = Steam.Find(loco) ?? Add(loco);
-            GenTank.Sync(loco, r);   // 0.6.0 round 3: the car's weight follows the saved tank level, on every machine
-            SoundPlay.Sync(loco, r, true);   // 0.5.3 round 2: the engine's whole sound from its set, on every machine from the saved pick
+            GenTank.Sync(loco, r);   // The car's weight follows the saved tank level, on every machine
+            SoundPlay.Sync(loco, r, true);   // The engine's whole sound from its set, on every machine from the saved pick
             bool host = StateManager.IsHost;
             KeyValueObject kv = loco.KeyValueObject;
             if (host) Control.Watch(loco, r);
@@ -315,19 +315,19 @@ namespace RealisticFuelUse
             bool bardo = loco.IsInBardo;
             bool off, byAuto, autoOn;
             State.ReadDiesel(kv, out off, out byAuto, out autoOn);
-            bool rtbStop = RtbStopped(loco);   // 0.5.1: stopped by Rex's Tool Box: no fuel, and the auto start-stop leaves it alone
-            Fans.Sync(loco, r, off || rtbStop, realDt);   // 1.3.0: the radiator fans follow the saved engine-off state (1.3.0: or Rex's stop), on every machine, nothing written
+            bool rtbStop = RtbStopped(loco);   // Stopped by Rex's Tool Box: no fuel, and the auto start-stop leaves it alone
+            Fans.Sync(loco, r, off || rtbStop, realDt);   // The radiator fans follow the saved engine-off state (or Rex's stop), on every machine, nothing written
             bool skipStop = false;
             double skipLeft = 0;
             if (DebugLog.On && rtbStop != r.RtbOn) { r.RtbOn = rtbStop; Dbg.RtbStop(loco.id, rtbStop); }
             if (host)
             {
                 bool still = Math.Abs(loco.velocity) < 0.01f;   // the game's own still test
-                // 0.5.4: the idle spell runs on the game clock (AutoStop). A touch is the game's _idleTimerLastReset changing (a control change),
+                // The idle spell runs on the game clock (AutoStop). A touch is the game's _idleTimerLastReset changing (a control change),
                 // read against the value seen last tick; it is re-read right after we stop or start, so a reset our own change causes is not a touch.
                 float reset = Reflect.IdleReset(loco);
                 bool modelIn = !SoundPlay.ModelOut(loco);
-                bool touched = AutoStop.Touched(!float.IsNaN(r.IdleMark), reset != r.IdleMark, r.ModelIn, modelIn);   // 1.6.2: the game resets its timer itself when a model loads; that is not a touch
+                bool touched = AutoStop.Touched(!float.IsNaN(r.IdleMark), reset != r.IdleMark, r.ModelIn, modelIn);   // The game resets its timer itself when a model loads; that is not a touch
                 if (DebugLog.On && !touched && modelIn && !r.ModelIn && !float.IsNaN(r.IdleMark) && reset != r.IdleMark) Dbg.ModelLoadNoTouch(loco.id, off, byAuto);
                 r.ModelIn = modelIn;
                 // with the Auto Engineer on, its own control writes (brake, throttle, bell) reset the game's timer: they are not a touch (movement and new orders decide)
@@ -354,7 +354,7 @@ namespace RealisticFuelUse
                     double since = skip && double.IsNaN(r.IdleSince) ? now - dt : r.IdleSince;   // a skip is idle time, from its start
                     bool due = AutoStop.Due(since, still, touched, now, window);
                     r.IdleSince = AutoStop.Track(since, still, touched, now);
-                    // 0.6.0 round 2: held back while this engine's generator heats cars that need it (last second's figures; Passenger heat's own step comes later in the tick)
+                    // Held back while this engine's generator heats cars that need it (last second's figures; Passenger heat's own step comes later in the tick)
                     bool held = due && autoOn && !rtbStop && AutoStop.HeatHolds(Main.Settings.keepHeatingRunning, r.HeatReady && r.HeatCars > 0, r.HeatLbH, r.HeatReady && r.HeatFreeCars > 0) && OrdersAllowStop(loco);
                     r.HeatHeld = held;
                     if (held && DebugLog.On && r.HeatHeldLogged != true) { r.HeatHeldLogged = true; Dbg.StopHeld(loco.id, r.HeatCars, r.HeatLbH); }
@@ -375,17 +375,17 @@ namespace RealisticFuelUse
             string fuelId = loco.DefinitionInfo.Definition is LocomotiveDefinition ld ? ld.FuelLoadId : "rr/diesel-fuel";
             int slot;
             float fuel = FuelOf(loco, fuelId, out slot);
-            // 0.4.2: an engine somebody else shut down (the RTB layer): its HasFuel is left as it was and it burns nothing
+            // An engine somebody else shut down (the RTB layer): its HasFuel is left as it was and it burns nothing
             bool ourOff = off || IsShut(pm);
             bool ext = ExternalStop(RtbLoaded(), ourOff, pm.Running, pm.HasFuel, fuel) || (rtbStop && !ourOff);   // our own shut set is never an external stop (its prefix holds HasFuel false; a client must still Apply when the host starts the engine)
             if (!ext) Apply(loco, pm, off);
-            if (host) Steam.SetAirDiesel(loco, r, pm.Rpms, true);   // 1.6.0: the compressor's rate follows the engine's RPM (Real air pumps)
+            if (host) Steam.SetAirDiesel(loco, r, pm.Rpms, true);   // The compressor's rate follows the engine's RPM (Real air pumps)
             if (host)
             {
                 double idle = 0, gph = 0;
                 if (!own)
                 {
-                    // 0.4.2 round G: another mod's prime mover charges its own fuel through FuelConsumptionRate (the game's step, which covers its idle
+                    // Another mod's prime mover charges its own fuel through FuelConsumptionRate (the game's step, which covers its idle
                     // and its load), so nothing is added here; the draw is only what the Engine tab reads (gal an hour)
                     float rate = pm.FuelConsumptionRate;
                     gph = !off && !bardo && !ext && pm.HasFuel && fuel > 0.001f && rate > 0f ? rate * 3600.0 : 0.0;
@@ -404,11 +404,11 @@ namespace RealisticFuelUse
                         loco.SetLoadInfo(slot, new CarLoadInfo(fuelId, fuel));
                     }
                 }
-                // 0.6.0: passenger heat. The steam generator runs only while the prime mover does (EMD E9 Operating Manual 1954, Section 2 art. 219: "the steam generator may be used but at least one engine should be kept in operation as long as the steam generator is in use"): an engine shut down, by hand or by auto start-stop, burns no diesel for heat and its
+                // Passenger heat. The steam generator runs only while the prime mover does (EMD E9 Operating Manual 1954, Section 2 art. 219: "the steam generator may be used but at least one engine should be kept in operation as long as the steam generator is in use"): an engine shut down, by hand or by auto start-stop, burns no diesel for heat and its
                 // cars are served by no one (they read Unheated, as with any engine that cannot heat). Only where this mod charges the fuel (its own prime mover, Diesel fuel rates on), the engine is
                 // running with fuel (the same test as the idle burn above) and the tank has some. A skip that ends in an auto stop burns the heat only for the time the engine was still running.
                 bool genReady = own && c.Diesel && !off && !bardo && !ext && pm.HasFuel && fuel > 0.001f;
-                // 0.6.0 round 3: the train heat switch, the generator's tank and its ceiling (GenTank.Step), then the diesel for the steam made, for as long as the water lasted
+                // The train heat switch, the generator's tank and its ceiling (GenTank.Step), then the diesel for the steam made, for as long as the water lasted
                 double heatFdt = skipStop ? Math.Min(Clock.FireStep(dt), skipLeft) : Clock.FireStep(dt);
                 double heatSec = GenTank.Step(loco, r, kv, now, dt, heatFdt, genReady);
                 r.HeatGalH = genReady && r.HeatReady ? Heat.GenGalPerH(r.HeatLbH) : 0.0;
@@ -436,7 +436,7 @@ namespace RealisticFuelUse
                 r.DrawFuel = gph;
                 Steam.Publish(kv, r, now, 0, 0, gph, 0, 0);
             }
-            // 0.5.3, the start-up and shutdown sounds: the saved off flag, as this machine sees it, changing. The latch moves whatever the setting, so turning the
+            // The start-up and shutdown sounds: the saved off flag, as this machine sees it, changing. The latch moves whatever the setting, so turning the
             // setting on never plays an old change; an engine seen for the first time (a world load, a join, a new car) is a baseline, never a sound.
             int edge = SoundEdge.Step(ref r.SoundLatch, off);
             if (edge != SoundEdge.None) SoundPlay.Changed(loco, r, edge, fuel > 0.001f && !bardo);

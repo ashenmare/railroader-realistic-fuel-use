@@ -7,9 +7,9 @@ namespace RealisticFuelUse
 {
     // Realistic Steam and Fuel Use's public feed, in the ashenmare feed shape (release/FEEDS.md, shipped in the zip): other mods
     // (Railroad Books, Tag Loads, Conductor) read it by reflection, so neither depends on the other.
-    //  - Version (const int): the schema version. Within a version fields are only added. 3 since 0.5.0 (autoStartStop changed meaning).
+    //  - Version (const int): the schema version. Within a version fields are only added. It is 3 since mod version 0.5.0, when autoStartStop changed meaning.
     //  - Feed (const string): the stable feed id, "realistic-fuel-use".
-    //  - PressureFraction(carId) (1.4.0): a steam locomotive's boiler pressure share, 0 to 1, NaN when unknown (FEEDS.md).
+    //  - PressureFraction(carId): a steam locomotive's boiler pressure share, 0 to 1, NaN when unknown (FEEDS.md).
     //  - Read(): the settings in force and one entry per locomotive (FEEDS.md has every key). Plain BCL data, a new
     //    answer on every call; finite numbers or null. Main thread only. Never throws: on a failure it answers
     //    { "api": 3, "feed": "realistic-fuel-use", "error": "..." }. Read only: it writes nothing and replicates nothing.
@@ -52,7 +52,7 @@ namespace RealisticFuelUse
             }
         }
 
-        // 1.4.0: one locomotive's boiler pressure as a share of working pressure, 0 to 1 (the figure the pump's rate was scaled by: pressurePsi over pullBasePsi in the feed, held to 0..1),
+        // One locomotive's boiler pressure as a share of working pressure, 0 to 1 (the figure the pump's rate was scaled by: pressurePsi over pullBasePsi in the feed, held to 0..1),
         // as of the last once-a-second step of the mod. NaN when it isn't known: this mod is off or not loaded, no such car, not a steam locomotive, not stepped yet, or off the main
         // thread. Plain double, no allocation, never throws; a reader may call it as often as it likes. Read only.
         public static double PressureFraction(string carId)

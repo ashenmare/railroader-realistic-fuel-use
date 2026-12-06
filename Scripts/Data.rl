@@ -1,6 +1,6 @@
-// Realistic Steam and Fuel Use: the steam charging point for fireless engines (0.6.0), the steam heater car (1.1.0), and the F7B steam generator car (1.2.0).
+// Realistic Steam and Fuel Use: the steam charging point for fireless engines, the steam heater car, and the F7B steam generator car.
 //
-// THE STEAM CHARGING POINT (0.6.0). modifyMap adds, at Sylva, one steam plant (an industry, data only) and one
+// THE STEAM CHARGING POINT. modifyMap adds, at Sylva, one steam plant (an industry, data only) and one
 // water column beside it that the mod turns into a steam spout when the game configures it (src/SteamCharger.cs). Nothing existing is changed: the script adds
 // one map object and one industry, and only when the map is as the base map is (the segments Srhz and Sy7y with their nodes, the Sylva area, neither new id taken).
 // If anything differs it adds nothing, with one warning.
@@ -25,7 +25,7 @@
 import json
 import log
 
-// THE STEAM HEATER CAR (1.1.0). modifyDefinitions clones the game's 1937 AAR 40ft Boxcar (rr/xm-1937-aar-40ft) with modifyAs, as Aux Fuel Cars clones its tank cars: no bundle and no model edit, so the
+// THE STEAM HEATER CAR. modifyDefinitions clones the game's 1937 AAR 40ft Boxcar (rr/xm-1937-aar-40ft) with modifyAs, as Aux Fuel Cars clones its tank cars: no bundle and no model edit, so the
 // clone is filed under the pack that owns its base and "./xm-1937-aar-40ft-boxcar" is the stock model. Info.json requires that pack and rr/car-styles, because Data.rl only sees definitions from packs
 // ordered before it. Real basis: Great Northern's 40 ft express boxcar 2525, made Heater Car 9 in 1947.
 // What the DLL reads (src/Heater.cs, frozen once shipped): the id, the car type, slot 0 water (4,000 gal), slot 1 diesel (500 gal). Saved loads are keyed by slot index.
@@ -63,15 +63,15 @@ func heaterTarget(slot, name, z) {
     }
 }
 
-// THE F7B STEAM GENERATOR CAR (1.2.0). A second heater car, sold in the shop beside the boxcar one: the game's EMD F7B (rr/ld-f7b, the pack rr/ld-f7) made a plain Car with modifyAs, as the boxcar was, so the
-// clone is filed under the F7B's pack and "./emd-f7b", the trucks and the paint maps are the stock assets (dig notes/f7b-heater-conversion-2026-11-23). Not a conversion of an engine: its own car, bought and sold.
+// THE F7B STEAM GENERATOR CAR. A second heater car, sold in the shop beside the boxcar one: the game's EMD F7B (rr/ld-f7b, the pack rr/ld-f7) made a plain Car with modifyAs, as the boxcar was, so the
+// clone is filed under the F7B's pack and "./emd-f7b", the trucks and the paint maps are the stock assets. Not a conversion of an engine: its own car, bought and sold.
 // Real precedent: Amtrak's HC 12, an ex Great Northern F7B made a steam generator car, and the D&RGW's 252 and 253, ex PB-1 B units.
 //   Kind Car, car type SG (the same type as the boxcar's, so Heater.cs and the shared heat code take it by id): a type starting with L would make the game treat it as a locomotive (CarType.IsLocomotive).
 //   The locomotive fields are removed. The two diesel exhausts and the compressor are removed: the exhaust's particle controller and the engine sound player look for a locomotive above them and throw on a Car.
 //   Load slots: 0 is the F7B's own rr/diesel-fuel 1,200 gal with its own LoadTarget (the stock "loadtarget"), 1 is rr/water 1,800 gal (the F7B manual's tank sizes) with a second LoadTarget. Saved loads are keyed by slot.
 //   Weight: weightEmpty 165,000 lb is an ESTIMATE (the F7B is listed at 230,000 lb; the engine, generator and traction motors come out, the hull, trucks and tanks stay). The game adds the loads: 1,200 gal of
 //   diesel is 9,304 lb and 1,800 gal of water 15,015 lb, so full the car is about 189,300 lb.
-//   Price: authored, $3,000 (owner 11-24: "they would be just salvage units converted", a bit more than the boxcar for being
+//   Price: authored, $3,000 (these are salvage units converted, so a bit more than the boxcar for being
 //   nicer). The game prices only locomotives and tenders by rule; the stock F7B computes $32,700, the boxcar heater is $2,150.
 let f7bId = "ashenmare/rfu-f7b-steam-generator-car"
 // The game's eight F7B schemes (pack rr/ld-f7), cloned to name our car: [base, new id].

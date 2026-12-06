@@ -8,7 +8,7 @@ namespace RealisticFuelUse
 {
     // The engine data a player may give in this mod's own folder (an optional override file in OUR folder; never
     // anything in another pack's files): engines.json, one entry per engine definition id, any of grateSqFt,
-    // heatingSurfaceSqFt, boilerWaterLb, boilerSteelLb, heatLossBtuPerHourF, superheated and compound (true or false) and firing ("hand" or "stoker", 0.5.3), fuel (an oil load id for an oil-fired engine, 0.5.5) and fuelEfficiency (0.5 to 2), and for a fireless engine (0.6.0) fireless (true), tankPsi, tankCuFt and tankFill (0 to 1). Read at every world load (a latch per world:
+    // heatingSurfaceSqFt, boilerWaterLb, boilerSteelLb, heatLossBtuPerHourF, superheated and compound (true or false) and firing ("hand" or "stoker"), fuel (an oil load id for an oil-fired engine) and fuelEfficiency (0.5 to 2), and for a fireless engine fireless (true), tankPsi, tankCuFt and tankFill (0 to 1). The fields of the pull, valves ("piston" or "poppet"), modern, feedwaterHeater and steamLbPerHour, are read only to say in the log that a file's are not used: every machine works the pull itself, so they come from this mod's own table (EngineSpec.PullFrom). Read at every world load (a latch per world:
     // statics survive a mod-set change); a value that isn't a positive finite number (0 allowed for the loss and the steel)
     // is ignored with one log line. Game-free: Newtonsoft and the BCL only.
     internal static class EngineData
@@ -21,19 +21,22 @@ namespace RealisticFuelUse
         // overrides an earlier one field by field for the same engine id, with one log line naming both files; a file that can't be read
         // is skipped with one line and the others still load. Only this mod's own folder is read.
         internal const string FolderName = "engines";
-        private static readonly string[] FieldNames = { "grateSqFt", "heatingSurfaceSqFt", "boilerWaterLb", "boilerSteelLb", "heatLossBtuPerHourF", "superheated", "compound", "firing", "cylinders", "fuelOnDrivers", "fuel", "fuelEfficiency", "fireless", "tankPsi", "tankCuFt", "tankFill" };
+        private static readonly string[] FieldNames = { "grateSqFt", "heatingSurfaceSqFt", "boilerWaterLb", "boilerSteelLb", "heatLossBtuPerHourF", "superheated", "compound", "firing", "cylinders", "fuelOnDrivers", "fuel", "fuelEfficiency", "fireless", "tankPsi", "tankCuFt", "tankFill", "valves", "modern", "feedwaterHeater", "steamLbPerHour" };
+        // The fields that change an engine's pull (EngineSpec.PullFrom): a file's value is read, logged once as not used, and the shipped table's kept
+        private static readonly int[] PullFields = { 16, 17, 18, 19 };
         internal const string PackFile = "realistic-fuel-use.json";
         private static string SafeFull(string p) { try { return Path.GetFullPath(p).TrimEnd('/', '\\'); } catch (Exception) { return p ?? ""; } }
         private static Dictionary<string, string> _files = new Dictionary<string, string>(StringComparer.Ordinal);
 
         private static bool Has(EngineSpec s, int f) =>
-            f == 0 ? s.Grate > 0 : f == 1 ? s.Hs > 0 : f == 2 ? s.Water > 0 : f == 3 ? s.Steel >= 0 : f == 4 ? s.Ua >= 0 : f == 5 ? s.Sh.HasValue : f == 6 ? s.Cp.HasValue : f == 7 ? s.Firing != 0 : f == 8 ? s.Cyl != null : f == 9 ? s.Share >= 0 : f == 10 ? s.Fuel != null : f == 11 ? s.Eff > 0 : f == 12 ? s.Fireless.HasValue : f == 13 ? s.TankPsi > 0 : f == 14 ? s.TankCuFt > 0 : s.TankFill > 0;
+            f == 0 ? s.Grate > 0 : f == 1 ? s.Hs > 0 : f == 2 ? s.Water > 0 : f == 3 ? s.Steel >= 0 : f == 4 ? s.Ua >= 0 : f == 5 ? s.Sh.HasValue : f == 6 ? s.Cp.HasValue : f == 7 ? s.Firing != 0 : f == 8 ? s.Cyl != null : f == 9 ? s.Share >= 0 : f == 10 ? s.Fuel != null : f == 11 ? s.Eff > 0 : f == 12 ? s.Fireless.HasValue : f == 13 ? s.TankPsi > 0 : f == 14 ? s.TankCuFt > 0 : f == 15 ? s.TankFill > 0 : f == 16 ? s.Valves != 0 : f == 17 ? s.Modern.HasValue : f == 18 ? s.Fwh.HasValue : s.SteamLbH > 0;
 
         private static void Copy(EngineSpec from, ref EngineSpec to, int f)
         {
             if (f == 0) to.Grate = from.Grate; else if (f == 1) to.Hs = from.Hs; else if (f == 2) to.Water = from.Water;
             else if (f == 3) to.Steel = from.Steel; else if (f == 4) to.Ua = from.Ua; else if (f == 5) to.Sh = from.Sh; else if (f == 6) to.Cp = from.Cp; else if (f == 7) to.Firing = from.Firing; else if (f == 8) to.Cyl = from.Cyl; else if (f == 9) to.Share = from.Share; else if (f == 10) to.Fuel = from.Fuel; else if (f == 11) to.Eff = from.Eff;
-            else if (f == 12) to.Fireless = from.Fireless; else if (f == 13) to.TankPsi = from.TankPsi; else if (f == 14) to.TankCuFt = from.TankCuFt; else to.TankFill = from.TankFill;
+            else if (f == 12) to.Fireless = from.Fireless; else if (f == 13) to.TankPsi = from.TankPsi; else if (f == 14) to.TankCuFt = from.TankCuFt; else if (f == 15) to.TankFill = from.TankFill; else if (f == 16) to.Valves = from.Valves;
+            else if (f == 17) to.Modern = from.Modern; else if (f == 18) to.Fwh = from.Fwh; else to.SteamLbH = from.SteamLbH;
         }
 
         // The merge order, lowest first: packs by identifier, the engines folder's files by file name, both ordinal (so it does not
@@ -122,6 +125,12 @@ namespace RealisticFuelUse
                     _files[kv.Key] = string.Join(", ", names.ToArray());
                 }
             }
+            // a file that sets a field of the pull: one line per engine and field, naming the file it came from last (For keeps the shipped table's)
+            foreach (KeyValuePair<string, EngineSpec> kv in _over)
+                foreach (int f in PullFields)
+                    if (Has(kv.Value, f))
+                        Main.Log?.Warning("Realistic Steam and Fuel Use: engine " + PathClean.CleanText(kv.Key) + ": " + FieldNames[f] + " in " + PathClean.CleanText(from.TryGetValue(kv.Key, out string[] fs) && fs[f] != null ? fs[f] : "a file")
+                                          + " is not used (an engine's pull comes from this mod's own table, so every machine in a game works the same pull)");
         }
 
         internal static Dictionary<string, EngineSpec> Parse(JObject root, out int skipped)
@@ -177,13 +186,28 @@ namespace RealisticFuelUse
                     double v = fe.Type == JTokenType.Float || fe.Type == JTokenType.Integer ? fe.Value<double>() : double.NaN;
                     if (!double.IsNaN(v) && !double.IsInfinity(v) && v >= Oil.EffMin && v <= Oil.EffMax) s.Eff = v; else skipped++;
                 }
-                // 0.6.0 fireless: "fireless" true or false, and the tank's own numbers (positive, finite; the fill 0 to 1, over 0)
+                // Fireless: "fireless" true or false, and the tank's own numbers (positive, finite; the fill 0 to 1, over 0)
                 JToken fl = o["fireless"];
                 if (fl != null && fl.Type != JTokenType.Null) { if (fl.Type == JTokenType.Boolean) s.Fireless = fl.Value<bool>(); else skipped++; }
                 s.TankPsi = Val(o, "tankPsi", false, ref skipped);
                 s.TankCuFt = Val(o, "tankCuFt", false, ref skipped);
                 s.TankFill = Val(o, "tankFill", false, ref skipped);
                 if (s.TankFill > 1.0) { s.TankFill = double.NaN; skipped++; }
+                // Valves: "poppet" or "piston" (a later file's word wins field by field, so a pack's poppet can be put back); anything else is not usable
+                JToken vv = o["valves"];
+                if (vv != null && vv.Type != JTokenType.Null)
+                {
+                    string vw = vv.Type == JTokenType.String ? ((string)vv).Trim() : null;
+                    if (string.Equals(vw, "piston", StringComparison.OrdinalIgnoreCase)) s.Valves = 1;
+                    else if (string.Equals(vw, "poppet", StringComparison.OrdinalIgnoreCase)) s.Valves = 2;
+                    else skipped++;
+                }
+                // modern, feedwaterHeater (true or false) and steamLbPerHour (a positive number): read so a file that sets them is told they are not used (Load)
+                JToken md = o["modern"];
+                if (md != null && md.Type != JTokenType.Null) { if (md.Type == JTokenType.Boolean) s.Modern = md.Value<bool>(); else skipped++; }
+                JToken fw = o["feedwaterHeater"];
+                if (fw != null && fw.Type != JTokenType.Null) { if (fw.Type == JTokenType.Boolean) s.Fwh = fw.Value<bool>(); else skipped++; }
+                s.SteamLbH = Val(o, "steamLbPerHour", false, ref skipped);
                 if (s.Any) map[kv.Key] = s;
             }
             return map;
@@ -215,7 +239,7 @@ namespace RealisticFuelUse
             return v;
         }
 
-        // The data for one engine and where it came from: the player's file over the shipped table over nothing.
+        // The data for one engine and where it came from: the player's file over the shipped table over nothing. The fields of the pull are the shipped table's alone (EngineSpec.PullFrom).
         internal static EngineSpec For(string id, out string source)
         {
             source = "estimate";
@@ -230,6 +254,17 @@ namespace RealisticFuelUse
                 if (_over.TryGetValue(stock, out EngineSpec so)) { s = EngineSpec.Merge(s, so); source = "override"; }
             }
             if (_over.TryGetValue(id, out EngineSpec o)) { s = EngineSpec.Merge(s, o); source = "override"; }
+            return EngineSpec.PullFrom(s, Shipped(id));
+        }
+
+        // This mod's own table for one engine, no file over it (an oil twin's stock row under the twin's own): what every machine has, so the pull and the modern boiler's design are made from it
+        internal static EngineSpec Shipped(string id)
+        {
+            EngineSpec s = EngineSpec.None;
+            if (id == null) return s;
+            if (EngineTable.Shipped.TryGetValue(id, out EngineSpec t) || EngineTable.Mods.TryGetValue(id, out t)) s = t;
+            string stock = OilTwin.BaseOf(id);
+            if (stock != null && (EngineTable.Shipped.TryGetValue(stock, out EngineSpec b) || EngineTable.Mods.TryGetValue(stock, out b))) s = EngineSpec.Merge(b, s);
             return s;
         }
     }

@@ -9,7 +9,7 @@ using RollingStock;
 
 namespace RealisticFuelUse
 {
-    // Steam from the steam plant (since 0.6.0): a cold, banked or low ordinary steam engine standing at the steam charging point (SteamCharger) can take hot steam from the plant's
+    // Steam from the steam plant: a cold, banked or low ordinary steam engine standing at the steam charging point (SteamCharger) can take hot steam from the plant's
     // hp-steam store by the same hose a hot engine gives (Warm, Share in src/Logic.cs): the same Take switch, the same rate cap and hose size, the same line ("Warming from the steam plant").
     // The plant is the donor: its steam is the load ashenmare/hp-steam in the supply industry's storage, the one the spout draws from, so the plant burns coal for every pound
     // (its formula refills the holder). It is never short of fire: only of stored steam; with the store empty the hose waits. A fireless engine keeps charging through the spout.

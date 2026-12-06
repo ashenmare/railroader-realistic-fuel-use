@@ -2,15 +2,15 @@ using System;
 
 namespace RealisticFuelUse
 {
-    // The steam heater car (1.1.0), the game-free half: the car's numbers, what a step of its two tanks does, and its Generator row. The game side is src/HeaterCar.cs; the heat it gives is
+    // The steam heater car, the game-free half: the car's numbers, what a step of its two tanks does, and its Generator row. The game side is src/HeaterCar.cs; the heat it gives is
     // Heat.Serve through PaxHeat.Step like a diesel's generator; this file only works the tanks, which are the car's REAL load slots (the boxcar's water slot 0, diesel slot 1; the F7B car's the other way round, found by load id), so a stop, a stand or another
     // mod's car can fill them and the game counts their weight itself.
     // The numbers are estimates: two generators of the 2,500 lb/h class (the F7's figure in Heat.GeneratorCapLbH), 4,000 gal of water and 500 gal of diesel, from the one car with documented
     // tanks (CN 15444: four 500 gal water tanks a generator, two 250 gal fuel tanks) and the 10.4 gal of diesel per 1,000 lb of steam the diesel generators use.
     internal static class Heater
     {
-        internal const string DefId = "ashenmare/rfu-steam-heater-car";   // the 40 ft boxcar (1.1.0)
-        internal const string F7bId = "ashenmare/rfu-f7b-steam-generator-car";   // the F7B hull (1.2.0): the same generators, its own tanks (diesel 1,200 gal in slot 0, water 1,800 gal in slot 1)
+        internal const string DefId = "ashenmare/rfu-steam-heater-car";   // the 40 ft boxcar
+        internal const string F7bId = "ashenmare/rfu-f7b-steam-generator-car";   // the F7B hull: the same generators, its own tanks (diesel 1,200 gal in slot 0, water 1,800 gal in slot 1)
         internal const string CarType = "SG";
         internal const string WaterLoad = "rr/water", FuelLoad = "rr/diesel-fuel";
         internal const int WaterSlot = 0, FuelSlot = 1;   // the boxcar's, frozen once shipped: a saved load is keyed by its slot
@@ -52,7 +52,7 @@ namespace RealisticFuelUse
             newWater = w;   // Heat.TankStep and the tail fill above already keep it between 0 and the tank
         }
 
-        // The car's three rows (1.4.2, split from the one Generator row): Steam, the diesel generator's words ("2,300 lb/h, 46% of 5,000"); Water and Fuel, each tank's level and the time it lasts at the steam now
+        // The car's three rows (split from the one Generator row): Steam, the diesel generator's words ("2,300 lb/h, 46% of 5,000"); Water and Fuel, each tank's level and the time it lasts at the steam now
         // ("water 3,200 of 4,000 gal, 3 h 10 m left", "fuel 400 of 500 gal, 24 gal/h, 8 h 2 m left"), ", low" after a time under an hour as the diesels' tanks say it. A tank that is drawing nothing shows its gallons, a full one too.
         // "no water, cars cooling" and "no fuel, cars cooling" are the Steam row's word and the tanks keep their levels; "Heat off" and "idle" likewise.
         internal static void Rows(double lbPerHour, double galPerHour, double cap, double baseCap, int shortCars, int why, bool heating,
@@ -76,7 +76,7 @@ namespace RealisticFuelUse
             why == Heat.WhyOff ? "off" : why == Heat.WhyNoWater ? "no water" : why == WhyNoFuel ? "no fuel" : heating ? "heating" : "idle";
     }
 
-    // Platform fueling (1.5.0), the game-free half: what a station's diesel stand passes to the tanks of a train standing at the stop. The game side is src/PlatformFuel.cs. The hose is one: the rate (gallons a minute of
+    // Platform fueling, the game-free half: what a station's diesel stand passes to the tanks of a train standing at the stop. The game side is src/PlatformFuel.cs. The hose is one: the rate (gallons a minute of
     // game time, as the generator water's) is shared by the units at the stop, filled in the order they are given (the caller sorts by car id), each to its tank before the next. The stand is asked ONCE for the whole step
     // (Request) and the units split what it GAVE (Split), never what was asked, so the gallons in the tanks are exactly the gallons out of the stand.
     internal static class Platform

@@ -9,11 +9,11 @@ using UnityEngine;
 
 namespace RealisticFuelUse
 {
-    // Since 1.4.0 a steam engine's electric lamps are dark while its turbo-generator does not run.
+    // A steam engine's electric lamps are dark while its turbo-generator does not run.
     // The rule is the one the dynamo's own steam already uses (Burn.DynamoRuns: has a dynamo, fire not Banked, not idle, HasFuel), worked once a second per engine in Steam.Tick on
     // every machine from the saved fire state and the game's own idle key, kept on the engine's record (Rec.LampsDark). No pressure figure of its own: HasFuel already holds RFU's
     // start-pressure rule, and what a real turbo-generator needs is an estimate (README), not a second rule.
-    // What is dimmed (0.6.3 decompile, the packs' Definitions.json): the Headlight components (HeadlightController, forward and rear lamps, the tender's too) and the cab light fixtures
+    // What is dimmed (the packs' Definitions.json): the Headlight components (HeadlightController, forward and rear lamps, the tender's too) and the cab light fixtures
     // (BulbController, LightFixture). The class and marker lamps are not touched: they only change a lens colour, no bulb (ClassLightToggle, MarkerLampToggle), oil lamps of the era.
     // How: the game keeps the player's switch in the car's "headlight" key and writes each lamp's LightIntent.Level from it only when the key changes
     // (LocomotiveLightingController.KeyDidChange), and HeadlightController.Update reads that Level once, at its top. So a prefix on Update puts 0 there for the
@@ -96,9 +96,7 @@ namespace RealisticFuelUse
             catch (Exception e)
             {
                 try { Main.Log?.Warning("Realistic Steam and Fuel Use: the engines' lamps stay the game's own (their hooks wouldn't go on; the rest of the mod works): " + PathClean.CleanText(e.Message)); } catch (Exception) { }
-                try { harmony.Unpatch(HeadM, HarmonyPatchType.All, harmony.Id); } catch (Exception) { }
-                try { harmony.Unpatch(BulbM, HarmonyPatchType.All, harmony.Id); } catch (Exception) { }
-                On = false;
+                On = false;   // what went on stays and does nothing (nothing is ever unpatched, src/PatchOnce.cs)
             }
         }
 
@@ -119,6 +117,7 @@ namespace RealisticFuelUse
         // __state NaN: nothing was changed, so the finalizer leaves the Level alone
         private static void BeforeHead(Component __instance, LightIntent ____intent, out float __state)
         {
+            if (!Switch.Live) { __state = float.NaN; return; }
             __state = float.NaN;
             if (!Live || ____intent == null) return;
             try
@@ -133,11 +132,13 @@ namespace RealisticFuelUse
 
         private static void FinalHead(LightIntent ____intent, float __state)
         {
+            if (!Switch.Live && float.IsNaN(__state)) return;   // unloaded and nothing changed: nothing to give back (a value this mod took is always given back)
             if (!float.IsNaN(__state)) { try { ____intent.Level = __state; } catch (Exception) { } }
         }
 
         private static void BeforeBulb(Component __instance, ref float ____targetParameter, out float __state)
         {
+            if (!Switch.Live) { __state = float.NaN; return; }
             __state = float.NaN;
             if (!Live) return;
             try
@@ -152,6 +153,7 @@ namespace RealisticFuelUse
 
         private static void FinalBulb(ref float ____targetParameter, float __state)
         {
+            if (!Switch.Live && float.IsNaN(__state)) return;
             if (!float.IsNaN(__state)) ____targetParameter = __state;
         }
 
@@ -185,7 +187,7 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Set(Rec r, Car tender, bool dark)
         {
-            if (DebugLog.On && dark != r.LampsDark) Dbg.Lamps(r, tender, dark);   // 1.6.2: one line when an engine's lamps go dark or light again
+            if (DebugLog.On && dark != r.LampsDark) Dbg.Lamps(r, tender, dark);   // one line when an engine's lamps go dark or light again
             r.LampsDark = dark;
             if (!ReferenceEquals(r.LampTender, tender))
             {

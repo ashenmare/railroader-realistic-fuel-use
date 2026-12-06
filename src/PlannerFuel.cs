@@ -9,7 +9,7 @@ using Model.AI;
 
 namespace RealisticFuelUse
 {
-    // The Auto Engineer and an engine auto start-stop shut down (0.5.4). The planner's loop checks the fuel on every pass:
+    // The Auto Engineer and an engine auto start-stop shut down. The planner's loop checks the fuel on every pass:
     // with HasFuel false it says "No fuel" and writes the order's speed to 0. The mod holds an auto-stopped
     // diesel's HasFuel false (the exhaust, the audio and the compressor read it too), so a stop under live orders would wipe them and a
     // Conductor or Waypoint Queue wait would lose its speed. One transpiler on the loop's MoveNext sends that one read through

@@ -8,7 +8,7 @@ using RollingStock.Steam;
 
 namespace RealisticFuelUse
 {
-    // Superheated upkeep (since 0.5.4, the repair parts only, no extra wear). A superheater's units and flues needed cleaning and renewing, and hot dry steam
+    // Superheated upkeep (the repair parts only, no extra wear). A superheater's units and flues needed cleaning and renewing, and hot dry steam
     // was hard on the valves and cylinders without good lubrication; the railroads paid it because the coal and water saved dwarfed it. One setting, in percent and 15 by default: an ordinary repair of
     // a superheated engine (the per-engine flag, Steam.Superheated: engines.json, the shop's superheater job or the detection) takes that much more repair parts per percent of condition. An overhaul
     // is the same as a saturated engine's, and the wear per mile is the game's own. The host's (the game does it there, on the shop's tick).
@@ -73,10 +73,7 @@ namespace RealisticFuelUse
             }
             catch (Exception e)
             {
-                try { if (_tickM != null && _beforeTick != null) harmony.Unpatch(_tickM, _beforeTick); } catch (Exception) { }
-                try { if (_tickM != null && _finalTick != null) harmony.Unpatch(_tickM, _finalTick); } catch (Exception) { }
-                try { if (_stepM != null && _beforeStep != null) harmony.Unpatch(_stepM, _beforeStep); } catch (Exception) { }
-                RepairOn = false;
+                RepairOn = false;   // what went on stays and does nothing (nothing is ever unpatched, src/PatchOnce.cs)
                 try { Main.Log?.Warning("Realistic Steam and Fuel Use: the superheated repair parts stay the game's own (their hooks wouldn't go on; the rest of the mod works): " + PathClean.CleanText(e.Message)); } catch (Exception) { }
             }
         }
@@ -86,6 +83,7 @@ namespace RealisticFuelUse
         // the shop begins an ordinary repair or overhaul step on a car: the window opens with the engine's factor (1 for any other car)
         private static void BeforeTick(Car __1)
         {
+            if (!Switch.Live) return;
             _scale = 1f; _window = null;
             if (!RepairOn || !Live) return;
             try
@@ -98,11 +96,12 @@ namespace RealisticFuelUse
         }
 
         // the window closes, whatever happened inside (a void finalizer: an exception passes through unchanged)
-        private static void AfterTick() { _scale = 1f; _window = null; }
+        private static void AfterTick() { if (!Switch.Live) return; _scale = 1f; _window = null; }
 
         // the one call to the step that has work to spend: a percent of condition costs more work
         private static void BeforeStep(float __1, ref float __3)
         {
+            if (!Switch.Live) return;
             float f = _scale;
             if (f <= 1f || float.IsInfinity(__1)) return;   // no window, or an overhaul's or an estimate's call (all work: infinite)
             try

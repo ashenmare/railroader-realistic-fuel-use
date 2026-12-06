@@ -1,4 +1,4 @@
-# Realistic Steam and Fuel Use feed (RealisticFuelUse.Api), Realistic Steam and Fuel Use 1.6.6
+# Realistic Steam and Fuel Use feed (RealisticFuelUse.Api), Realistic Steam and Fuel Use 1.9.1
 
 Realistic Steam and Fuel Use publishes a read-only feed: `RealisticFuelUse.Api` in `RealisticFuelUse.dll`. Another mod can read it by reflection, with no reference and no load order, to show each locomotive's fire or engine state, boiler pressure, fuel rates and how long the fuel lasts. This file gives the ashenmare feed convention first, then this feed's schema.
 
@@ -68,12 +68,12 @@ Top level:
 | `realAirPumps` | bool | Real air pumps are on (1.6.0, `api` stays 3): each engine has its own pumps' rate, a diesel's following its RPM. This machine's setting with the mod on; only the host's act. `false` while Diesel Compressor RPM runs (the rates are its own then). |
 | `airPumpRate` | double | The multiplier on every pump's rate (setting, default 1, 0.25 to 4, 1.6.0). |
 | `joinMuReservoirs` | bool | Diesel units in multiple share their main reservoirs (1.6.0): this machine's setting with the mod on; only the host's act. |
-| `tieDownCars` | bool | A cut left standing with no locomotive, and a train whose locomotives feed no air (1.6.1), gets hand brakes (1.6.0): this machine's setting with the mod on; only the host's act. |
+| `tieDownCars` | bool | A cut left standing with nothing that can make air (no engine, or only engines with the fire out or shut down) gets hand brakes (1.6.0, 1.6.12): this machine's setting with the mod on; only the host's act. |
 | `dieselCompressorRpm` | bool | Diesel Compressor RPM is loaded and running: its air leaks and pump rates are used, and this mod's leaks and pump rate stand down (1.4.0). |
 | `platformFuel` | bool | A diesel stand tops up the fuel tanks of a train standing at its station (Platform fueling, 1.5.0, `api` stays 3): this machine's setting with the mod on; only the host's acts. Bryson's station and its diesel stand by default. |
 | `platformFuelGalPerMin` | int | The gallons a minute the stand passes, shared by the units at the stop (setting, default 100, 1.5.0). |
 | `minimumPressurePercent` | int | An engine needs at least this percent of working pressure to start, as well as what its train needs; 0 is off. |
-| `grateLimit` | int | The most coal the fire burns, lb per sq ft of grate an hour (setting, default 150). |
+| `grateLimit` | int | The most coal the fire burns, lb per sq ft of grate an hour (setting, default 150). A modern engine's fire (this mod's table marks it, the B-65) burns up to 249/150 of it while the Modern steam power setting is on; its `steamMaxLbPerHour` is its own. |
 | `bankedLevelPercent` | int | The pressure a banked fire holds, percent of working pressure (setting, default 45). |
 | `hotStandingLossPercent` | int | A hot fire's standing loss, percent of the boiler's own heat loss (setting, default 100). |
 | `litRelightPercent` | int | Coal for relighting a banked fire, percent of a cold start's per BTU (setting, default 70). |

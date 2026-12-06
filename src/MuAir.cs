@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace RealisticFuelUse
 {
-    // Since 1.6.0 the main reservoirs of diesel units running in multiple are joined, as their main reservoir equalizing pipe joins them
+    // The main reservoirs of diesel units running in multiple are joined, as their main reservoir equalizing pipe joins them
     // [E, not looked up], so every unit's compressor helps charge the train. In the game each locomotive's main reservoir feeds its own brake line and its own tender only:
     // a trailing unit's pump fills a reservoir nothing draws from.
     // WHAT IS MU: the game's own notion. A unit is in multiple when its MU switch is on (BaseLocomotive.IsMuEnabled, the car's Mu control key; the car window's MU
@@ -145,7 +145,7 @@ namespace RealisticFuelUse
         {
             if (!Live) return false;
             for (int i = 0; i < Unit.Count; i++)
-                if (ReferenceEquals(Source[i], source) && Unit[i].HasFuel && !Slug.Is(Unit[i].car) && Stands(Unit[i], source)) return true;   // 1.6.4: a slug makes no air
+                if (ReferenceEquals(Source[i], source) && Unit[i].HasFuel && !Slug.Is(Unit[i].car) && Stands(Unit[i], source)) return true;   // A slug makes no air
             return false;
         }
 

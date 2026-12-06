@@ -5,7 +5,7 @@ using Newtonsoft.Json.Linq;
 
 namespace RealisticFuelUse
 {
-    // Diesel start-up and shutdown sounds (0.5.3), game-free. The sounds are not ours: they come from an optional audio pack the player installs
+    // Diesel start-up and shutdown sounds, game-free. The sounds are not ours: they come from an optional audio pack the player installs
     // (a mod folder holding Audio/PrimeMoverConfig.json and a WAV named "Start up ..." and one named "Shutdown ..."). This file reads the WAV,
     // finds the packs, says which kind of engine a pack is for and which pack an engine gets, and detects the change that makes a sound.
     // SoundPlay.cs (src/SoundPlay.cs) plays them on the game's audio.

@@ -8,12 +8,12 @@ using Model.Definition.Data;
 
 namespace RealisticFuelUse
 {
-    // Oil firing, the game side (0.5.5). The game types a steam engine's fuel by a constant (SteamLocomotiveDefinition.FuelLoadId => "rr/coal"), so an oil-fired
+    // Oil firing, the game side. The game types a steam engine's fuel by a constant (SteamLocomotiveDefinition.FuelLoadId => "rr/coal"), so an oil-fired
     // engine is a definition this mod answers for: engines.json (or a pack's file, or the table) gives the engine's "fuel", and one postfix on that getter returns it
     // for those definitions alone. Every reader the game has (the burn, HasFuel, the Auto Engineer's fuel check, the alerter, the load inventories) follows the getter.
     // SteamLocomotiveDefinition.FuelLoadId (`public override string FuelLoadId => "rr/coal"`, the override of
     // LocomotiveDefinition.FuelLoadId), read on the definition object: the definition carries no identifier, so the answer is kept by the definition object
-    // itself (reference identity, as Designs does), filled once per world from IContentLibrary.AllCarDefinitionInfos (Designs' list, C46).
+    // itself (reference identity, as Designs does), filled once per world from IContentLibrary.AllCarDefinitionInfos (Designs' list).
     internal static class FuelOil
     {
         private static readonly Dictionary<object, string> NoOil = new Dictionary<object, string>(RefEq.Instance);
@@ -96,7 +96,7 @@ namespace RealisticFuelUse
             return null;
         }
 
-        // 0.6.0, fireless: a steam definition whose own data says it is fireless answers Fireless.LoadId (ashenmare/hp-steam) as its fuel. The mark is the definition itself
+        // Fireless: a steam definition whose own data says it is fireless answers Fireless.LoadId (ashenmare/hp-steam) as its fuel. The mark is the definition itself
         // (no tender, exactly one water slot and one hp-steam slot), not a list this mod builds: the game validates a definition when its pack loads, before any world, any
         // settings and any list of ours exist, and asks FuelLoadId then (SteamLocomotiveDefinition.ValidateFuelSlots), so the answer must be there from the first call.
         // SteamLocomotiveDefinition.Validate calls ValidateFuelSlots, which for a definition with no tender wants exactly 2 slots

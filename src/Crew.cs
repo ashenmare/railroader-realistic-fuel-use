@@ -3,20 +3,20 @@ using System.Runtime.CompilerServices;
 
 namespace RealisticFuelUse
 {
-    // The Auto Engineer's notch timer (0.5.3, game bug 13), game-free, for diesel locomotives only (a steam engine's regulator is never held). The planner (RolloutActionSet) lets a throttle step
+    // The Auto Engineer's notch timer (game bug 13), game-free, for diesel locomotives only (a steam engine's regulator is never held). The planner (RolloutActionSet) lets a throttle step
     // happen only when the plan's clock has passed the actuator's NotchAllowedAtT, and after a step it sets that to t + 2 s;
     // but every replan (about every half second) starts its plan with NotchAllowedAtT = 0, so the 2 s are forgotten and the next
     // replan steps again: the throttle walks 0 to 8 in about four seconds. The brakes carry their real seconds into each plan
     // (SecondsUntilDeepenAllowed and ReleaseAllowedAtT); this carries the real seconds since the throttle last changed the same way.
     // The rule: NotchAllowedAtT = max(0, 2 - secondsSinceTheLastChange - DecisionLatency).
-    // 1.6.5: that one clock gates ThrottleUp AND ThrottleDown in the game's list, so a held plan could not lower the notch and braked instead
+    // That one clock gates ThrottleUp AND ThrottleDown in the game's list, so a held plan could not lower the notch and braked instead
     // (a player's lone SW1). A crew notches down at once: while this timer owns a plan, CrewHooks offers ThrottleDown where only the clock withheld it; only a step UP waits.
     internal static class Notch
     {
         // RolloutActuatorTiming.NotchSlewIntervalSeconds, a public const float of 2, is the planner's own
         // notch interval (the game sets NotchAllowedAtT = t + 2 after a throttle action, the same number as a literal).
         internal const float IntervalSeconds = 2f;
-        // Since 0.5.5: the "Notch delay" setting, whole seconds, the game's 2 s to 10 s. A saved file can hold anything: Seconds takes it to a whole number in range (a NaN is 2).
+        // The "Notch delay" setting, whole seconds, the game's 2 s to 10 s. A saved file can hold anything: Seconds takes it to a whole number in range (a NaN is 2).
         internal const int MinDelay = 2, MaxDelay = 10;
         internal static int Seconds(double v)
         {
@@ -38,7 +38,7 @@ namespace RealisticFuelUse
             internal float AeUntil = float.NegativeInfinity;    // the planner asked about this engine up to this fixed time
             internal string Id;                                 // the car's id, noted when the planner asks (for the debug log)
             internal float LoggedT = float.NaN;                 // the change a hold was last logged for
-            internal float DownLoggedT = float.NaN;             // 1.6.5: the change a down step offered inside the delay was last logged for
+            internal float DownLoggedT = float.NaN;             // The change a down step offered inside the delay was last logged for
         }
 
         private static ConditionalWeakTable<object, Rec> _recs = new ConditionalWeakTable<object, Rec>();
@@ -52,7 +52,7 @@ namespace RealisticFuelUse
             m.Interval = interval;
         }
         internal static float IntervalOf(object search) => search != null && _marks.TryGetValue(search, out Mark m) ? m.Interval : IntervalSeconds;
-        // 1.6.5: a plan the timer owns (a diesel's, the setting on, the host), marked as its search begins and keyed by that search's own action buffer (RolloutSearch._actionBuffer, one per
+        // A plan the timer owns (a diesel's, the setting on, the host), marked as its search begins and keyed by that search's own action buffer (RolloutSearch._actionBuffer, one per
         // search, the array both of its RolloutActionSet.Enumerate calls fill), so the call that lists a node's actions knows its plan without the search. Unmarked: not ours, the game's list.
         // Pending: the root offered a down step inside the delay and the debug line waits for the plan's choice (written as the same search begins its next plan).
         internal sealed class Plan
@@ -74,7 +74,7 @@ namespace RealisticFuelUse
         // the planner's two calls: BeginTick stashes the seconds, RolloutSearch.Begin takes them
         private static bool _has;
         private static float _stash;
-        private static Rec _stashRec;   // 1.6.5: the engine's record beside the seconds (the debug line's id and its once-a-change pacing)
+        private static Rec _stashRec;   // The engine's record beside the seconds (the debug line's id and its once-a-change pacing)
         internal static float LastStash = float.NaN;   // the last value stashed (gate evidence)
         internal static int Stashes;
 
@@ -142,7 +142,7 @@ namespace RealisticFuelUse
         // The start: the game's own starting loop writes the notch it wants every half second with no timer.
         // A diesel gets the same rule going UP: held while the interval since the last change hasn't passed, else one notch toward the wanted one. Closing the
         // throttle in the start loop (a wanted notch at or under the one it is on) is never held: the game's own figure goes through. (The planner's own closes:
-        // since 1.6.5 a plan this timer owns may step down at any replan, CrewHooks.Offer; the game's own clock would gate a close notch by notch too.)
+        // a plan this timer owns may step down at any replan, CrewHooks.Offer; the game's own clock would gate a close notch by notch too.)
         internal static float StartLimit(float current, float want, float since, float latency) => StartLimit(current, want, since, latency, IntervalSeconds);
         internal static float StartLimit(float current, float want, float since, float latency, float interval)
         {

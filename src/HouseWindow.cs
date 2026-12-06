@@ -55,6 +55,7 @@ namespace RealisticFuelUse
             HouseReader.Reset();
             HouseTable.Reset();
             HouseWindow.Reset();
+            try { CurveWindow.Reset(); } catch (Exception) { }   // the performance curves window is the Engine House's second window: nothing of the last world's is kept either
         }
 
         // The "Engine House button" setting, changed in Preferences > Mods: shown or hidden at once.
@@ -278,6 +279,8 @@ namespace RealisticFuelUse
                 row.AddButton("Shut down", () => Bulk("Shut down", Requests.ShutDown));
                 row.AddButton("Auto on", () => Bulk("Auto start-stop on", Requests.AutoOn));
                 row.AddButton("Auto off", () => Bulk("Auto start-stop off", Requests.AutoOff));
+                row.Spacer(16f);
+                row.AddButton("Curves", () => Guard("the curves button", CurveWindow.OpenSelected)).Tooltip("Performance curves", "Pull, power and steam against speed.");
             });
             if (c.Fire)
                 b.HStack(row =>

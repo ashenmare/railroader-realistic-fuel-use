@@ -14,12 +14,12 @@ using Track;
 
 namespace RealisticFuelUse
 {
-    // Locomotives that ARRIVE (0.6.0, the game side; the decisions are in Arrival.cs). 1.3.0: at DELIVERY, not at the order. One host-only prefix on TrainController.PlaceTrain (the public
+    // Locomotives that ARRIVE (the game side; the decisions are in Arrival.cs). At DELIVERY, not at the order. One host-only prefix on TrainController.PlaceTrain (the public
     // overload the interchange's delivery calls through IndustryContext.FulfillConcreteGroups and TrainPlacementHelper), and nothing else: for each descriptor whose car is still in its
     // bardo and is part of a PURCHASE (its interchange's BardoSchedule group has PaidAmount above 0: the shop's order and the Used Equipment lot's both file one, a loader's load-return, a
     // repair's return and a car placed from the map file none), the CURRENT settings are written into the descriptor, which the game then fills (ApplyInitialSlotContents writes a load only
     // where the descriptor has no "load.N" key) and applies to the car (CreateCarIfNeeded: KeyValueObject.ApplyValues(descriptor.Properties)). Orders made days earlier, under an older version
-    // of this mod, or before the mod was installed, arrive by the settings of the day they arrive; the 1.2.0 hook at CreateCarsInBardo (order time) is gone.
+    // of this mod, or before the mod was installed, arrive by the settings of the day they arrive, never those of the day they were ordered.
     // What it writes: (1) steam, "arrive cold" on and fire states on: a mark in the engine's state (the game second of the delivery), and on the engine's Rec if it has one, so its first host tick out
     // of the bardo seats it cold and dead (Seat, called from Steam.Tick); (2) steam, "partial" on: an explicit load of coal and of water in the fuel car's descriptor (the engine's own, or its
     // tender's, the next descriptor), each a random share of the slot's capacity; (3) a fireless engine, "arrive cold" on: its charge slot an explicit 0; (4) a diesel locomotive with a fuel slot,
@@ -52,7 +52,7 @@ namespace RealisticFuelUse
             On = true; Why = "";
         }
 
-        // The game's method as C115 describes it; null when it is, else what is not.
+        // Null when PlaceTrain, SteamLocomotive.hasTender and BardoSchedule.TryGetGroupContaining are as this hook needs them and PlaceTrain can be patched; else what is not.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static string Resolve(out MethodInfo m)
         {
@@ -100,7 +100,7 @@ namespace RealisticFuelUse
                     if (dieselPct >= 100 || !(def is LocomotiveDefinition dl)) continue;
                     int slot = SlotFor(def, dl.FuelLoadId);
                     if (slot < 0) continue;   // a slug has no tank
-                    if (Slug.KnownDef(descs[i].DefinitionInfo.Identifier)) continue;   // 1.6.4: a slug of Locomotive Traction has a 1 gallon slot and no engine: a definition seen to be a slug this world is left as it comes
+                    if (Slug.KnownDef(descs[i].DefinitionInfo.Identifier)) continue;   // A slug of Locomotive Traction has a 1 gallon slot and no engine: a definition seen to be a slug this world is left as it comes
                     float cap = def.LoadSlots[slot].CalculateMaximumCapacity(dl.FuelLoadId, def);
                     PutLoad(props, slot, dl.FuelLoadId, Arrival.Quantity(cap, dieselPct / 100.0));
                     n++;
@@ -109,7 +109,7 @@ namespace RealisticFuelUse
                 }
                 if (!(def is SteamLocomotiveDefinition sd)) continue;
                 bool hasTender = def.TryGetTenderIdentifier(out string _);   // the game's own rule for SteamLocomotive.hasTender
-                int fi = !hasTender ? i : TenderIndex(descs, i, def);   // 1.3.0: the engine's own tender by the game's pairing, either side of it
+                int fi = !hasTender ? i : TenderIndex(descs, i, def);   // The engine's own tender by the game's pairing, either side of it
                 CarDefinition fdef = fi >= 0 ? descs[fi].DefinitionInfo.Definition : null;
                 Dictionary<string, Value> fprops = fi >= 0 ? descs[fi].Properties : null;
                 bool fireless = FuelOil.IsFireless(sd);

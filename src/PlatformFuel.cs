@@ -13,7 +13,7 @@ using Newtonsoft.Json.Linq;
 
 namespace RealisticFuelUse
 {
-    // Platform fueling (since 1.5.0), using the diesel in the service tank like the water, the game side (the hose, the request and the split are Platform in src/Heater.cs).
+    // Platform fueling, using the diesel in the service tank like the water, the game side (the hose, the request and the split are Platform in src/Heater.cs).
     // While a train stands at a paired passenger stop (stopped 10 game seconds on the stop's spans, and every car coupled to one, the game's own PassengerStop.FindCars rule that StopWater uses), the fuel tanks of its
     // diesel locomotives and its steam heater cars are topped up from the diesel in the paired industry's storage, as the game's own diesel stand does it. The fuel is REAL: one RemoveFromStorage on the stand's
     // storage a step, and the tanks get what it returned, so an empty stand pumps nothing and no gallon is made. No money moves (the fuel was paid for on delivery). Host only; once a real second, from the same locomotive
@@ -26,7 +26,7 @@ namespace RealisticFuelUse
     // CarLoadLibrary.GetLoad(string) are public. Breaks if wrong: the stand is not found or the draw is refused and nothing is pumped (a failure is caught and the fueling stands down until the next world).
     // the stop of a pair: PassengerStop.Industry, set by IndustryDataLoader.CreatePassengerStop, the station's passengerStop "industry", Bryson's is bryson-house, its identifier "bryson",
     // its Spans and the stop test of the station steam (OpsController.AllPassengerStops, TrainController.GetCarsOnSpan, Car.StoppedDuration), Car.IsOwnedByPlayer (the game's loader skips others: onlyLoadPlayerCars), and the tank of a unit:
-    // its slot is the one requiring the load (Steam.SlotFor) with the capacity LoadSlotExtensions.CalculateMaximumCapacity(LoadSlot, string, Car) (C36). Breaks if wrong: no stop is found, or a tank is filled past what the game lets it hold.
+    // its slot is the one requiring the load (Steam.SlotFor) with the capacity LoadSlotExtensions.CalculateMaximumCapacity(LoadSlot, string, Car). Breaks if wrong: no stop is found, or a tank is filled past what the game lets it hold.
     internal sealed class PlatformPair
     {
         internal string Stop, Source, Load;   // the stop's industry id, the fuel's industry id, the load id
@@ -209,7 +209,7 @@ namespace RealisticFuelUse
             if (car is DieselLocomotive d)
             {
                 if (!(d.DefinitionInfo.Definition is LocomotiveDefinition ld) || ld.FuelLoadId != loadId) return false;
-                if (Slug.Is(d)) return false;   // 1.6.4: a slug has a 1 gallon slot and no engine to feed: the stand never fills it
+                if (Slug.Is(d)) return false;   // A slug has a 1 gallon slot and no engine to feed: the stand never fills it
             }
             else if (!HeaterCar.IsHeater(car)) return false;
             if (!car.IsOwnedByPlayer || car.IsInBardo) return false;

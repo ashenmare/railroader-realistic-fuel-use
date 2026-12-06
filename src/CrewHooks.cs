@@ -18,7 +18,7 @@ using KeyValue.Runtime;
 
 namespace RealisticFuelUse
 {
-    // 0.5.3: the Auto Engineer's notch timer (Notch, src/Crew.cs), the diesel smoke (SmokeModel, src/Smoke.cs) and the steam smoke (SteamSmokeModel, SteamSmokeHooks below) on the game.
+    // The Auto Engineer's notch timer (Notch, src/Crew.cs), the diesel smoke (SmokeModel, src/Smoke.cs) and the steam smoke (SteamSmokeModel, SteamSmokeHooks below) on the game.
     // Each is found and patched apart from the rest of the mod (like the whistle): one that can't be found or applied leaves the game's own
     // behavior for that feature and one log line, and the rest of the mod works. A throw in a hook gives the game its own behavior;
     // five and that feature is the game's for the session. Both stay vanilla while their setting is off (the hooks return first thing).
@@ -28,9 +28,9 @@ namespace RealisticFuelUse
         private const BindingFlags Inst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         private static int _crewFailures, _smokeFailures, _steamSmokeFailures;
         internal static bool CrewOn, SmokeOn, SteamSmokeOn;   // the patches are on
-        internal static bool ApplyOn;                          // 0.5.5: the planner's own step hold (RolloutSearch.Apply) follows the Notch delay
+        internal static bool ApplyOn;                          // The planner's own step hold (RolloutSearch.Apply) follows the Notch delay
         internal static MethodInfo BeginTickM, SearchBeginM, DieselThrottleSetM, UpdateSmokeM, SteamSmokeM, SearchApplyM;
-        internal static MethodInfo SearchExpandM, EnumerateM;   // 1.6.5: the down step's seam, RolloutSearch's two calls of RolloutActionSet.Enumerate
+        internal static MethodInfo SearchExpandM, EnumerateM;   // The down step's seam, RolloutSearch's two calls of RolloutActionSet.Enumerate
         internal static FieldInfo ActionBufferF;
 
         // the clocks: the game's fixed clock and fixed step, and its frame step; tools/gamecheck replaces them (the natives don't run under plain mono)
@@ -66,7 +66,7 @@ namespace RealisticFuelUse
             SmokeClass.Reset();
             Lamps.Reset();
             Dead.Reset();
-            try { SoundPlay.ResetWorld(); }   // 0.5.3: the engine start and stop sounds (the packs read again, the clips made last world gone)
+            try { SoundPlay.ResetWorld(); }   // The engine start and stop sounds (the packs read again, the clips made last world gone)
             catch (Exception e) { Main.Log?.Warning("Realistic Steam and Fuel Use: the engine start and stop sounds are off for this world (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
         }
 
@@ -186,7 +186,7 @@ namespace RealisticFuelUse
             catch (Exception) { steamSmoke = false; }
         }
 
-        // 1.6.5, the down step (a crew notches down at once; only a step up waits the delay). The timer hides ThrottleDown along with ThrottleUp (both sit behind
+        // The down step (a crew notches down at once; only a step up waits the delay). The timer hides ThrottleDown along with ThrottleUp (both sit behind
         // t >= NotchAllowedAtT), so it never goes on without this: ResolveDown is part of the timer's own Resolve, and its two transpilers are in the timer's own patch group.
         // RolloutActionSet.Enumerate(in RolloutActuatorState, float t, float, float, bool, RolloutAction[]) public static int lists Hold, the brake
         // rungs, the release, the independent's rungs and the bail off, then, only while t >= state.NotchAllowedAtT, ThrottleUp and ThrottleDown when the throttle the plan
@@ -208,7 +208,7 @@ namespace RealisticFuelUse
                 && ProbeEnumerate();
         }
 
-        // the game's own Enumerate on one state at notch 2/8, released brakes, bailed off, looked at by throttle KIND only (1.6.6): with the clock 1 s ahead, no ThrottleUp and no
+        // the game's own Enumerate on one state at notch 2/8, released brakes, bailed off, looked at by throttle KIND only: with the clock 1 s ahead, no ThrottleUp and no
         // ThrottleDown anywhere in the list; with it over, exactly one ThrottleUp to 3/8 and exactly one ThrottleDown to 1/8, wherever they sit. Whatever else the list holds (an action
         // another mod's postfix on Enumerate appends, on both runs) is ignored, so such a postfix does not take the timer off. NoInlining: it names the game's types and runs inside Resolve's try.
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -246,8 +246,8 @@ namespace RealisticFuelUse
                 RuntimeHelpers.PrepareMethod(typeof(CrewHooks).GetMethod(nameof(AfterDieselThrottle), BindingFlags.Static | BindingFlags.NonPublic).MethodHandle);
                 RuntimeHelpers.PrepareMethod(typeof(CrewHooks).GetMethod(nameof(EnumerateRoot), BindingFlags.Static | BindingFlags.NonPublic).MethodHandle);
                 RuntimeHelpers.PrepareMethod(typeof(CrewHooks).GetMethod(nameof(EnumerateNode), BindingFlags.Static | BindingFlags.NonPublic).MethodHandle);
-                // 1.6.5: the down step first, so a body that isn't as expected stops the group before the timer's own hooks go on (the group then takes all of them off anyway).
-                // 1.6.6: the seam no longer throws from inside the transpiler (Harmony runs it again whenever another mod patches the method); it leaves the body alone and sets
+                // The down step first, so a body that isn't as expected stops the group before the timer's own hooks go on (the group then takes all of them off anyway).
+                // The seam no longer throws from inside the transpiler (Harmony runs it again whenever another mod patches the method); it leaves the body alone and sets
                 // SeamFault, which is read here, right after this mod's own Patch calls.
                 _seamWatch = false; SeamFault = null;
                 harmony.Patch(SearchBeginM, transpiler: Of(nameof(RootSeam)));
@@ -282,18 +282,16 @@ namespace RealisticFuelUse
             });
         }
 
-        // 1.4.0: the engines' lamps, found and patched apart from the rest (a failure leaves the game's own lamps and one log line)
+        // The engines' lamps, found and patched apart from the rest (a failure leaves the game's own lamps and one log line)
         internal static void PatchLamps(Harmony harmony) { Lamps.Patch(harmony); Dead.Patch(harmony); }
 
-        private static bool PatchGroup(Harmony harmony, string what, MethodInfo[] own, Action patch)   // own: this group's methods, the only ones a failure takes off
+        private static bool PatchGroup(Harmony harmony, string what, MethodInfo[] own, Action patch)   // own: this group's methods (named for the log's sake; nothing is taken off after a failure)
         {
             try { patch(); return true; }
             catch (Exception e)
             {
                 try { Main.Log?.Warning("Realistic Steam and Fuel Use: " + what + " stays the game's own (its hooks wouldn't go on; the rest of the mod works): " + PathClean.CleanText(e.Message)); } catch (Exception) { }
-                foreach (MethodInfo m in own)
-                    try { if (m != null) harmony.Unpatch(m, HarmonyPatchType.All, harmony.Id); } catch (Exception) { }
-                return false;
+                return false;   // what went on stays and does nothing (nothing is ever unpatched, src/PatchOnce.cs): the group's live flag stays false, so every body of it returns at once
             }
         }
 
@@ -312,11 +310,12 @@ namespace RealisticFuelUse
             catch (Exception e) { CrewFailed("the notch timer's note of a throttle change", e); }
         }
 
-        private static void AfterDieselThrottle(DieselLocomotiveControl __instance, float __0) => Wrote(__instance, __0);
+        private static void AfterDieselThrottle(DieselLocomotiveControl __instance, float __0) { if (!Switch.Live) return; Wrote(__instance, __0); }
 
         // The planner begins a replan: its engine's real seconds since its throttle last changed, for RolloutSearch.Begin to take.
         private static void BeforeBeginTick(ref RolloutControllerInputs __0)
         {
+            if (!Switch.Live) return;
             Notch.ClearStash();
             if (!CrewLive) return;
             try
@@ -344,6 +343,7 @@ namespace RealisticFuelUse
         // ____actionBuffer is the search's own RolloutSearch._actionBuffer (by name, Harmony's field injection): the key the down step's seam knows the plan by.
         private static void BeforeSearchBegin(RolloutSearch __instance, ref RolloutActuatorState __1, RolloutAction[] ____actionBuffer)
         {
+            if (!Switch.Live) return;
             bool took = Notch.Take(out float allowed);
             Notch.Rec rec = Notch.TakeRec();
             try
@@ -353,18 +353,18 @@ namespace RealisticFuelUse
                 bool ours = took && CrewLive;
                 // this search's interval for the whole plan (Begin and the Pumps after it): the setting when it is a diesel's plan with the timer on, else the game's
                 Notch.MarkSearch(__instance, ours ? Interval() : Notch.IntervalSeconds);
-                Notch.MarkPlan(____actionBuffer, ours, rec);   // 1.6.5: and whether its down step is the crew's (at once) or the game's (behind the clock)
+                Notch.MarkPlan(____actionBuffer, ours, rec);   // And whether its down step is the crew's (at once) or the game's (behind the clock)
                 if (!ours) return;
                 __1.NotchAllowedAtT = allowed;
             }
             catch (Exception e) { CrewFailed("the notch timer", e); }
         }
 
-        // ---- 1.6.5: the down step ----
+        // ---- the down step ----
 
         // RolloutSearch.Begin's and Expand's one call of RolloutActionSet.Enumerate each, changed in place to EnumerateRoot and EnumerateNode: the same parameters, the same int back,
         // so the stack and every label stay as the game's. The shape is checked when the patch goes on: exactly one such call, its last argument the search's own _actionBuffer
-        // (ldarg.0; ldfld _actionBuffer just before it). Otherwise (1.6.6) the transpiler returns the instructions UNCHANGED and sets SeamFault: it never throws, because Harmony runs it
+        // (ldarg.0; ldfld _actionBuffer just before it). Otherwise the transpiler returns the instructions UNCHANGED and sets SeamFault: it never throws, because Harmony runs it
         // again on the method whenever any other mod patches it later, and a throw would land inside that mod's Patch call. The group reads SeamFault right after its own Patch calls
         // (SeamCheck throws there, so the timer's whole group stays off, as before); a run after that on a body that no longer fits switches the timer's live flag off and says so once
         // (a timer that hides ThrottleDown never runs without the seam).
@@ -401,10 +401,17 @@ namespace RealisticFuelUse
         }
 
         // the game's list, then the crew's down step. Begin's (the root, t 0: the plan's real decision) and Expand's (each node the search grows).
+        // (the master gate in each: an unloaded mod's transpiled call stays in the game's method and hands back the game's own list, src/PatchOnce.cs)
         private static int EnumerateRoot(in RolloutActuatorState state, float t, float deepestUsefulPipePsi, float segmentSeconds, bool allowPower, RolloutAction[] actions)
-            => Offer(RolloutActionSet.Enumerate(in state, t, deepestUsefulPipePsi, segmentSeconds, allowPower, actions), in state, t, deepestUsefulPipePsi, segmentSeconds, allowPower, actions, true);
+        {
+            int n = RolloutActionSet.Enumerate(in state, t, deepestUsefulPipePsi, segmentSeconds, allowPower, actions);
+            return Switch.Live ? Offer(n, in state, t, deepestUsefulPipePsi, segmentSeconds, allowPower, actions, true) : n;
+        }
         private static int EnumerateNode(in RolloutActuatorState state, float t, float deepestUsefulPipePsi, float segmentSeconds, bool allowPower, RolloutAction[] actions)
-            => Offer(RolloutActionSet.Enumerate(in state, t, deepestUsefulPipePsi, segmentSeconds, allowPower, actions), in state, t, deepestUsefulPipePsi, segmentSeconds, allowPower, actions, false);
+        {
+            int n = RolloutActionSet.Enumerate(in state, t, deepestUsefulPipePsi, segmentSeconds, allowPower, actions);
+            return Switch.Live ? Offer(n, in state, t, deepestUsefulPipePsi, segmentSeconds, allowPower, actions, false) : n;
+        }
 
         // where the game lists the same state again with its clock over (one buffer: the planner runs on the main thread, one call at a time); nested, so CrewHooks itself keeps no
         // field of a game type
@@ -415,7 +422,7 @@ namespace RealisticFuelUse
         // (t >= NotchAllowedAtT: it listed ThrottleDown itself when it could) or the throttle is shut: the inner loop's whole cost then is this compare. Else, for a plan this timer
         // owns only (marked at Begin; a steam engine's, a probe's, a client's or the setting off are never marked), the game lists the same state again with its clock over (m entries,
         // through the same patched Enumerate, so the same extras) and the ThrottleDown found in that list BY KIND, the first one, is appended: the game's own test (its throttle over
-        // 0.001 once its own brake rule is applied) and the game's own action (one eighth down). The old 1.6.5 checks (the last entry; m > n; m <= n + 2)
+        // 0.001 once its own brake rule is applied) and the game's own action (one eighth down). The old checks (the last entry; m > n; m <= n + 2)
         // counted on the game's list being the whole list. What holds now, whatever a foreign postfix adds: the list this plan already has (actions[0..n)) holds no ThrottleDown, or
         // nothing is added (never twice); only a ThrottleDown is copied, never a ThrottleUp (that stays withheld); the write is only ever at index n < actions.Length, and when the
         // buffer is full (n >= its length: another mod filled it) nothing is added and one warning says why. The game's held list has at most 10 entries (no throttle action)
@@ -468,6 +475,7 @@ namespace RealisticFuelUse
         // will have it, so the plan never counts on a step the crew won't make.
         private static void AfterApply(RolloutSearch __instance, ref RolloutActuatorState __result, ref RolloutAction __1, float __2)
         {
+            if (!Switch.Live) return;
             try
             {
                 if (__1.Kind != RolloutActionKind.ThrottleUp && __1.Kind != RolloutActionKind.ThrottleDown) return;
@@ -478,7 +486,7 @@ namespace RealisticFuelUse
         }
 
         // whatever BeginTick did, nothing it stashed can reach another caller of RolloutSearch.Begin (the probe's)
-        private static void EndBeginTick() { Notch.ClearStash(); }
+        private static void EndBeginTick() { if (!Switch.Live) return; Notch.ClearStash(); }
 
         // The start: the game's own starting loop asks for the notch it wants every half second with no timer;
         // a diesel gets the same rule, one notch toward it each interval. Called from Hooks.AfterStartThrottle with the game's figure.
@@ -604,7 +612,7 @@ namespace RealisticFuelUse
         internal static void Feed(SteamLocomotive loco, Rec r, bool fire, bool host, KeyValueObject kv, int mode, double pf, double dt)
         {
             bool smoke = CrewHooks.SteamSmokeLive;
-            if (!fire || !(smoke || FireboxDoor.On || FireGlow.On) || r.Grate <= 0) { r.SmokeOn = false; return; }   // the firings are counted for the smoke, the firebox door (0.5.3) and the glow (0.5.4), each by its own setting
+            if (!fire || !(smoke || FireboxDoor.On || FireGlow.On) || r.Grate <= 0) { r.SmokeOn = false; return; }   // the firings are counted for the smoke, the firebox door and the glow, each by its own setting
             r.SmokeOn = smoke;
             r.SmokeKind = mode;
             double coal;

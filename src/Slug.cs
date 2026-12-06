@@ -5,17 +5,17 @@ using System.Runtime.CompilerServices;
 
 namespace RealisticFuelUse
 {
-    // 1.6.4: is this unit a slug? A slug is a cabless unit with traction motors and no engine of its own, fed by the diesel it is coupled to. The plain game has no such idea: the
+    // Is this unit a slug? A slug is a cabless unit with traction motors and no engine of its own, fed by the diesel it is coupled to. The plain game has no such idea: the
     // mod Locomotive Traction makes one, and answers it in its public API, TetzsDieselTraction.Api.IsSlug(Model.Car) (public static bool). It is bound here by reflection, once
     // per world load, the way LtLoad binds EngineLoadMeaning: the assembly named TetzsDieselTraction, its type TetzsDieselTraction.Api, a public static method IsSlug that returns
     // bool and takes one parameter of type Model.Car. Anything else (no such mod, a missing or changed member, an answer that throws) means "not a slug": one log line when the mod is
     // there but the member is not as expected, never a throw, nothing changes for any unit. No type of that mod is named, and this class names no game type (the car is an object).
-    // Only a "yes, a slug" is kept for the life of the world, in a weak table keyed by the car (1.6.6): a "no" is never kept, because the other mod fills in its own answer when it
+    // Only a "yes, a slug" is kept for the life of the world, in a weak table keyed by the car: a "no" is never kept, because the other mod fills in its own answer when it
     // sets a unit up, so a car asked before that would keep a wrong no for the world. The ask is on every locomotive's once-a-second step, the air looks and the tie-down, and the
     // call is a delegate made once (the other mod's own test is one dictionary lookup), so a car that is no slug costs that call and nothing allocated; the first ask of a slug
     // allocates its small box once. A throw is not kept (asked again next time), and logged once.
-    // the assembly named TetzsDieselTraction (any loaded one) has the type TetzsDieselTraction.Api with a public static bool IsSlug(Model.Car) (the keeper's check of its 2.12.0 source).
-    // Breaks if wrong: a slug is taken for an engine again (1.6.3): it is auto stopped, which stops its own prime mover, and it keeps a train untied.
+    // the assembly named TetzsDieselTraction (any loaded one) has the type TetzsDieselTraction.Api with a public static bool IsSlug(Model.Car) (checked against version 2.12.0 of that mod).
+    // Breaks if wrong: a slug is taken for an engine again: it is auto stopped, which stops its own prime mover, and it keeps a train untied.
     internal static class Slug
     {
         private static Caller _call;   // the bound IsSlug as a delegate, null when there is none
@@ -76,7 +76,7 @@ namespace RealisticFuelUse
             bool yes;
             try { yes = call.Call(car); Asked++; }
             catch (Exception) { Main.WarnOnce("slug-throw", "Realistic Steam and Fuel Use: Locomotive Traction's IsSlug threw, the unit is taken as no slug (logged once)"); return false; }
-            if (yes) { try { _seen.Add(car, new Box { Yes = true }); } catch (ArgumentException) { } }   // a no is never kept (1.6.6)
+            if (yes) { try { _seen.Add(car, new Box { Yes = true }); } catch (ArgumentException) { } }   // a no is never kept
             return yes;
         }
 

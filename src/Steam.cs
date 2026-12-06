@@ -37,64 +37,60 @@ namespace RealisticFuelUse
         internal double IdleRatio = double.NaN, TopRpm;   // diesel: the idle rpm over the full-throttle rpm, and the full-throttle rpm, from the definition's notch table (the aux load follows rpm)
         internal float[] NotchRpm;
         internal int LtMeaning = -1; internal double LtMeaningAt = double.NaN;   // diesel: what Tetz's Diesel Traction says this car's engine load holds (LtLoad.Meaning), asked again every 60 game seconds
-        // 0.6.0, fireless: the store's own most pressure (Pmax stays the engine's working one, the reducer's), whether the engine is one, and the slot's quantity as this mod last wrote or saw it
+        // Fireless: the store's own most pressure (Pmax stays the engine's working one, the reducer's), whether the engine is one, and the slot's quantity as this mod last wrote or saw it
         internal bool Fireless;
         internal double Pcap, QLast = double.NaN;
-        // 0.6.0, steam from a hot engine (Warm.cs): the receiver's switch (the saved "hs"), the steam this engine as a donor owes its balance (lb, taken as auxiliary steam at its next step),
+        // Steam from a hot engine (Warm.cs): the receiver's switch (the saved "hs"), the steam this engine as a donor owes its balance (lb, taken as auxiliary steam at its next step),
         // the last second's give and take (lb an hour, for the Fire tab and the log), the partner's number as last written, and the why of the last stop
         internal bool ShareOn;
-        internal double GiveDebt;   // 0.6.0, host: steam a receiver took that the donor has not paid yet (a skip: the donor stepped first, the receiver's take of the whole jump came after)
-        internal double WarmBtuH, WarmDPsi;   // 0.6.0, host: the heat a hose put into the store this second (BTU an hour), and the psi that rose with it before the balance step (so RateU counts it)
+        internal double GiveDebt;   // Host: steam a receiver took that the donor has not paid yet (a skip: the donor stepped first, the receiver's take of the whole jump came after)
+        internal double WarmBtuH, WarmDPsi;   // Host: the heat a hose put into the store this second (BTU an hour), and the psi that rose with it before the balance step (so RateU counts it)
         internal double GivePend, GiveRate, TakeRate, ShareTotal, Draft, PubShareRate, GiveUsed, PubShareAt = double.NegativeInfinity;
         internal bool Generated;   // host: the last balance step had a fire with coal and water (the donor's spare steam, Share.Spare); GiveUsed: the hose's lb an hour inside that step's draw
         internal string SharePartner = "", GivePartner = "";
         internal SteamLocomotive ShareDonor;   // the donor this receiver was last served by
         internal int ShareWhy = -1;
-        // 0.6.0, passenger heat (PaxHeat.cs): this engine can heat now (set each second), its line pressure, the steam its cars draw (lb an hour, line loss in), the diesel an hour of its generator,
+        // Passenger heat (PaxHeat.cs): this engine can heat now (set each second), its line pressure, the steam its cars draw (lb an hour, line loss in), the diesel an hour of its generator,
         // the cars it heats and the air they were worked at, the cars as of its last second (and the next one's, swapped), its id on their rows, and what was last written for a client
         internal bool HeatReady;
         internal bool HeatHeld, HeatHeldLogged;   // diesel, host: auto stop is held back because the generator heats cars (AutoStop.HeatHolds); and that was said in the debug log
         internal double HeatPsig, HeatLbH, HeatGalH, HeatOutF, ShownHeat = -1, ShownHeatGal = -1, ShownHeatAt = double.NegativeInfinity;
         internal int HeatCars, HeatFreeCars, HeatGen, ShownHeatCars = -1;
-        // 0.6.0 round 3, the steam generator (GenTank.cs, PaxHeat.cs): this second's ceiling in lb an hour (infinity for a boiler, whose pressure is its limit), the cars that engine's line
+        // The steam generator (GenTank.cs, PaxHeat.cs): this second's ceiling in lb an hour (infinity for a boiler, whose pressure is its limit), the cars that engine's line
         // leaves short, why it heats nothing (Heat.Why*), what was last written for a client, and, for a diesel, its model's ceiling and tank (set once, every machine), the tank's level
         // in gallons (NaN: not known yet, read as full), the level last written, and the weight adjustment last applied to the car
         internal double HeatCap = double.PositiveInfinity, GenCapLbH, GenTankGal, GenGal = double.NaN, GenWritten = double.NaN, GenAppliedLb, ShownHeatCap = -1;
-        internal bool HeatCutOn, Working;   // 1.0.0: the heat is held cut for the grade (HeatCut.Step); the cylinders drew steam in the last second
+        internal bool HeatCutOn, Working;   // The heat is held cut for the grade (HeatCut.Step); the cylinders drew steam in the last second
         internal double HeatCutF = 1.0, HeatCutIdle;   // the factor on the heat now, and the seconds since the engine last worked
         internal int HeatShort, HeatWhy, ShownHeatShort = -1, ShownHeatWhy = -1;
         internal bool GenWeightRow;
-        internal double GenCapWritten = double.NaN;   // 1.1.0: the tank capacity as last written to the car's GenCapKey
+        internal double GenCapWritten = double.NaN;   // The tank capacity as last written to the car's GenCapKey
         internal Car[] HeatServed, HeatServedNext;
         internal string HeatId;
         internal bool Dynamo, AutoSuperheat;
-        internal double HeatLogT = double.NaN;    // 1.6.2: the game second of this heat source's last "heat" debug line (one a game minute while it serves cars)
-        internal int FanLogged;                   // 1.6.2: the fans' state last seen for the debug line (0 not seen, 1 stopped, 2 turning)
+        internal double HeatLogT = double.NaN;    // The game second of this heat source's last "heat" debug line (one a game minute while it serves cars)
+        internal int FanLogged;                   // The fans' state last seen for the debug line (0 not seen, 1 stopped, 2 turning)
         internal int PlumeWait;                   // calls of Dead.Plume left before a model that had no whistle controller is searched again
-        internal bool ChuffDead; internal object PlumeCtl;   // 1.4.0: no working steam (HasFuel false by this mod's rule): the exhaust beats are silent (Dead); the whistle controller found for the plume
-        internal bool LampsDark; internal object LampTender;   // 1.4.0: the engine's dynamo does not run, so its electric lamps are dark (Lamps), and the tender car they cover
+        internal bool ChuffDead; internal object PlumeCtl;   // No working steam (HasFuel false by this mod's rule): the exhaust beats are silent (Dead); the whistle controller found for the plume
+        internal bool LampsDark; internal object LampTender;   // The engine's dynamo does not run, so its electric lamps are dark (Lamps), and the tender car they cover
         internal SteamEngine[] Engines;
         internal Factor Factor;
         internal readonly Rolling Roll = new Rolling();
-        internal readonly ChargeWatch Fill = new ChargeWatch();   // 0.6.0 round 2, a fireless engine: the slot being filled from outside (the charging point), every machine
+        internal readonly ChargeWatch Fill = new ChargeWatch();   // A fireless engine: the slot being filled from outside (the charging point), every machine
         internal readonly Pending Pend = new Pending();
         internal double LastT = double.NaN;
         internal double DrawCoal, DrawWater, DrawFuel;          // host: this second's draw, per hour
         internal double ShownCoal = -1, ShownWater = -1, ShownFuel = -1, ShownAt = double.NegativeInfinity;
         internal LocomotiveAirSystem Air;
         internal float AirRate = float.NaN;                      // the game's own compressorRate, put back when done
-        internal bool PumpAsked, PumpHas;                        // 1.6.0: the engine's pumps (Burn.Pump.TryFit), asked once
+        internal bool PumpAsked, PumpHas;                        // The engine's pumps (Burn.Pump.TryFit), asked once
         internal Burn.Pump.Fit Pump;
         internal float PumpIdleRpm = float.NaN, PumpTopRpm = float.NaN;   // a diesel's idle and top notch RPM (its definition's notchRpm), read with the fit
-        internal double PfNow = double.NaN;                      // 1.4.0: the boiler's pressure fraction as of the last once-a-second step, p over Pmax held to 0..1 (Api.PressureFraction)
+        internal double PfNow = double.NaN;                      // The boiler's pressure fraction as of the last once-a-second step, p over Pmax held to 0..1 (Api.PressureFraction)
         internal IDisposable RequestObserver, OrdersObserver;
-        internal int WantMph;   // steam: the speed of an Auto Engineer order given while the fire couldn't move it (Relight)
-        internal double WantT;  // the game clock when it was remembered (Relight expires it)
-        internal int SavedWant, SavedWantAt;   // 1.3.0, host: the wm and wt in the engine's saved data as last written or read (0: none), so a change is one write and a save carries the wait
         internal double IdleSince = double.NaN;   // diesel, host: the game second its idle spell began (AutoStop.Track); NaN while off or unknown
         internal float IdleMark = float.NaN;      // diesel, host: the game's _idleTimerLastReset as last seen; NaN until first seen; re-read after our own stop and start
-        internal bool ModelIn;                    // diesel, host: the engine's model was loaded at the last tick (1.6.2: the tick that first finds it loaded is not a touch, AutoStop.Touched)
-        // 0.1.4
+        internal bool ModelIn;                    // diesel, host: the engine's model was loaded at the last tick (the tick that first finds it loaded is not a touch, AutoStop.Touched)
         internal int[] EngineIdx;                // each Engines entry's engine set index (BaseLocomotive.DriverWheelStates)
         internal double DrawSteam, DrawMaking;   // host: steam used and made now, per hour
         internal double ShownSteam = -1, ShownMaking = -1;
@@ -103,23 +99,23 @@ namespace RealisticFuelUse
         internal float HornV;                    // host: the horn value since HornT (game seconds); HornAcc: horn-seconds since the last tick
         internal double HornT = double.NaN, HornAcc;
         internal IDisposable HornObserver;
-        // 0.2.0: the heat balance
+        // The heat balance
         internal Boiler B;                       // the boiler's numbers (Make)
         internal BoilerState S;                  // host: the boiler now
         internal bool Known;                     // host: S read from the save this session
         internal double RateU;                   // host: psi an hour the pressure moves at, averaged (Balance.Smooth)
         internal BalanceOut Last;                // host: the last step's rates
-        internal EtaAvg Eta;                     // 1.4.0, host: the net heat and the hose's heat averaged for the time to move and to full (EtaAvg)
-        internal double Pull = 1.0;              // host: the share of the pull the steam on hand allows (1 - Last.Short; 0.4.2 round F), 1 with fire states off
+        internal EtaAvg Eta;                     // Host: the net heat and the hose's heat averaged for the time to move and to full (EtaAvg)
+        internal double Pull = 1.0;              // host: the share of the pull the steam on hand allows (1 - Last.Short), 1 with fire states off
         internal double Ihp, SteamRate;          // host: indicated hp now, and the steam per ihp-hour chosen for it
         internal double PubP = double.NaN, PubAt, PubU, PubT;   // host: the boiler as last written
         internal double PubM = double.NaN;   // the coal on the grate as last written (lb a sq ft)
-        // 0.5.3, the steam smoke (every machine; SteamSmokeHooks.Feed sets them once a second, the chuff controller's postfix reads them): whether the fire is
+        // The steam smoke (every machine; SteamSmokeHooks.Feed sets them once a second, the chuff controller's postfix reads them): whether the fire is
         // read at all (fire states on), the mode, the coal burned a sq ft of grate an hour, the pressure share, the coal burned not yet a firing (the
         // fireman fires as the coal goes), the game seconds since the last firing (NaN: none yet), the puff left at the real time it was last set, and
         // the first-sight and case marks for the debug log
         internal bool SmokeOn, SmokeSeen;
-        internal bool Stoker;      // 0.5.3: stoker-fed (Steam.StokerFed: engines.json's firing word, a switcher's notation, the weight on the drivers): no firings counted, so no firing puff and no firebox door
+        internal bool Stoker;      // Stoker-fed (Steam.StokerFed: engines.json's firing word, a switcher's notation, the weight on the drivers): no firings counted, so no firing puff and no firebox door
         internal string FiringWhy;   // which of the three decided (setting, switcher, weight), for the debug line
         internal int SmokeFired;   // the firings counted this session (the gate reads it)
         internal int SmokeKind = -1, SmokeCase = -1;
@@ -128,9 +124,15 @@ namespace RealisticFuelUse
         internal FireMode PubMode; internal int PubPace, PubN; internal bool PubLit, ForceWrite, PubBed, PubCarry;   // PubN: an Out bed's "N% left" step as last written (0 for none)
         internal bool CanMove = true;            // host: can start its train (Move); decided at a stand
         internal Tuning TuneSeen;                // the settings' numbers r.B was last worked with (Steam.Fresh)
+        internal bool Modern, SuperSeen;         // a modern engine (this mod's own table and SuperHook's sizes), and whether r.B was last worked as the modern boiler (Steam.Fresh)
+        internal string GrateFrom;               // where the grate came from: "data", "evaporative" or "total" (Burn.GrateFor)
+        // The booster (BoosterHook): whether this engine may have one (set once), cut in at the last physics step and whether there was a last step (every machine), its size, the load
+        // on its axle and its limit (lb, set once), and the pull it added at the last step (lb); both sizes are the shipped table's
+        internal bool BoostCan, BoostIn, BoostKnown;
+        internal double BoostLb, BoostAxle, BoostLimit, BoostPull;
         internal double Need = Move.MaxNeed, TeStart, Tons, Grade, ConsistAt = double.NegativeInfinity;
         internal string DefId;
-        // 0.3.0, the slack-aware start: the consist as the walk found it, the starting resistance it asks (lb), the group's pull at
+        // The slack-aware start: the consist as the walk found it, the starting resistance it asks (lb), the group's pull at
         // full pressure and at the pressures it has now (lb; NaN before the first walk), and this engine's working partners (its
         // multiple-unit group: steam and diesel) with each one's rated pull
         internal Consist Load;
@@ -138,7 +140,7 @@ namespace RealisticFuelUse
         internal int SlackSeen = -1;
         internal readonly List<BaseLocomotive> Partners = new List<BaseLocomotive>();
         internal readonly List<double> PartnerTe = new List<double>();
-        // 0.3.0, Hook Up (host): the multiple-unit source this engine follows (the walk's), its Auto Engineer orders on (an observer
+        // Hook Up (host): the multiple-unit source this engine follows (the walk's), its Auto Engineer orders on (an observer
         // of the game's own key), the record whose drop-down this engine works to (itself as the Auto Engineer's engine, or its
         // multiple-unit lead's; null: the game's own cutoff), the drop-down, the economical cutoff at its pressure, the most-pull
         // reverser per half mph (made once), and a gentle start's clock
@@ -156,50 +158,50 @@ namespace RealisticFuelUse
         internal double Crun = HookUp.CRun(120.0);
         internal float[] MostPull;
         internal double StartT = double.NaN, StartLast = double.NegativeInfinity;
-        // 0.3.0, the injector trick (host): the water borrowed as last written, and whether any was
+        // The injector trick (host): the water borrowed as last written, and whether any was
         internal double PubB; internal bool PubGb;
         // The fuel car the slots were found on, and its coal and water slots (-1: none requires it)
-        // 0.5.3, the firebox door (host; FireboxDoor.Step): the door's property key and where it was found (null: none), the definition looked at once, the model it was looked for on, whether
+        // The firebox door (host; FireboxDoor.Step): the door's property key and where it was found (null: none), the definition looked at once, the model it was looked for on, whether
         // WE opened it (in memory only: a door found open is never ours) and the real time of the last firing that kept it open
         internal string DoorKey, DoorSrc, DoorDefKey; internal bool DoorDefLooked, DoorUp; internal object DoorBody; internal double DoorAt;
-        // 0.5.4, the firebox glow (every machine; FireGlow.Step): the controllers found on the model and the body they were found on, whether the glow is the mod's now, the last factors written
+        // The firebox glow (every machine; FireGlow.Step): the controllers found on the model and the body they were found on, whether the glow is the mod's now, the last factors written
         // (colour, light, flicker; NaN: none yet or the game wrote its own since), the state last logged, and the real time of the last firing
         internal object GlowSet, GlowBody; internal bool GlowOn, GlowLooked; internal float GlowC = float.NaN, GlowL = float.NaN, GlowS = float.NaN; internal int GlowCase = -1; internal double GlowFlareT = double.NegativeInfinity;
-        // 0.5.4, the superheated upkeep's debug line is written once per engine and kind (repair) in each debug log
+        // The superheated upkeep's debug line is written once per engine and kind (repair) in each debug log
         internal int UpkeepRepairGen = -1;   // the debug log's generation (Main.DebugGen) each was last written in
-        internal int SoundLatch; internal object SoundHandle;   // 0.5.3 start-up and shutdown sounds (SoundEdge's latch; the playing source, SoundPlay)
-        internal object HoldPlayer; internal double HoldUntil;   // 0.5.3: the prime mover player turned off while the start-up sound plays (SoundPlay.HoldLoop), and the real time it is let go
-        internal double FanShare = 1.0; internal object FanSet, FanBody, FanLoco; internal bool FanLooked, FanSeeded, FanTouched;   // 1.3.0: the radiator fans' share of their own speed, the animators found on the loaded model and the model they were found on (Fans)
-        internal object SwapPlayer, SwapOrig, SwapProf, SwapSkip; internal float SwapVol = float.NaN;   // 0.5.3 round 2, the engine sound: the locomotive's prime mover audio player, the profile it had, the set's profile the mod put there, a player left alone, the volume applied (SoundPlay.Sync)
+        internal int SoundLatch; internal object SoundHandle;   // Start-up and shutdown sounds (SoundEdge's latch; the playing source, SoundPlay)
+        internal object HoldPlayer; internal double HoldUntil;   // The prime mover player turned off while the start-up sound plays (SoundPlay.HoldLoop), and the real time it is let go
+        internal double FanShare = 1.0; internal object FanSet, FanBody, FanLoco; internal bool FanLooked, FanSeeded, FanTouched;   // The radiator fans' share of their own speed, the animators found on the loaded model and the model they were found on (Fans)
+        internal object SwapPlayer, SwapOrig, SwapProf, SwapSkip; internal float SwapVol = float.NaN;   // The engine sound: the locomotive's prime mover audio player, the profile it had, the set's profile the mod put there, a player left alone, the volume applied (SoundPlay.Sync)
         internal bool RtbOn; internal Car FuelSeen; internal int CoalSlot = -1, WaterSlot = -1;
-        // 0.5.5, cylinders: the per-set counts the data asks for (null: the game's two, nothing written) and each engine's own count before the mod wrote one (null: nothing written now)
+        // Cylinders: the per-set counts the data asks for (null: the game's two, nothing written) and each engine's own count before the mod wrote one (null: nothing written now)
         internal int[] Cyl, CylWas;
-        // 0.5.5, weight on the drivers: the DEFINITION's figure for the main engine (the stoker rule keeps reading the definition, never the live one), the live figure last written (NaN: none),
+        // Weight on the drivers: the DEFINITION's figure for the main engine (the stoker rule keeps reading the definition, never the live one), the live figure last written (NaN: none),
         // the share of the burned fuel that rode on the drivers (NaN: not worked out), the data's own share (NaN: none), the full coal and water in lb, and each one's lb a unit
         internal float WodDef = float.NaN, WodSet = float.NaN, WodLogged = float.NaN;
         internal double WodShare = double.NaN, ShareSpec = double.NaN, FullLb = double.NaN;
         internal float CoalPer, WaterPer;
         internal bool WodOn;
-        // 0.5.5, oil firing: lb of coal as fired that one unit (a gallon) of the fuel stands for (Oil.CePerGal); 0 for coal, the game's own fuel. The whole model works in lb of coal as fired and
+        // Oil firing: lb of coal as fired that one unit (a gallon) of the fuel stands for (Oil.CePerGal); 0 for coal, the game's own fuel. The whole model works in lb of coal as fired and
         // the tender is read and charged in the fuel's own units at the one boundary in Tick.
         internal double OilCe;
-        // 0.4.0, the 1916 rule (host): the engine itself (to put its regulator back), the speed its pull fades by (the main
+        // The 1916 rule (host): the engine itself (to put its regulator back), the speed its pull fades by (the main
         // engine's MaximumSpeedMph), superheated as last read, the low-speed floor's state (Rule.Low), whether the mod has the
         // engine's regulator field off the throttle property now (Steam.Trim; put back by Steam.Untrim), and the throttle
         // cost factor of the last charged second (Rule.Throttle; 1: none)
         internal SteamLocomotive Loco;
         internal float MaxMph = 75f;
         internal bool Sh, Low = true, Trimmed;
-        // 0.5.0, wake up (host): the ready-by game second (NaN: none; the saved "wk"), why the last one didn't light the fire (the saved
+        // Wake up (host): the ready-by game second (NaN: none; the saved "wk"), why the last one didn't light the fire (the saved
         // "wkn", House.Lack), and what this second's tender lacks for a light-up (set by Tick before the step)
         internal double Wake = double.NaN;
         internal int WakeLack, WakeFuel;
-        // 0.6.0, an engine that arrives (host; ArrivalHook): the game second of the order that made it, from its saved data (NaN: not an arrival); used up on its first tick out of the bardo
+        // An engine that arrives (host; ArrivalHook): the game second of the order that made it, from its saved data (NaN: not an arrival); used up on its first tick out of the bardo
         internal double ArriveMark = double.NaN;
         // round 4 (host, this session only, never saved): the ready-by of a wake up that was dropped because its time had already
         // passed (House.Stale), for the Engine House row's note; a new or canceled wake up clears it. Not a number: none.
         internal double Missed = double.NaN;
-        // 0.5.0, the underblown whistle (every machine): the share of the cord's pull the whistle gets at the boiler's pressure
+        // The underblown whistle (every machine): the share of the cord's pull the whistle gets at the boiler's pressure
         // (Burn.WhistleShare, set by each second's Tick from the pressure this machine has for the engine: the host's own, a
         // client's from the host's writes; 1 until a Tick has set it, and with fire states or the mod off), the cord as the game
         // last set it and what the mod passed on to the whistle for it (Steam.Blow)
@@ -212,7 +214,7 @@ namespace RealisticFuelUse
         internal float Flat, CordFlat, Glide, Ratio = 1f;
         internal long GlideAt;
         internal object Player;
-        internal bool Compound;                  // 0.4.2: a compound engine (the definition's articulation type or engines.json): its work uses CompoundSteam of the simple rate
+        internal bool Compound;                  // A compound engine (the definition's articulation type or engines.json): its work uses CompoundSteam of the simple rate
         internal double Throttle = 1.0;
         internal DbgRec Trace;                   // the debug log's baselines for this engine (Dbg); null until the log has seen it
     }
@@ -258,7 +260,7 @@ namespace RealisticFuelUse
                 try { if (r.Trimmed && (object)r.Loco != null) Untrim(r.Loco, r); } catch (Exception) { }   // the regulator back on the throttle property
                 try { if (r.GlowOn && (object)r.Loco != null) FireGlow.Release(r.Loco, r); } catch (Exception) { }   // a firebox glow this session changed is the game's own again
                 try { if (r.DoorUp && (object)r.Loco != null) FireboxDoor.Release(r.Loco, r); } catch (Exception) { }   // a firebox door this session opened is shut (world leave, mod unload, stand-down)
-                try { GameBack(r); } catch (Exception) { }   // 0.5.5: the game's own cylinder count and weight on the drivers
+                try { GameBack(r); } catch (Exception) { }   // The game's own cylinder count and weight on the drivers
                 r.RequestObserver = r.OrdersObserver = r.HornObserver = r.AeObserver = null;
                 r.AeOn = false; r.HookLead = null; r.Hook = default(HookState); r.MuLead = null; r.Partners.Clear(); r.PartnerTe.Clear();
                 r.Trimmed = false; r.Low = true; r.Throttle = 1.0;
@@ -290,6 +292,11 @@ namespace RealisticFuelUse
         {
             Tuning t = Cfg.Now.Tune;
             if (r.B != null && !ReferenceEquals(r.TuneSeen, t)) { r.B.Retune(t); r.TuneSeen = t; }   // a diesel's record has no boiler
+            if (r.Modern && r.B != null)
+            {
+                bool sp = SuperHook.Live;   // the modern boiler follows the switch (the host's value on a client) and the rule's stand-down
+                if (sp != r.SuperSeen) { r.B.Modernize(sp, r.B.Fwh, r.B.SteamOwn); r.SuperSeen = sp; }
+            }
             return r;
         }
 
@@ -323,7 +330,7 @@ namespace RealisticFuelUse
                 }
             var r = new Rec { Engines = engines.ToArray(), EngineIdx = idx.ToArray(), Pmax = loco.engine.maximumBoilerPressure, Loco = loco, MaxMph = loco.engine.MaximumSpeedMph };
             EngineSpec spec = EngineData.For(loco.DefinitionInfo?.Identifier, out string source);
-            // 0.5.5: the data's cylinder count goes to the game's field first, so everything read below (the starting pull, the grate estimate) is the engine's own
+            // The data's cylinder count goes to the game's field first, so everything read below (the starting pull, the grate estimate) is the engine's own
             r.Cyl = spec.Cyl; r.ShareSpec = spec.Share; r.WodDef = loco.LocoDefinition.WeightOnDrivers;
             CylApply(r);
             double te0 = 0, swept = 0;
@@ -336,12 +343,13 @@ namespace RealisticFuelUse
             SteamLocomotiveDefinition def = loco.LocoDefinition;
             r.Te0 = te0;
             r.Hs = Burn.HsOrEstimate(def.TotalHeatingSurface, te0);
-            r.Grate = Burn.Grate(te0, def.TotalHeatingSurface, swept, r.Pmax);
-            // 0.2.0: the boiler's numbers, the player's engines.json and the shipped table over the estimates (EngineData), and
+            // the grate: the data's own, else the estimate from the data's evaporating surface (the definition's total holds the superheater too), else from that total
+            r.Grate = Burn.GrateFor(spec.Grate, spec.Hs, te0, def.TotalHeatingSurface, swept, r.Pmax, out r.GrateFrom);
+            // The boiler's numbers, the player's engines.json and the shipped table over the estimates (EngineData), and
             // the starting pull the move check weighs (every engine set's own at 0 mph and full pressure)
             r.DefId = loco.DefinitionInfo?.Identifier;
             r.OilCe = Oil.CePerGal(def.FuelLoadId, double.IsNaN(spec.Eff) ? Oil.Efficiency : spec.Eff);   // FuelLoadId is the game's "rr/coal" unless this mod's oil postfix answers (FuelOil)
-            r.Stoker = StokerFed(loco, out r.FiringWhy) || r.OilCe > 0;   // an oil burner is never fired by hand   // (the weight): the DEFINITION's figure since 0.5.5 (DefinitionWod), the game's AdhesiveWeight before; the live one now follows the tanks
+            r.Stoker = StokerFed(loco, out r.FiringWhy) || r.OilCe > 0;   // an oil burner is never fired by hand   // (the weight): the DEFINITION's figure (DefinitionWod), the game's AdhesiveWeight before; the live one now follows the tanks
             if (spec.Hs > 0) r.Hs = spec.Hs;
             if (spec.Grate > 0) r.Grate = spec.Grate;
             r.Compound = IsCompound(spec, def);
@@ -360,21 +368,57 @@ namespace RealisticFuelUse
             {
                 r.B = Boiler.Make(r.Hs, r.Grate, r.Pmax, spec.Water, spec.Steel, spec.Ua, r.TuneSeen, r.OilCe > 0);
                 r.B.Source = source;
+                // A modern engine (this mod's own table, SuperHook) gets the modern boiler while the rule is in force (Fresh follows the switch)
+                r.Modern = spec.Modern == true && SuperHook.Find(loco.engine.pistonDiameterInches, loco.engine.pistonStrokeInches, loco.engine.driverDiameterInches, loco.engine.heatingSurfaceShare) != null;
+                r.SuperSeen = r.Modern && SuperHook.Live;
+                if (r.SuperSeen) r.B.Modernize(true, spec.Fwh == true, spec.SteamLbH);
+                r.B.Fwh = spec.Fwh == true; r.B.SteamOwn = spec.SteamLbH;
                 r.S = BoilerState.Vanilla(r.B);
             }
             foreach (SteamEngine e in engines) r.TeStart += e.MaximumTractiveEffort;
             r.GroupTe = r.TeStart;
-            // 0.3.0: Hook Up's most-pull reverser per half mph, at the speed the game fades the main set's pull by (the main
+            // Hook Up's most-pull reverser per half mph, at the speed the game fades the main set's pull by (the main
             // engine's MaximumSpeedMph, as and SteamEngine.CalculateTractiveEffort read it)
             r.MostPull = HookUp.MostPullTable(loco.engine.MaximumSpeedMph);
             foreach (DynamoComponent unused in def.ComponentsOfType<DynamoComponent>()) { r.Dynamo = true; break; }
             // engines.json (over a shipped table's), then the detection below; the shop's fitting adds one (Fitted)
             r.AutoSuperheat = DefaultSuperheat(spec, def, loco.DefinitionInfo.Metadata?.Name, loco.DefinitionInfo.Metadata?.Description);   // what the definition says; a shop-fitted superheater (Fitted) is the car's own
             r.Factor = new Factor();
+            BoosterHook.Setup(loco, r, spec);   // whether a booster may be bought for it, its size and its axle's limit
+            if (DebugLog.On) PistonLines(loco, r);
+            if (DebugLog.On) BoilerLines(loco, r, te0, swept, def.TotalHeatingSurface, spec.Hs);
             return r;
         }
 
-        // Whether the engine is a compound (0.4.2): engines.json's "compound" when it gives one, else the game's own word for an articulated, the
+        // The debug line of each engine's piston speed curve (PistonHook.Describe), once, when the record is made
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void PistonLines(SteamLocomotive loco, Rec r)
+        {
+            try
+            {
+                for (int i = 0; i < r.Engines.Length; i++)
+                {
+                    SteamEngine e = r.Engines[i];
+                    PistonHook.Describe(loco.id, e.pistonDiameterInches, e.pistonStrokeInches, e.driverDiameterInches, r.EngineIdx[i]);
+                }
+            }
+            catch (Exception) { }
+        }
+
+        // The debug lines of the boiler's grate (every steam engine) and of a modern engine's pull and boiler (SuperHook.Describe), once, when the record is made
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void BoilerLines(SteamLocomotive loco, Rec r, double te0, double swept, double totalHs, double dataHs)
+        {
+            try
+            {
+                if (DebugLog.On) Dbg.Grate(loco.id, r.Grate, r.GrateFrom, te0, swept, r.Pmax, r.GrateFrom == "evaporative" ? dataHs : totalHs, r.B != null ? r.B.SteamMax : double.NaN, r.B != null && r.B.Mod, Burn.GameGrate(loco.engine.MaximumTractiveEffort));
+                SteamEngine e = loco.engine;
+                SuperHook.Describe(loco.id, e.pistonDiameterInches, e.pistonStrokeInches, e.driverDiameterInches, e.heatingSurfaceShare, 0);
+            }
+            catch (Exception) { }
+        }
+
+        // Whether the engine is a compound: engines.json's "compound" when it gives one, else the game's own word for an articulated, the
         // definition's ArticulationType (the Virginian pack sets Compound; the GN M-2 pack is Simple). Never from a name. Designs and the
         // purchase window don't use it (it changes the steam an engine's work is charged, not its boiler).
         // ArticulatedSteamLocomotiveDefinition.ArticulationType (public; enum
@@ -389,9 +433,9 @@ namespace RealisticFuelUse
 
         // The Fire tab's default for a design (the player's switch comes on top, per car): engines.json or the shipped table, then
         // the definition's own data, then the word in its name or description. The purchase window and the feed's designs read it too.
-        // Whether the engine is stoker-fed (0.5.3): the player's firing word in engines.json, else a switcher (the Whyte notation in the definition's description) is hand-fired, else the weight on the drivers
+        // Whether the engine is stoker-fed: the player's firing word in engines.json, else a switcher (the Whyte notation in the definition's description) is hand-fired, else the weight on the drivers
         // (SteamSmokeModel.Fed). The Fire tab's Firing row and the smoke read it the same way.
-        // The weight on the drivers the DEFINITION gives, the figure the stoker rule reads (0.5.5: the game's AdhesiveWeight follows the tanks now, so a rule on it
+        // The weight on the drivers the DEFINITION gives, the figure the stoker rule reads (the game's AdhesiveWeight follows the tanks now, so a rule on it
         // would flip as they drain): the main set's, which the game copies to the engine, plus an articulated's other sets'
         // definition figures, summed by the game. 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -403,7 +447,7 @@ namespace RealisticFuelUse
             return w;
         }
 
-        // 0.5.5: the engine sets' cylinder counts from the data (Rec.Cyl, Burn.CylOf), written to the game's field, with the engine's own maximum pull worked again (the game works it
+        // The engine sets' cylinder counts from the data (Rec.Cyl, Burn.CylOf), written to the game's field, with the engine's own maximum pull worked again (the game works it
         // once, at setup, with its two: SteamEngine.UpdateMaximumTractiveEffort). Each engine's own count is kept to put back. An engine the data does not name is not touched.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void CylApply(Rec r)
@@ -437,7 +481,7 @@ namespace RealisticFuelUse
             r.WodOn = false; r.WodSet = float.NaN; r.WodLogged = float.NaN;
         }
 
-        //// 0.5.5: write the weight on the drivers where the game reads it. Its own physics reads the engine's field, and so do the plant builder and
+        //// Write the weight on the drivers where the game reads it. Its own physics reads the engine's field, and so do the plant builder and
         // the track wear, but the wheel slip reads a copy made once at setup (BaseLocomotive.InitializeDriverWheelStates into
         // DriverWheelState.AdhesiveWeight, used), so both are written; the main set only (an articulated's other sets read their definitions).
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -470,7 +514,7 @@ namespace RealisticFuelUse
         private static void WodFuel(SteamLocomotive loco, Rec r, Car fuel, string coalId)
         {
             r.FullLb = double.NaN; r.CoalPer = r.WaterPer = 0f; r.WodShare = double.NaN;
-            if (r.Fireless) return;   // 0.6.0: a fireless engine's tank weighs about the same charged or spent; the weight on the drivers is the definition's
+            if (r.Fireless) return;   // A fireless engine's tank weighs about the same charged or spent; the weight on the drivers is the definition's
             Model.Ops.Definition.Load coal = Model.Ops.Definition.CarLoadLibrary.GetLoad(coalId), water = Model.Ops.Definition.CarLoadLibrary.GetLoad("rr/water");
             List<LoadSlot> slots = fuel.Definition.LoadSlots;
             if (coal != null && water != null && slots != null && r.CoalSlot >= 0 && r.WaterSlot >= 0 && r.CoalSlot < slots.Count && r.WaterSlot < slots.Count)
@@ -513,7 +557,7 @@ namespace RealisticFuelUse
             return false;
         }
 
-        // 0.5.5: a superheater is fitted when the definition says superheated (engines.json over the table, pack data, the name: the record's AutoSuperheat, or the same
+        // A superheater is fitted when the definition says superheated (engines.json over the table, pack data, the name: the record's AutoSuperheat, or the same
         // rule worked here when the engine has no record yet) or the shop fitted one (the car's "shf"). The engine is superheated when one is fitted; nothing else decides it.
         internal static bool Fitted(SteamLocomotive loco, Rec r) =>
             State.ReadFitted(loco.KeyValueObject) || (r != null ? r.AutoSuperheat : DefinitionSuperheat(loco));
@@ -521,7 +565,7 @@ namespace RealisticFuelUse
         internal static bool DefinitionSuperheat(SteamLocomotive loco) =>
             DefaultSuperheat(EngineData.For(loco.DefinitionInfo?.Identifier, out string _), loco.LocoDefinition, loco.DefinitionInfo?.Metadata?.Name, loco.DefinitionInfo?.Metadata?.Description);
 
-        internal static bool Superheated(SteamLocomotive loco, Rec r) => Fitted(loco, r);   // 0.5.5: a fact of the engine; the old per-car "sh" key (the removed Fire tab switch) is ignored
+        internal static bool Superheated(SteamLocomotive loco, Rec r) => Fitted(loco, r);   // A fact of the engine; the old per-car "sh" key (the removed Fire tab switch) is ignored
 
         private static void SetFactor(Rec r, float f)
         {
@@ -538,9 +582,9 @@ namespace RealisticFuelUse
 
         // Host: the air pump's rate follows the boiler pressure. A changed rate or fuel flag is told to the train's air graph
         // (an idle graph stops syncing; see IntegrationSet.MarkAirActive).
-        // 1.4.0: with Diesel Compressor RPM running, the rate is his (he writes it every physics step); this writes nothing and records nothing, so Restore puts nothing back either
-        // 1.6.0 Real air pumps: the rate is the engine's own pumps' (Burn.Pump: its row, the setting's multiplier, the pressure fraction, a simple pump's stall against the main
-        // reservoir); an engine with no row keeps the game's rate (times the multiplier). Off, or the mod off: the game's rate times the pressure fraction, as 0.1.4 to 1.5.2.
+        // With Diesel Compressor RPM running, the rate is his (he writes it every physics step); this writes nothing and records nothing, so Restore puts nothing back either
+        // Real air pumps: the rate is the engine's own pumps' (Burn.Pump: its row, the setting's multiplier, the pressure fraction, a simple pump's stall against the main
+        // reservoir); an engine with no row keeps the game's rate (times the multiplier). Off, or the mod off: the game's rate times the pressure fraction.
         private static void SetAir(BaseLocomotive loco, Rec r, double fraction)
         {
             if (Compat.DocRuns) return;
@@ -574,7 +618,7 @@ namespace RealisticFuelUse
             if (DebugLog.On) Dbg.AirPump(loco.id, loco.DefinitionInfo.Identifier, r.PumpHas, r.PumpHas ? r.Pump.Rate : r.AirRate, r.PumpHas && r.Pump.Diesel);
         }
 
-        // 1.6.0, host: a diesel's compressor turns with its engine. Real air pumps on: the idle rate of its row times RPM over idle RPM (Burn.Pump.DieselRate; the prime mover's own
+        // Host: a diesel's compressor turns with its engine. Real air pumps on: the idle rate of its row times RPM over idle RPM (Burn.Pump.DieselRate; the prime mover's own
         // Rpms); a diesel with no row keeps the game's rate (times the multiplier). Off, or the mod off: the game's own rate, put back. With Diesel Compressor RPM
         // running the rate is his and nothing is written or recorded. An engine that is shut down pumps nothing by the game's own gate (HasFuel).
         internal static void SetAirDiesel(BaseLocomotive loco, Rec r, double rpm, bool on)
@@ -603,9 +647,9 @@ namespace RealisticFuelUse
         }
 
         // The game's own HasWaterAndCoal step, with the fire's say added. The air system's
-        // HasFuel is the game's own gate on the pump's fill: AIR UNTIL PRESSURE (0.1.4) is this gate,
+        // HasFuel is the game's own gate on the pump's fill: AIR UNTIL PRESSURE is this gate,
         // false under a third of working pressure.
-        // 0.2.0: the two gates part: the engine takes steam when it can start its train, the pump fills from a third.
+        // The two gates part: the engine takes steam when it can start its train, the pump fills from a third.
         private static void ApplyHasFuel(SteamLocomotive loco, bool has, bool air)
         {
             if (loco.engine.HasWaterAndCoal != has)
@@ -626,13 +670,13 @@ namespace RealisticFuelUse
             bool now = false;
             if (canBuildAir && loco.air is LocomotiveAirSystem air)
             {
-                // 1.4.0: cut out, or in a charged train: the train brakes it, no hold (the player's handbrake is never written here)
+                // Cut out, or in a charged train: the train brakes it, no hold (the player's handbrake is never written here)
                 float mr = air.MainReservoir.Pressure, feed = air.brakeFeedValvePressure;
                 double line = air.IsCutOut || !(mr < feed + Hold.Margin) ? double.NaN : NeighborLine(loco);
                 now = Hold.Next(was, true, mr, feed, air.IsCutOut, line);
             }
             if (now != was) WriteHold(kv, now);
-            if (DebugLog.On && now != was) Dbg.HandHold(loco, now);   // 1.6.2: one line when the hold goes on or off
+            if (DebugLog.On && now != was) Dbg.HandHold(loco, now);   //: one line when the hold goes on or off
         }
 
         // The brake line pressure of the cars next to this engine on open hoses (hoses connected, both angle cocks open, as the
@@ -682,7 +726,7 @@ namespace RealisticFuelUse
         }
 
         // Host, once per engine per session: the boiler as saved (a 0.1.x save read at its own curve's pressure, then written
-        // in the 0.2.0 form at the first publish), the start verdict, and what was last written.
+        // in its first published form), the start verdict, and what was last written.
         private static void Load(SteamLocomotive loco, Rec r, double now)
         {
             if (r.Known) return;
@@ -691,11 +735,10 @@ namespace RealisticFuelUse
             r.S = State.ReadBoiler(kv, r.B, now, Cfg.Now.OutMin, Cfg.Now.BankMin, out bool legacy);
             if (r.Fireless) r.S = FirelessState(r.B, r.S);
             r.CanMove = !State.ReadNoMove(kv);
-            LoadWant(loco, r, kv, now);   // 1.3.0: an engine waiting for pressure at the save waits again
             r.Wake = State.ReadWake(kv, out r.WakeLack);
-            r.ArriveMark = ArrivalHook.ReadMark(kv);   // 0.6.0: an engine ordered new or used is seated cold on its first tick out of the bardo (ArrivalHook.Seat)
+            r.ArriveMark = ArrivalHook.ReadMark(kv);   // An engine ordered new or used is seated cold on its first tick out of the bardo (ArrivalHook.Seat)
             r.Known = true;
-            Warm.Load(loco, r);   // 0.6.0: the saved switch, left-over partner figures cleared
+            Warm.Load(loco, r);   // The saved switch, left-over partner figures cleared
             if (BedBurning(r.S) && !State.ReadOutBed(kv)) r.ForceWrite = true;   // round G: an old save's heat bed is written again as the coal on the grate
             r.PubB = r.S.Borrowed(r.B); r.PubGb = r.PubB >= Boiler.GlassOffLb;   // a saved "b" only exists with the flag on
             if (!legacy && State.ReadWritten(kv, out double p, out double t, out double u, out double temp))
@@ -708,11 +751,11 @@ namespace RealisticFuelUse
             else r.PubP = double.NaN;
         }
 
-        // 0.4.2 round G: an Out bed burns (the tab's shape), and the step of its "N% left" (Text.BedPct), so the host writes when either changes
+        // An Out bed burns (the tab's shape), and the step of its "N% left" (Text.BedPct), so the host writes when either changes
         private static bool BedBurning(BoilerState s) => s.Mode == FireMode.Out && s.M > 0;
         private static int BedStep(BoilerState s) => BedBurning(s) ? Text.BedPct(Balance.BedLeft(s)) : 0;
 
-        // 0.4.2 round I: a Hot or Banked fire's grate coal ("fw") is written when it has moved BedWriteStep lb a sq ft since the last write, so a
+        // A Hot or Banked fire's grate coal ("fw") is written when it has moved BedWriteStep lb a sq ft since the last write, so a
         // reload never re-charges a bed the tender paid for or hands back one it didn't. (An Out bed has its own write steps, BedStep.)
         internal const double BedWriteStep = 2.0;
         private static bool BedMoved(Rec r)
@@ -722,7 +765,7 @@ namespace RealisticFuelUse
             return Math.Abs(r.S.M - r.PubM) >= BedWriteStep;
         }
 
-        // 0.6.0, fireless: the state of a store as a fireless engine holds it: no fire, ever, and a store that has water
+        // Fireless: the state of a store as a fireless engine holds it: no fire, ever, and a store that has water
         private static BoilerState FirelessState(Boiler b, BoilerState s)
         {
             s.Mode = FireMode.Out; s.M = 0.0; s.Start = 0.0; s.Pace = 0; s.PaceMin = 0.0; s.Lit = false; s.Live = 0.0; s.Boost = 0.0;
@@ -777,7 +820,7 @@ namespace RealisticFuelUse
             if (!r.Known) return;   // the saved boiler isn't read yet (clock at zero): never write the vanilla one over it
             double p = SteamTable.PsigAt(r.S.T);
             bool force = double.IsNaN(r.PubP) || r.ForceWrite || r.PubMode != r.S.Mode || r.PubPace != r.S.Pace || r.PubLit != r.S.Lit || r.PubBed != BedBurning(r.S) || r.PubN != BedStep(r.S) || r.PubCarry != (Balance.Carried(r.S) > 0) || BedMoved(r);
-            // 0.3.0: the water borrowed is written when the Glass flag turns on or off (Boiler.GlassFlag: on at 50 lb, off when repaid) and when it has moved a tenth of the reserve
+            // The water borrowed is written when the Glass flag turns on or off (Boiler.GlassFlag: on at 50 lb, off when repaid) and when it has moved a tenth of the reserve
             double bor = r.S.Borrowed(r.B);
             bool gb = Boiler.GlassFlag(r.PubGb, bor);
             if (gb != r.PubGb || Math.Abs(bor - r.PubB) >= Math.Max(50.0, 0.1 * r.B.Reserve)) force = true;
@@ -795,7 +838,7 @@ namespace RealisticFuelUse
             r.ForceWrite = false;
         }
 
-        // 0.5.0, wake up (host): the ready-by set, canceled or used up, saved for every machine ("wk"), with why a wake up didn't light the
+        // Wake up (host): the ready-by set, canceled or used up, saved for every machine ("wk"), with why a wake up didn't light the
         // fire ("wkn"). Its own method: the write's closure is made only when one of those happens, never on a plain second.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void SetWake(SteamLocomotive loco, Rec r, double at, int lack)
@@ -809,7 +852,7 @@ namespace RealisticFuelUse
         // setting changes. A logical end is the set's, not the car's: GetCouplerConnection gives the element one index down for
         // A and one up for B, so one end walks the set one way, never back (NeighborLine's air walk is
         // the same, GetAirConnection). The host decides the verdict at a stand and writes it when it changes; a client
-        // reads the host's. 0.3.0: the need is slack-aware (Move.Consist) and the pull is the engine's working group's, each
+        // reads the host's. The need is slack-aware (Move.Consist) and the pull is the engine's working group's, each
         // partner at its own pressure (Move.GroupFraction); with fire states off (Hook Up alone) only the figures are kept.
         [MethodImpl(MethodImplOptions.NoInlining)] private static bool Gate(SteamLocomotive loco, Rec r, double fraction, double now, int minPct, double startLb, int slackCars, bool fire)
         {
@@ -841,7 +884,7 @@ namespace RealisticFuelUse
             return can;
         }
 
-        // 0.5.1: the way the coming move goes, in this engine's own frame (the sign Move.Along wants; the game's: a positive reverser and
+        // The way the coming move goes, in this engine's own frame (the sign Move.Along wants; the game's: a positive reverser and
         // an Auto Engineer order "forward" both go the way a positive tractive effort and a positive gravity do). The Auto Engineer's order
         // while it drives (the observer's copy, AeFwd); else the reverser off centre (the game's own centered mark:
         //  under 0.1 is "Centered"; a follower in multiple unit has its lead's, set by the game);
@@ -955,8 +998,8 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static bool Tick(SteamLocomotive loco, bool charge, float realDt)
         {
-            PlatformFuel.Sweep();   // 1.5.0: see Diesel.Tick
-            HeaterCar.Sweep();   // 1.1.0: the steam heater cars are stepped from whichever engine ticks first (see Diesel.Tick)
+            PlatformFuel.Sweep();   // See Diesel.Tick
+            HeaterCar.Sweep();   // The steam heater cars are stepped from whichever engine ticks first (see Diesel.Tick)
             Cfg c = Cfg.Now;
             if ((object)loco.engine == null) return false;
             Rec r = c.On ? (Find(loco) ?? Add(loco)) : Find(loco);
@@ -970,41 +1013,38 @@ namespace RealisticFuelUse
                     r.Pull = 1.0;   // the mod's own pull factor off with it (round F nit: the host's Pull was left as the last step's)
                     if (StateManager.IsHost) { KeepHold(loco, false); SetAir(loco, r, 1.0); Publish(loco.KeyValueObject, r, TimeWeather.Now.TotalSeconds, 0, 0, 0, 0, 0); }
                     r.DrawCoal = r.DrawWater = r.DrawSteam = r.DrawMaking = 0; r.LastT = double.NaN;   // the game's own step again: no stale rate
-                    PaxHeat.Release(r);   // 0.6.0: and no heat for its cars
+                    PaxHeat.Release(r);   // And no heat for its cars
                     r.SmokeOn = false;   // and its own stack
-                    Lamps.Clear(r);      // and its own lamps (1.4.0)
-                    r.ChuffDead = false; // and its own chuffs (1.4.0)
+                    Lamps.Clear(r);      // and its own lamps
+                    r.ChuffDead = false; // and its own chuffs
                     if (r.DoorUp) FireboxDoor.Release(loco, r);   // and a door the mod opened is shut
                     if (r.GlowOn) FireGlow.Release(loco, r);       // and the game's own firebox glow
-                    r.WantMph = 0;
                     r.HookLead = null; r.Hook = default(HookState);   // the game's own cutoff again
                     if (r.Trimmed) Untrim(loco, r);                    // and its own regulator
-                    GameBack(r);                                       // 0.5.5: and its own cylinder count and weight on the drivers
+                    GameBack(r);                                       // And its own cylinder count and weight on the drivers
                 }
                 return false;
             }
-            if (r.Cyl != null && r.CylWas == null) CylApply(r);   // 0.5.5: the data's cylinders again after a stand-down put the game's back
+            if (r.Cyl != null && r.CylWas == null) CylApply(r);   // The data's cylinders again after a stand-down put the game's back
             bool host = StateManager.IsHost;
             KeyValueObject kv = loco.KeyValueObject;
             if (host) { Control.Watch(loco, r); WatchHorn(loco, r); WatchOrders(loco, r); }
             double now = TimeWeather.Now.TotalSeconds;
-            if (host && c.Fire) { Outdoor.Apply(r.B, now); Load(loco, r, now); }   // 0.6.0 weather: the boiler's air for this second (the table, the tender water), before anything reads the boiler
-            if (host && c.Fire && r.Known && !double.IsNaN(r.ArriveMark) && !loco.IsInBardo) ArrivalHook.Seat(loco, r, now);   // 0.6.0: an engine that has just arrived is cold and dead, in the air of today
+            if (host && c.Fire) { Outdoor.Apply(r.B, now); Load(loco, r, now); }   // Weather: the boiler's air for this second (the table, the tender water), before anything reads the boiler
+            if (host && c.Fire && r.Known && !double.IsNaN(r.ArriveMark) && !loco.IsInBardo) ArrivalHook.Seat(loco, r, now);   // An engine that has just arrived is cold and dead, in the air of today
 
             Car fuel = Reflect.FuelCar(loco);
             if ((object)fuel == null)
             {
                 // the game does nothing without a tender either; the boiler is held as it is
                 r.LastT = now; r.Roll.Clear(); r.Fill.Clear(); r.DrawCoal = r.DrawWater = r.DrawSteam = r.DrawMaking = 0;
-                PaxHeat.Release(r);   // 0.6.0: no tender, no steam to heat with
+                PaxHeat.Release(r);   // No tender, no steam to heat with
                 r.SmokeOn = false;
-                Lamps.Clear(r);   // 1.4.0: no tender, no word on the dynamo: the game's own lamps
+                Lamps.Clear(r);   // No tender, no word on the dynamo: the game's own lamps
                 r.ChuffDead = false;
-                r.WantMph = 0;   // no tender: nothing to wait for (a dry one drops it below)
-                if (host && charge) KeepWant(loco, r);   // and the save follows
                 if (charge) FireboxDoor.Step(loco, r, false, 0, 0);   // a door we opened still shuts on time
                 if (r.GlowOn) FireGlow.Release(loco, r);               // and the glow is the game's
-                if (r.WodOn) { WodPut(loco, r.WodDef); r.WodOn = false; r.WodSet = float.NaN; }   // 0.5.5: no fuel car, no figure to follow: the definition's weight on the drivers
+                if (r.WodOn) { WodPut(loco, r.WodDef); r.WodOn = false; r.WodSet = float.NaN; }   // No fuel car, no figure to follow: the definition's weight on the drivers
                 r.HookLead = null; r.Hook = default(HookState);   // Hook Up is the engine's while it works; the game's own cutoff meanwhile
                 if (r.Trimmed) Untrim(loco, r);
                 double p0 = c.Fire ? Burn.Clamp01(Pressure(loco, r, now, out double _) / r.Pmax) : 1.0;
@@ -1013,7 +1053,7 @@ namespace RealisticFuelUse
                 r.Blow = c.Fire ? (float)Burn.WhistleShare(p0) : 1f;
                 r.Flat = c.Fire ? (float)Burn.WhistleCents(p0) : 0f;
                 if (host) { KeepHold(loco, false); SetAir(loco, r, p0); }   // no tender: no air by itself, no hold
-                // 0.5.0: a wake up whose time comes with no tender: a Hot fire is left, any other is not lit, and the ready-by is cleared
+                // A wake up whose time comes with no tender: a Hot fire is left, any other is not lit, and the ready-by is cleared
                 if (host && c.Fire && charge && r.Known && !double.IsNaN(r.Wake) && !loco.IsInBardo && House.Due(r.B, r.S, now, r.Wake, c.OutMin, c.BankMin))
                     SetWake(loco, r, double.NaN, House.Decide(r.S.Mode, House.LackTender) == House.NotLit ? House.LackTender : House.LackNone);
                 return true;
@@ -1024,14 +1064,14 @@ namespace RealisticFuelUse
             float coal = LoadAt(fuel, coalId, r.CoalSlot, out cs);
             float water = LoadAt(fuel, "rr/water", r.WaterSlot, out ws);
             float units = coal;   // the tender's own units (lb of coal, or gallons of oil); `coal` below is lb of coal as fired
-            bool fl = r.Fireless;   // 0.6.0: units are lb of stored steam, the store's usable charge (Fireless)
+            bool fl = r.Fireless;   // Units are lb of stored steam, the store's usable charge (Fireless)
             if (fl) r.Fill.Update(units, now);   // every machine: the slot is replicated, so host and client read the same fill (before our own write below, which only lowers it unless a hose fills it)
             if (fl && host && c.Fire && r.Known) FirelessSync(r, units);
-            WodStep(loco, r, units, water);   // 0.5.5: every machine, from the loads the game replicates, so the host's physics and a client's view agree
+            WodStep(loco, r, units, water);   // Every machine, from the loads the game replicates, so the host's physics and a client's view agree
             bool hasCoal = units > 0.001f, hasWater = fl ? units > 0.001f : water > 0.001f;   // a fireless engine has no tender water to run dry: the charge is all it has
             if (r.OilCe > 0) coal = (float)(units * r.OilCe);
             if (host) KeepHold(loco, c.Fire && hasCoal && hasWater);
-            if (host && c.Fire && charge && !loco.IsInBardo) TenderStep(loco, r, now, hasCoal, hasWater);   // 0.6.0: not in transit, a tank engine waiting in the bardo has no loads yet (the game fills them when it puts the car on the track), and was put Out for an empty tender
+            if (host && c.Fire && charge && !loco.IsInBardo) TenderStep(loco, r, now, hasCoal, hasWater);   // Not in transit, a tank engine waiting in the bardo has no loads yet (the game fills them when it puts the car on the track), and was put Out for an empty tender
             r.WakeFuel = House.Lack(true, hasCoal, hasWater);
             double dry = c.Fire ? State.ReadDry(kv) : double.NaN;
             FireMode mode = !c.Fire ? FireMode.Hot : (host ? r.S.Mode : State.ReadMode(kv));
@@ -1043,7 +1083,7 @@ namespace RealisticFuelUse
             double pf = r.Pmax > 0 ? Burn.Clamp01(p / r.Pmax) : 1.0;
             bool canMove = !c.Fire || (host ? r.CanMove : !State.ReadNoMove(kv));
             // the game's rule with fire states off (coal and water); with them on, water and the boiler's pressure (a fire
-            // burning down, or dropped, still has its steam, 0.1.4)
+            // burning down, or dropped, still has its steam)
             bool had = c.Fire ? hasWater : hasCoal && hasWater;
             double dt = Clock.Since(r.LastT, now);
             if (host && c.Fire && charge && !double.IsNaN(r.LastT) && now + 1e-3 < r.LastT) r.ForceWrite = true;   // the clock went back: no time passed, written again at now
@@ -1053,15 +1093,15 @@ namespace RealisticFuelUse
             // its clock still moves, so the step after it comes back charges nothing for the trip.
             if (host && charge && !loco.IsInBardo)
             {
-                if (c.Fire && (r.ShareOn || r.GivePend > 0 || r.Draft > 0)) Warm.Step(loco, r, now, dt);   // 0.6.0: steam from a hot engine, this second's move
+                if (c.Fire && (r.ShareOn || r.GivePend > 0 || r.Draft > 0)) Warm.Step(loco, r, now, dt);   // Steam from a hot engine, this second's move
                 else { r.WarmBtuH = 0.0; r.WarmDPsi = 0.0; }
-                // 0.6.0: passenger heat. An engine heats with fire states on, a boiler (not a fireless store), the water to feed it (had) and 40 psig or more behind the line (Heat.MinLinePsig); the
+                // Passenger heat. An engine heats with fire states on, a boiler (not a fireless store), the water to feed it (had) and 40 psig or more behind the line (Heat.MinLinePsig); the
                 // draw is read by Draws as auxiliary steam, so the Balance pays it in coal and water. A fire that is Out or Banked heats from its steam like any other draw.
-                // 0.6.0 round 3: the train heat switch (State.ReadHeatOff): Off, the engine heats no cars and spends nothing on them. A boiler has no ceiling in lb an hour here: the pressure behind the line
+                // The train heat switch (State.ReadHeatOff): Off, the engine heats no cars and spends nothing on them. A boiler has no ceiling in lb an hour here: the pressure behind the line
                 // (Heat.MaxCars) is its limit, and the balance charges every pound in coal and water (a decision, README)
                 bool heatOff = State.ReadHeatOff(kv);
                 bool heatReady = c.Fire && !fl && had && p >= Heat.MinLinePsig && !heatOff;
-                // 1.0.0: the train line yields to traction (HeatCut): on a hard climb the pressure falls and the heat is cut back; Off, a standing train and an engine that cannot heat reset it
+                // The train line yields to traction (HeatCut): on a hard climb the pressure falls and the heat is cut back; Off, a standing train and an engine that cannot heat reset it
                 double cutF = 1.0;
                 if (heatReady && r.Pmax > 0) cutF = Heat.HeatCut.Step(ref r.HeatCutOn, ref r.HeatCutF, ref r.HeatCutIdle, p / r.Pmax, r.Working, Clock.FireStep(dt));
                 else { r.HeatCutOn = false; r.HeatCutF = 1.0; r.HeatCutIdle = 0.0; }
@@ -1083,7 +1123,7 @@ namespace RealisticFuelUse
                     {
                         if (r.OilCe > 0)
                         {
-                            units = (float)Math.Max(0.0, units - r.Pend.Coal / r.OilCe);   // 0.5.5: oil is charged in gallons, the coal's worth over the factor
+                            units = (float)Math.Max(0.0, units - r.Pend.Coal / r.OilCe);   // Oil is charged in gallons, the coal's worth over the factor
                             coal = (float)(units * r.OilCe);
                         }
                         else { coal = (float)Math.Max(0.0, coal - r.Pend.Coal); units = coal; }
@@ -1096,14 +1136,12 @@ namespace RealisticFuelUse
                 }
                 Publish(kv, r, now, r.DrawCoal, r.DrawWater, 0, r.DrawSteam, r.DrawMaking);
             }
-            else if (host && charge) { r.DrawCoal = r.DrawWater = r.DrawSteam = r.DrawMaking = 0; r.Throttle = 1.0; PaxHeat.Release(r); }   // 0.6.0: an engine in transit heats nothing
+            else if (host && charge) { r.DrawCoal = r.DrawWater = r.DrawSteam = r.DrawMaking = 0; r.Throttle = 1.0; PaxHeat.Release(r); }   // An engine in transit heats nothing
             if (c.Fire)
             {
                 p = Pressure(loco, r, now, out double _);
                 pf = r.Pmax > 0 ? Burn.Clamp01(p / r.Pmax) : 1.0;
-                bool wasCan = canMove;
                 canMove = Gate(loco, r, pf * (host ? r.Pull : 1.0), now, c.MinPct, c.Tune.StartLbPerTon, c.Tune.SlackCars, true);
-                if (host && wasCan && !canMove) KeepOrder(loco, r, now);
             }
             else if (c.HookUp) Gate(loco, r, 1.0, now, c.MinPct, c.Tune.StartLbPerTon, c.Tune.SlackCars, false);   // the gentle start's figures
             r.PfNow = pf;
@@ -1117,32 +1155,26 @@ namespace RealisticFuelUse
             // AIR UNTIL PRESSURE: the pump fills from a third of working pressure (Fire.AirAt); the engine takes steam when
             // it can start its train (Move)
             ApplyHasFuel(loco, had && canMove, had && (!c.Fire || Fire.AirAt(p, r.Pmax)));
-            if (DebugLog.On && r.ChuffDead != (c.Fire && !(had && canMove))) Dbg.Chuffs(loco.id, !r.ChuffDead, had, canMove);   // 1.6.2: one line when the exhaust beats go silent or come back
-            r.ChuffDead = c.Fire && !(had && canMove);   // 1.4.0: HasFuel as this mod just set it, on every machine: an engine with no working steam (cold, or under what it can start on) is silent when hauled
-            Lamps.Set(r, (object)fuel == null || ReferenceEquals(fuel, loco) ? null : fuel, c.Fire && Burn.LampsDark(r.Dynamo, mode, loco.IsIdle, had && canMove));   // 1.4.0: the lamps follow the dynamo, on every machine, from this step's own answer
-            if (host && charge && r.WantMph != 0)
-            {
-                if (hasCoal && hasWater) RestoreSpeed(loco, r, canMove, now);
-                else r.WantMph = 0;   // a dry tender: the game's own words stand and the order is gone
-            }
-            if (host && charge) KeepWant(loco, r);   // the save follows the memory, whichever place changed it
+            if (DebugLog.On && r.ChuffDead != (c.Fire && !(had && canMove))) Dbg.Chuffs(loco.id, !r.ChuffDead, had, canMove);   //: one line when the exhaust beats go silent or come back
+            r.ChuffDead = c.Fire && !(had && canMove);   // HasFuel as this mod just set it, on every machine: an engine with no working steam (cold, or under what it can start on) is silent when hauled
+            Lamps.Set(r, (object)fuel == null || ReferenceEquals(fuel, loco) ? null : fuel, c.Fire && Burn.LampsDark(r.Dynamo, mode, loco.IsIdle, had && canMove));   // The lamps follow the dynamo, on every machine, from this step's own answer
             if (charge) r.Roll.Add(now, coal, water, host ? r.DrawCoal : ClientCoalRate(kv));
             // the stack's fire read, in its own try and its own latch (a visual feature never counts toward the mod's stand-down, Hooks.Failed)
             if (charge)
             {
                 int firedBefore = r.SmokeFired;
                 try { SteamSmokeHooks.Feed(loco, r, c.Fire, host, kv, (int)mode, pf, dt); } catch (Exception failure) { CrewHooks.SteamSmokeFailed("the steam smoke's fire read", failure); }
-                FireboxDoor.Step(loco, r, c.Fire, (int)mode, r.SmokeFired - firedBefore);   // the firebox door (0.5.3), in its own try on the same latch
-                FireGlow.Step(loco, r, c.Fire, (int)mode, r.SmokeFired - firedBefore);      // the firebox glow (0.5.4), the same
+                FireboxDoor.Step(loco, r, c.Fire, (int)mode, r.SmokeFired - firedBefore);   // the firebox door, in its own try on the same latch
+                FireGlow.Step(loco, r, c.Fire, (int)mode, r.SmokeFired - firedBefore);      // the firebox glow, the same
             }
             if (DebugLog.On && charge) Dbg.SteamMinute(loco, loco.id, r, now, host, (int)mode, p, Math.Abs(loco.velocity) * 2.23694, r.AeOn, canMove, coal, water);
             return true;
         }
 
-        // 0.5.5, oil: the game's own once-a-second step for an oil-fired engine when this mod's own charge isn't running (its settings are off). The game charges
+        // Oil: the game's own once-a-second step for an oil-fired engine when this mod's own charge isn't running (its settings are off). The game charges
         // the coal it works out, in pounds, from the fuel slot; a gallon tank would be drained about eleven times too fast, so the fuel term goes through the same coal-to-gallons
         // factor (Oil) and nothing else of the game's step changes (water, the host-only charge, HasWaterAndCoal, the air's HasFuel). False: not an oil-fired engine, the game's own runs.
-        // (FuelLoadId), C02 (the step), C03 (FuelCar, FuelConsumptionMultiplier)
+        // The fuel load's key (FuelLoadId), the game's step, and the fuel car (FuelCar, FuelConsumptionMultiplier)
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static bool OilGameStep(SteamLocomotive loco, float dt)
         {
@@ -1184,15 +1216,15 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static double ClientCoalRate(KeyValueObject kv) { State.ReadDraw(kv, out double c, out double _, out double _); return c; }
 
-        // Host, once a second (0.3.0, Hook Up): the engine the Auto Engineer runs steps its drop-down (HookUp.Step) and works to
+        // Host, once a second (Hook Up): the engine the Auto Engineer runs steps its drop-down (HookUp.Step) and works to
         // it; a multiple-unit follower works to its lead's when that lead is an Auto Engineer engine with a record (the game sets
         // each follower's reverser from its own cutoff call, so the follower hooks up and drops down
         // with its lead, each from its own pressure, and the rollout's table, which asks every engine of the group, plans what
         // they do); anything else works to the game's own cutoff. The economical cutoff follows this engine's pressure.
-        // 0.4.0: the drop-down steps on the Auto Engineer's notch (its throttle property), not the engine's regulator, which the
+        // The drop-down steps on the Auto Engineer's notch (its throttle property), not the engine's regulator, which the
         // 1916 rule holds open (Rule); an engine no longer worked to a drop-down gets its regulator back (Untrim); the low-speed
         // floor's state and the superheat are refreshed here, and the regulator's trim (the speed moves under a fixed notch).
-        // 0.4.2: any of this engine's driver sets slipping, by the game's own flag (C23: DriverWheelState.IsSlipping, WheelState == Slip); no wheel state yet: not slipping
+        // Any of this engine's driver sets slipping, by the game's own flag (C23: DriverWheelState.IsSlipping, WheelState == Slip); no wheel state yet: not slipping
         private static bool Slipping(SteamLocomotive loco)
         {
             DriverWheelState[] w = Reflect.Wheels(loco);
@@ -1201,7 +1233,7 @@ namespace RealisticFuelUse
             return false;
         }
 
-        // 0.4.2: the lead's drop-down drives this engine and every follower working to it right now (Hooked, read live like Release's
+        // The lead's drop-down drives this engine and every follower working to it right now (Hooked, read live like Release's
         // membership plus the switch): any of them slipping holds it. No list, no closure: the partners the walk already holds.
         private static bool GroupSlipping(SteamLocomotive loco, Rec r)
         {
@@ -1217,7 +1249,7 @@ namespace RealisticFuelUse
         private static void HookStep(SteamLocomotive loco, Rec r, Cfg c, double p, double dt)
         {
             if (!c.HookUp) { r.HookLead = null; r.Hook = default(HookState); if (r.Trimmed) Untrim(loco, r); return; }
-            if (r.Fireless) p = Math.Min(p, r.Pmax);   // 0.6.0: a fireless engine's hook-up works at its working pressure, the reducer's, whatever the tank holds
+            if (r.Fireless) p = Math.Min(p, r.Pmax);   // A fireless engine's hook-up works at its working pressure, the reducer's, whatever the tank holds
             r.Crun = HookUp.CRun(c.Fire ? p : r.Pmax);
             double mph = Math.Abs(loco.velocity) * 2.23694;
             r.Sh = Superheated(loco, r);
@@ -1256,19 +1288,19 @@ namespace RealisticFuelUse
                     bool on = o.Enabled;
                     bool was = r.AeOn;
                     r.AeOn = on; r.AeFwd = o.Forward; r.AeMode = on ? o.Mode.ToString() : null;
-                    if (was && !on) Release(r);   // 0.4.0: a player has it now: its regulator, and its followers', back on the throttle property at once
+                    if (was && !on) Release(r);   // A player has it now: its regulator, and its followers', back on the throttle property at once
                 }
                 catch (Exception failure) { r.AeOn = false; Hooks.Failed("the Auto Engineer's orders", failure); }
             }, true);
         }
 
-        // The game's cutoff call (Hooks.AfterCutoff, 0.3.0): Hook Up's reverser for an engine working to an Auto Engineer's
+        // The game's cutoff call (Hooks.AfterCutoff): Hook Up's reverser for an engine working to an Auto Engineer's
         // drop-down, else false (the game's own stands). Every caller: the Auto Engineer's own, at two call sites and through its wrapper,
         // its rollout's pull table, a follower's copy and the
         // player's simplified controls (never Hook Up's: no Auto Engineer there).
-        // 0.4.0, the 1916 rule: always a step of the 0.05 grid (the Auto Engineer and the table round to it, a follower rounds
+        // The 1916 rule: always a step of the 0.05 grid (the Auto Engineer and the table round to it, a follower rounds
         // up to it, so the three now agree). Inside the rollout's table build (InTable, Hooks.BeforeTable) it is the table's own
-        // cutoff, what the engine runs at a full notch: the ladder and the drop-down as 0.3.0 had them. For the Auto Engineer and
+        // cutoff, what the engine runs at a full notch: the ladder and the drop-down. For the Auto Engineer and
         // a follower it is the rule's reverser for the notch the Auto Engineer has now (Rule.Split), and the regulator is
         // trimmed for the reverser the engine has (Trim): the caller sets the reverser right after, and the game's own reverser
         // setter trims again (Hooks.AfterReverser).
@@ -1422,7 +1454,7 @@ namespace RealisticFuelUse
             if (_recs.TryGetValue(loco, out r) && r.HookLead != null) Trim(loco, r);
         }
 
-        // The Auto Engineer's starting throttle (Hooks.AfterStartThrottle, 0.3.0): the gentle start for a steam engine with a
+        // The Auto Engineer's starting throttle (Hooks.AfterStartThrottle): the gentle start for a steam engine with a
         // record and the walk's figures; the game's own figure otherwise.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static float GentleStart(AutoEngineer ae, float targetMps, float aggressiveness, float game)
@@ -1464,7 +1496,7 @@ namespace RealisticFuelUse
             return -1;
         }
 
-        // 1.6.3, the debug line only (DebugLog.On): the tender's coal now, lb (NaN with no tender or on any failure). Never throws.
+        // The debug line only (DebugLog.On): the tender's coal now, lb (NaN with no tender or on any failure). Never throws.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static double TenderCoal(SteamLocomotive loco)
         {
@@ -1505,7 +1537,6 @@ namespace RealisticFuelUse
                     r.S = act == TenderAct.OutAtDryEnd ? Balance.OutBurn(r.B, r.S, r.Last.Fire, Cfg.Now.OutMin, Cfg.Now.BankMin, true)
                                                        : Balance.Change(r.B, r.S, FireMode.Out, Cfg.Now.OutMin, Cfg.Now.BankMin);
                     mark = double.NaN;
-                    r.WantMph = 0;
                     break;
             }
             WriteDry(kv, mark);
@@ -1529,7 +1560,7 @@ namespace RealisticFuelUse
             double ihp = 0, rate = 0;
             r.Throttle = 1.0;
             r.Pull = 1.0;
-            r.Working = false;   // 1.0.0: the heat cut reads it next second; the steam model's work (Honest steam on) sets it below
+            r.Working = false;   // The heat cut reads it next second; the steam model's work (Honest steam on) sets it below
             if (canMove && c.Honest)
             {
                 // Each engine set's own pull at its own driving wheels' speed: a slipping set turns its
@@ -1547,17 +1578,19 @@ namespace RealisticFuelUse
                 }
                 double cutoff = TrainMath.ReverserToCutoff(Math.Abs(eng.reverser));
                 bool sh = Superheated(loco, r);
-                if (r.Fireless) p = Math.Min(p, r.Pmax);   // 0.6.0: a fireless engine's cylinders take steam through a reducer at the engine's working pressure
+                if (r.Fireless) p = Math.Min(p, r.Pmax);   // A fireless engine's cylinders take steam through a reducer at the engine's working pressure
                 double pw = c.Fire ? p : r.Pmax;
-                // 0.4.0 round 2: the throttle's cost at the engine's own regulator and cutoff (Rule.Throttle), at every cutoff
+                // The throttle's cost at the engine's own regulator and cutoff (Rule.Throttle), at every cutoff
                 double throttle = Rule.Throttle(eng.regulator, Math.Abs(eng.reverser), sh);
                 if (throttle != 1.0 && AeGameWay(loco, r)) throttle = 1.0;
-                // 0.4.2: a compound's work uses CompoundSteam of the simple engine's steam (the pull and the ihp shown are the real ones)
-                double kc = r.Compound ? Burn.CompoundSteam : 1.0;
+                // A compound's work uses CompoundSteam of the simple engine's steam (the pull and the ihp shown are the real ones)
+                double kc = r.Compound ? Burn.CompoundFor(sh) : 1.0;
                 w = Burn.Working(hp * kc, cutoff, mainMph, throttle, pw, sh, r.Grate, false, extra);
+                if (r.B != null && r.B.Mod) w = Burn.Rescale(w, r.B.RateFactor, r.B.Gain, r.Grate);   // a modern boiler: its steam rate and its evaporation
                 r.Working = w.Steam > 0.0;
                 ihp = hp / Burn.MachineEff;
                 rate = hp > 0 ? Burn.PerIhp(pw, sh, cutoff, mainMph, throttle) * kc * (1.0 + Math.Max(0.0, extra)) : 0;
+                if (r.B != null && r.B.Mod) rate *= r.B.RateFactor;
                 r.Throttle = hp > 0 ? throttle : 1.0;
             }
             else if (canMove)
@@ -1569,6 +1602,9 @@ namespace RealisticFuelUse
                 w.Steam = w.Water * Burn.LbPerGal;
                 w.Coal = eng.CoalConsumptionRate * m * 3600.0;
             }
+            // the booster's steam while it is cut in (BoosterHook.SteamLbH: 0 when it is out or has none), drawn as working steam: its water, and its coal at the whole draw's evaporation
+            double boost = canMove && had ? BoosterHook.SteamLbH(loco, r) : 0.0;
+            if (boost > 0.0) { w = Burn.AddSteam(w, boost, r.Grate); r.Working = true; }
             r.Ihp = ihp; r.SteamRate = rate;
             double wdt = Clock.WorkStep(dt);
             if (!c.Fire)
@@ -1585,14 +1621,14 @@ namespace RealisticFuelUse
             Reservoir main = (object)air == null ? null : air.MainReservoir;
             double pumpSec = !pumpOn ? 0
                 : Burn.PumpSeconds(true, realDt, dt, main == null ? double.NaN : main.Pressure, air.compressorLimitUpper, air.compressorRate);
-            // 1.4.0: the leaks are real now (AirLeaks takes the air out of the cars), so the pump runs more and this charge, for the seconds it runs, pays for them; no synthetic leak steam
+            // The leaks are real now (AirLeaks takes the air out of the cars), so the pump runs more and this charge, for the seconds it runs, pays for them; no synthetic leak steam
             double pumpLb = Burn.PumpLbH(pf) * pumpSec / 3600.0;
             // the dynamo: as the game shows it (#6)
             bool still = Math.Abs(loco.velocity) < 0.01f, skip = Clock.IsSkip(dt, realDt);
             double dynSec = Burn.DynamoSeconds(r.Dynamo, mode, loco.IsIdle, canMove, still, skip, fdt);
             // the whistle (#8): the horn-seconds since the last step (an observer of the game's horn value), at most a working step
             double hornSec = Math.Min(HornSeconds(r, TimeWeather.Now.TotalSeconds), wdt);
-            // 0.6.0: the donor pays what the hose took at no more than the hose can pass (Share.HoseFull at its own pressure). A receiver's take over a skip (minutes of game time in one step) reaches a
+            // The donor pays what the hose took at no more than the hose can pass (Share.HoseFull at its own pressure). A receiver's take over a skip (minutes of game time in one step) reaches a
             // donor that already stepped the jump without it, so paying it all in the next second would be a burst the hose never made (in one log the fire flared and made 52,000 lb/h a minute later);
             // the rest is paid on the next seconds. The steam is the same, only when it is paid.
             r.GiveDebt += r.GivePend; r.GivePend = 0.0;
@@ -1602,24 +1638,24 @@ namespace RealisticFuelUse
                 double room = Share.HoseFull(SteamTable.PsigAt(r.S.T), Share.SizeOf(Main.Settings.steamHoseSize)) * fdt / 3600.0;
                 if (giveLb > room) giveLb = room;
             }
-            r.GiveDebt -= giveLb;   // 0.6.0: steam this engine gave a coupled engine since its last step, drawn like any auxiliary steam
+            r.GiveDebt -= giveLb;   // Steam this engine gave a coupled engine since its last step, drawn like any auxiliary steam
             r.GiveUsed = had && fdt > 0 ? giveLb / fdt * 3600.0 : 0.0;
-            double heatLb = r.HeatLbH * fdt / 3600.0;   // 0.6.0: the steam this engine's heated cars drew over the step (PaxHeat), drawn like any auxiliary steam
+            double heatLb = r.HeatLbH * fdt / 3600.0;   // The steam this engine's heated cars drew over the step (PaxHeat), drawn like any auxiliary steam
             double auxLb = pumpLb + Burn.DynamoSteamLbH * dynSec / 3600.0 + Burn.WhistleLbPerSec(r.Te0) * pf * hornSec + giveLb + heatLb;
             var x = new BalanceIn
             {
                 Generating = generating && had, WorkSteam = had ? w.Steam : 0, WorkSeconds = wdt, AuxLb = had ? auxLb : 0,
-                DraftSteam = r.Draft,   // round G: the game has no blower control, so an Out bed is drawn by the engine's work alone; 0.6.0: a hot engine's steam is a blower (Warm)
-                AirAt = r.B.Wx.On ? Outdoor.AirAt : null, AtHours = (TimeWeather.Now.TotalSeconds - fdt) / 3600.0,   // 0.6.0 weather: each part of the step in the air of its own time (a skip across a night cools as the night did)
+                DraftSteam = r.Draft,   // the game has no blower control, so an Out bed is drawn by the engine's work alone; a hot engine's steam is a blower (Warm)
+                AirAt = r.B.Wx.On ? Outdoor.AirAt : null, AtHours = (TimeWeather.Now.TotalSeconds - fdt) / 3600.0,   // Weather: each part of the step in the air of its own time (a skip across a night cools as the night did)
             };
             r.Generated = x.Generating;
-            double before = SteamTable.PsigAt(r.S.T) - r.WarmDPsi;   // 0.6.0: the hose's rise just before this step is part of the rate
+            double before = SteamTable.PsigAt(r.S.T) - r.WarmDPsi;   // The hose's rise just before this step is part of the rate
             r.WarmDPsi = 0.0;
             BalanceOut o;
             if (double.IsNaN(r.Wake)) o = Balance.Step(r.B, ref r.S, x, fdt);
             else
             {
-                // 0.5.0, wake up: the step lights the fire at the moment its light time comes, inside the step (House.Step), so a Sleep that
+                // Wake up: the step lights the fire at the moment its light time comes, inside the step (House.Step), so a Sleep that
                 // passes it arrives as the same time played in seconds does. The lit part's inputs: a fire with coal to burn, and the
                 // auxiliaries as a Hot fire has them (the dynamo never runs while Banked).
                 BalanceIn xl = x;
@@ -1642,8 +1678,8 @@ namespace RealisticFuelUse
             if (fdt > 0) r.RateU = Balance.Smooth(r.RateU, (SteamTable.PsigAt(r.S.T) - before) / fdt * 3600.0, fdt);
             r.Last = o;
             r.Eta.Update(o.Net, r.WarmBtuH, r.ShareOn, EtaAvg.KeyOf(r.S.Mode, r.S.Pace, x.Generating, r.S.T < r.B.Target(r.S.Mode) - 0.5), fdt);
-            r.Pull = 1.0 - o.Short;   // 0.4.2 round F: the pull follows the steam the engine could draw
-            // the tender's water is what the injector put in (0.3.0: less than the steam while the fireman borrows from the glass,
+            r.Pull = 1.0 - o.Short;   // The pull follows the steam the engine could draw
+            // the tender's water is what the injector put in (less than the steam while the fireman borrows from the glass,
             // more while he repays it) and the steam blown off
             total = new Burn.Draw { Coal = o.CoalRate, Water = (o.FeedRate + o.BlowRate) / Burn.LbPerGal, Steam = o.SteamRate, Making = o.Making };
             step = new Burn.Draw { Coal = o.Coal, Water = (o.Fed + o.Blown) / Burn.LbPerGal, Steam = o.Steam };
@@ -1667,7 +1703,7 @@ namespace RealisticFuelUse
         internal static readonly string CockKey = PropertyChange.KeyForControl(PropertyChange.Control.CylinderCock);
         internal static readonly string HornKey = PropertyChange.KeyForControl(PropertyChange.Control.Horn);
 
-        // ---- 0.5.0, the underblown whistle (every machine: sound is each computer's own) ----
+        // ---- the underblown whistle (every machine: sound is each computer's own) ----
         // How many engines' whistles hold less than their cord right now: the cab cord's read (Cord) has nothing to do while it
         // is 0, which is nearly always (that read runs every frame for every engine whose cab is loaded).
         internal static int Underblown;
@@ -1759,7 +1795,7 @@ namespace RealisticFuelUse
             SteamLocomotive loco = steam.locomotive;
             Rec r;
             if ((object)loco == null || !_recs.TryGetValue(loco, out r)) return read;
-            if (r.CordSent != r.Cord) { try { Dead.Plume(loco, r); } catch (Exception) { } }   // 1.4.0: the game's steam plume follows the cord as pulled: scaled here by the same share as the sound, for the cab that is loaded
+            if (r.CordSent != r.Cord) { try { Dead.Plume(loco, r); } catch (Exception) { } }   // The game's steam plume follows the cord as pulled: scaled here by the same share as the sound, for the cab that is loaded
             return r.CordSent != r.Cord && read == r.CordSent ? r.Cord : read;
         }
 
@@ -1820,7 +1856,7 @@ namespace RealisticFuelUse
             State.WriteDraw(kv, coal, water, fuel, steam, making);
         }
 
-        // 1.3.0, host, from BeforeCommand: an order that moves, a banked fire, a train over twice the engine's own weight: the crew opens the fire up to Hot
+        // Host, from BeforeCommand: an order that moves, a banked fire, a train over twice the engine's own weight: the crew opens the fire up to Hot
         // (Control.Take, the player's own Banked to Hot path and cost) and says so once, through the planner's own Say (a message to every player, host only:
         // BeforeCommand is). Read once per order, never per second; no state kept: the fire is Hot after it, so the next order finds nothing banked and the
         // rule can't flap or repeat. Cars coupled later are met at the next order. A Hot or Out engine, a speed of 0 and an engine nobody ordered are never reached.
@@ -1859,102 +1895,20 @@ namespace RealisticFuelUse
             return lb;
         }
 
-        // Orders is a readonly struct (Mode, Forward, MaxSpeedMph, Waypoint, Enabled, WithMaxSpeedMph(int)),
-        // read and written through AutoEngineerPersistence(KeyValueObject).Orders, under the key
-        // "aiOrders"; AutoEngineerMode.MaxSpeedMph() caps a command's speed by the mode and
-        // HandleCommand writes Min(command speed, that). The planner's loop (a coroutine, not
-        // patchable) zeroes the orders' speed while HasFuel is false and goes on running with it at 0, so a speed
-        // the mod wants kept must be written back by the mod once the engine can move.
-        // Host, from the HandleCommand prefix (Hooks.BeforeAeCommand), before the orders are written: orders on for a steam
-        // engine whose fire is Out light it (Out to Hot, at the Out to Hot pace), and the order's speed is remembered while
-        // the pressure is under the minimum. A banked or hot engine is left as it is.
+        // Host, from the HandleCommand prefix (Hooks.BeforeAeCommand), before the orders are written: the only thing done here is HeavyBank, a banked fire under a
+        // train over twice the engine's own weight. Every order is otherwise left to the game: the mod never judges, keeps, restores or ends an Auto Engineer order.
+        // An engine that can't move (fire out, no steam, a fireless engine with none) is stopped by the planner's own fuel check, which says its line and zeroes
+        // the order's speed; the order is given again when the engine is ready. An Out fire is never lit here.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void BeforeCommand(AutoEngineerPlanner planner, AutoEngineerMode mode, int cmdMph)
         {
-            if (!Cfg.Now.On || !StateManager.IsHost) return;
+            if (!Cfg.Now.On || !StateManager.IsHost || !Cfg.Now.Fire) return;
             if (!(Reflect.PlannerLoco(planner) is SteamLocomotive loco) || (object)loco.engine == null) return;
             Rec r = Find(loco);
             if (r == null) return;
-            bool on = mode != AutoEngineerMode.Off;
-            bool canMove = true;
             int speed = Math.Min(cmdMph, mode.MaxSpeedMph());   // what HandleCommand writes
-            double now = TimeWeather.Now.TotalSeconds;
-            if (Cfg.Now.Fire)
-            {
-                // light it only for an order that moves (speed above 0). Control.Apply drops a remembered speed (a fire
-                // change by anyone), so it comes first and the speed is remembered after it.
-                Load(loco, r, now);
-                if (on && speed > 0 && r.S.Mode == FireMode.Out) Control.Apply(loco, Requests.Hot);
-                else if (on && speed > 0 && r.S.Mode == FireMode.Banked) HeavyBank(planner, loco, r, speed);
-                canMove = r.CanMove;
-            }
-            r.WantMph = Relight.Remember(on, canMove, speed);
-            r.WantT = now;
-        }
-
-        // Host, the second the verdict turned to "can't" (a hot engine run down under a heavy train, stopped at a stand): the
-        // planner's next pass zeroes the order's speed (no fuel), so the speed it holds now is kept for RestoreSpeed.
-        // Read before ApplyHasFuel: the game's change event reaches only the engine's effects, and the planner is a coroutine
-        // that runs between ticks.
-        [MethodImpl(MethodImplOptions.NoInlining)] private static void KeepOrder(SteamLocomotive loco, Rec r, double now)
-        {
-            Orders o = new AutoEngineerPersistence(loco.KeyValueObject).Orders;
-            int kept = Relight.RememberAtFlip(r.WantMph, true, false, o.Enabled, o.MaxSpeedMph);
-            if (kept != r.WantMph) { r.WantMph = kept; r.WantT = now; }
-        }
-
-        // Host, once per engine per session (Load): the Auto Engineer order this engine was waiting to resume when the world was saved. The game saves the orders
-        // with the planner's zero in them and the memory of the speed lived only in this record, so after a load nothing
-        // would write it back (1.3.0). The saved speed and its game second come back as they were: RestoreSpeed's rules then decide, once a second, as in
-        // the session that made the save (the orders off, or another speed, drop it; steam enough writes it back; the age expires it, the game clock being the
-        // save's own). A save with no kept speed but the verdict "can't" and orders still showing a speed (saved inside the planner's two seconds) keeps that
-        // speed, as the flip would have. A save from before 1.3.0 has no kept speed and nothing is guessed: orders on at 0 mph with the verdict "can't"
-        // look the same as a player's own stop, and a start nobody asked for is the worse mistake.
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void LoadWant(SteamLocomotive loco, Rec r, KeyValueObject kv, double now)
-        {
-            r.WantMph = 0; r.SavedWant = 0; r.SavedWantAt = 0;
-            string how = null;
-            if (State.ReadWant(kv, out int mph, out int at))
-            {
-                r.WantMph = mph; r.WantT = at >= 0 ? at : now;
-                r.SavedWant = mph; r.SavedWantAt = at;
-                how = "saved";
-            }
-            else if (!r.CanMove)
-            {
-                Orders o = new AutoEngineerPersistence(kv).Orders;
-                int kept = Relight.RememberAtFlip(0, true, false, o.Enabled, o.MaxSpeedMph);
-                if (kept > 0) { r.WantMph = kept; r.WantT = now; how = "orders"; }
-            }
-            if (DebugLog.On && how != null) Dbg.SteamHold(loco.id, "restored", r.WantMph, now - r.WantT, how);
-        }
-
-        // Host, once a second after the speed step: the kept speed and its second in the engine's saved data, written only when either moved (the memory is
-        // dropped in several places, none of which write: this is where the save follows it).
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void KeepWant(SteamLocomotive loco, Rec r)
-        {
-            int at = r.WantMph > 0 ? (int)Math.Floor(r.WantT) : 0;
-            if (r.WantMph == r.SavedWant && (r.WantMph == 0 || at == r.SavedWantAt)) return;
-            r.SavedWant = r.WantMph; r.SavedWantAt = at;
-            WriteWant(loco.KeyValueObject, r.WantMph, at);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void WriteWant(KeyValueObject kv, int mph, int at) => State.Write(kv, d => State.PutWant(d, mph, at));
-
-        // Host, once a second while a speed is remembered: write it back to the orders when the engine can move.
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void RestoreSpeed(SteamLocomotive loco, Rec r, bool moves, double now)
-        {
-            var persist = new AutoEngineerPersistence(loco.KeyValueObject);
-            Orders o = persist.Orders;
-            SpeedAct act = Relight.Decide(r.WantMph, o.Enabled, o.MaxSpeedMph, moves, now - r.WantT, Relight.MaxAgeSeconds(Cfg.Now.OutMin));
-            if (act == SpeedAct.Wait) return;
-            if (DebugLog.On) Dbg.SteamHold(loco.id, act == SpeedAct.Write ? "resumed" : "dropped", r.WantMph, now - r.WantT, o.Enabled ? "orders " + o.MaxSpeedMph : "orders off");
-            if (act == SpeedAct.Write) persist.Orders = o.WithMaxSpeedMph(r.WantMph);
-            r.WantMph = 0;
+            Load(loco, r, TimeWeather.Now.TotalSeconds);
+            if (mode != AutoEngineerMode.Off && speed > 0 && r.S.Mode == FireMode.Banked) HeavyBank(planner, loco, r, speed);
         }
 
         // The Auto Engineer's words (Hooks.BeforeSay, BeforeNotice): the reason in our own words when it is the mod's fire that
@@ -1972,17 +1926,17 @@ namespace RealisticFuelUse
             if ((object)fuel == null) return null;
             float coal = fuel.GetLoadInfo(steam.LocoDefinition.FuelLoadId, out int _)?.Quantity ?? 0f;
             float water = fuel.GetLoadInfo("rr/water", out int _)?.Quantity ?? 0f;
-            if (!(coal > 0.001f && water > 0.001f)) return null;
+            if (!r.Fireless && !(coal > 0.001f && water > 0.001f)) return null;   // A fireless engine has no tender to be empty: a store with no steam in it is the case its own words are for
             if (!r.Known) return null;
-            return Text.FireStop(r.S.Mode, r.S.Rising(r.B), r.CanMove, SteamTable.PsigAt(r.S.T), chat);
+            return Text.FireStop(r.S.Mode, r.S.Rising(r.B), r.CanMove, chat, r.Fireless);   // The words only: the planner has stopped the engine and zeroed the order, so the chat line says to give it again
         }
 
         internal static readonly string HandbrakeKey = PropertyChange.KeyForControl(PropertyChange.Control.Handbrake);
 
-        // AIR UNTIL PRESSURE (0.1.4): a release of a steam engine's own handbrake (Hold.Refuse) is refused while the host's
+        // AIR UNTIL PRESSURE: a release of a steam engine's own handbrake (Hold.Refuse) is refused while the host's
         // hold flag is on (KeepHold: its main reservoir under the train line's feed pressure, the engine able to make air, and
-        // since 1.4.0 not cut out and not in a charged train);
-        // the toast only on the machine that sent it, and it can't undo the refusal (0.1.5). Fire states on only.
+        // not cut out and not in a charged train);
+        // the toast only on the machine that sent it, and it can't undo the refusal. Fire states on only.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static bool RefuseHandbrake(PropertyChange pc, Game.PlayerId sender)
         {
@@ -1997,11 +1951,11 @@ namespace RealisticFuelUse
             // the refusal is decided; the toast is only UI, and its failure can't let the release through
             try { if (sender == PlayersManager.PlayerId) UI.Common.Toast.Present(Text.LowAir, UI.Common.ToastPosition.Middle); }
             catch (Exception) { Main.WarnOnce("fail-hold-toast", "Realistic Steam and Fuel Use: the handbrake hold's note couldn't be shown (logged once)"); }
-            if (DebugLog.On) Dbg.HandRefused(loco, sender == PlayersManager.PlayerId);   // 1.6.2: one line a refused release
+            if (DebugLog.On) Dbg.HandRefused(loco, sender == PlayersManager.PlayerId);   //: one line a refused release
             return true;
         }
 
-        // 1.6.2: would a release of this car's hand brake be refused just now (the tie-down asks before it releases a steam engine's own hand brake, so its own release is
+        // Would a release of this car's hand brake be refused just now (the tie-down asks before it releases a steam engine's own hand brake, so its own release is
         // never refused, and the player is not told "low air" for something the player did not do)? The same conditions as RefuseHandbrake above.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static bool HoldOn(Car car)
@@ -2017,7 +1971,7 @@ namespace RealisticFuelUse
         internal static void Look(SteamLocomotive loco, out BoilerState s, out double p, out double pmax, out double u, out bool canMove, out Rec r)
         {
             r = Find(loco) ?? Add(loco);
-            pmax = r.Fireless ? r.Pcap : r.Pmax;   // 0.6.0: a fireless store reads against its own most
+            pmax = r.Fireless ? r.Pcap : r.Pmax;   // A fireless store reads against its own most
             double now = TimeWeather.Now.TotalSeconds;
             if (!Cfg.Now.Fire) { s = BoilerState.Vanilla(r.B); p = pmax; u = 0; canMove = true; return; }
             if (StateManager.IsHost)
@@ -2028,12 +1982,12 @@ namespace RealisticFuelUse
             else
             {
                 s = State.ReadView(loco.KeyValueObject, r.B, now, out p, out u);
-                r.B.Wx = Outdoor.Client;   // 0.6.0 weather: the host's air, as published (a client has no weather table)
+                r.B.Wx = Outdoor.Client;   // Weather: the host's air, as published (a client has no weather table)
                 canMove = !State.ReadNoMove(loco.KeyValueObject);
             }
         }
 
-        // For the window and the feed: whether the pressure is rising (a relight, or 0.3.0: a lit fire climbing back to its level,
+        // For the window and the feed: whether the pressure is rising (a relight, or a lit fire climbing back to its level,
         // Fire.Climbing), game hours to full pressure (toward Hot only) and until it can start its train (while it can't), NaN when
         // there is none; the relight to Hot from now: its coal and hours. A climb's time is the heat still missing over the heat
         // the fire is putting in now on the host (the recovery at the cap sets it), and the pressure still missing over its rate
@@ -2044,11 +1998,11 @@ namespace RealisticFuelUse
             Cfg c = Cfg.Now;
             Boiler b = r.B;
             bool relight = s.Rising(b);
-            // 0.6.0: a hose is warming it. The host knows the heat going in (r.WarmBtuH, the whole projection is with it); a client only the pressure's climb the host carried
+            // A hose is warming it. The host knows the heat going in (r.WarmBtuH, the whole projection is with it); a client only the pressure's climb the host carried
             bool host = StateManager.IsHost;
-            double extra = host && c.Fire ? r.Eta.WarmOr(r.WarmBtuH) : 0.0;   // 1.4.0: the hose's heat averaged (EtaAvg); a second's reading swung the estimate
+            double extra = host && c.Fire ? r.Eta.WarmOr(r.WarmBtuH) : 0.0;   // The hose's heat averaged (EtaAvg); a second's reading swung the estimate
             bool warmed = extra > 0 || (!host && s.Mode != FireMode.Hot && u > 0.5);
-            // 0.6.0 round 2: a fireless store reads against its own most (Pcap, the tank's), not the reducer's (Pmax): at 200 psi a hose filling it is climbing, not "at its level"
+            // A fireless store reads against its own most (Pcap, the tank's), not the reducer's (Pmax): at 200 psi a hose filling it is climbing, not "at its level"
             double top = r.Fireless ? r.Pcap : r.Pmax;
             double level = s.Mode == FireMode.Hot || warmed ? top : (s.Mode == FireMode.Banked ? b.Tune.BankFraction * r.Pmax : 0.0);
             bool climb = c.Fire && Fire.Climbing(s.Mode, relight, u, p, level, warmed);
@@ -2087,7 +2041,7 @@ namespace RealisticFuelUse
 
         private static double Climb(Rec r, BoilerState s, double goalT, double p, double goalPsi, double u, double extra = 0.0)
         {
-            if (StateManager.IsHost) return Balance.HoursClimb(r.B, s, goalT, r.Eta.NetOr(r.Last.Net) + extra);   // 1.4.0: the averaged net
+            if (StateManager.IsHost) return Balance.HoursClimb(r.B, s, goalT, r.Eta.NetOr(r.Last.Net) + extra);   // The averaged net
             return u > 0 ? Math.Max(0.0, goalPsi - p) / u : double.NaN;
         }
 

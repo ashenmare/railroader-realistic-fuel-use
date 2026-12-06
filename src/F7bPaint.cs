@@ -16,7 +16,7 @@ using UI.Styles;
 
 namespace RealisticFuelUse
 {
-    // Since 1.4.1 (the F7B Steam Generator Car could not be painted): the car is a clone of the game's rr/ld-f7b, and the Customize window finds a car's paint rows and panels by its
+    // The car is a clone of the game's rr/ld-f7b, and the Customize window finds a car's paint rows and panels by its
     // definition id. Two things ride on that id and the clone had neither.
     // (1) THE ROWS. The F7 pack's Main.rl registers the F7B's twelve editable properties (Primary, Secondary, Tertiary, Extra, Grab Irons, Rear Ends, Side Skirts, Exhausts, Underframe, Trucks, Side
     //     Number, Lettering) for "rr/ld-f7b" ONLY (StylePropertyRegistry keeps them per car id), so the window of ashenmare/rfu-f7b-steam-generator-car had a scheme list and no colors. At each world
@@ -79,7 +79,7 @@ namespace RealisticFuelUse
                 string panelWhy = ResolvePanels();
                 if (panelWhy != null) { Main.WarnOnce("f7b-paint-panels", "Realistic Steam and Fuel Use: the F7B Steam Generator Car's Customize panels can't be copied from the F7B (" + panelWhy + "); its paint rows are in"); return; }
                 Panels = CopyPanels();
-                if (DebugLog.On) Dbg.F7bPaint(stock.Count, Rows, Panels);   // 1.6.2: one line a world load
+                if (DebugLog.On) Dbg.F7bPaint(stock.Count, Rows, Panels);   // one line a world load
             }
             catch (Exception e) { Main.WarnOnce("f7b-paint", "Realistic Steam and Fuel Use: the F7B Steam Generator Car's paint rows failed (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
         }
@@ -132,7 +132,7 @@ namespace RealisticFuelUse
             CopyOn = true; CopyWhy = "";
         }
 
-        // The game's method as C137 describes it; null when it is, else what is not.
+        // Null when CarCustomizeWindow.CopyToCoupled and its _car field are as this patch needs them and the method can be patched; else what is not.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static string Resolve(out MethodInfo m)
         {

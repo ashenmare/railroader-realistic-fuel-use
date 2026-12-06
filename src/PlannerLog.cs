@@ -81,8 +81,7 @@ namespace RealisticFuelUse
                     }
                     catch (Exception e)
                     {
-                        try { harmony.Unpatch(_pumpM, _afterPump); } catch (Exception) { }
-                        _pumpM = null;
+                        _pumpM = null;   // what went on stays (nothing is ever unpatched, src/PatchOnce.cs); AfterPump tests On
                         if (DebugLog.On) DebugLog.Event(Main.Id, "planner-off", "why", "the Pump hook would not go on: no decision rows: " + PathClean.CleanText(e.Message));
                     }
                 }
@@ -90,9 +89,7 @@ namespace RealisticFuelUse
             catch (Exception e)
             {
                 try { Main.Log?.Warning("Realistic Steam and Fuel Use: the debug log's planner line is off (its hooks wouldn't go on; the rest of the mod works): " + PathClean.CleanText(e.Message)); } catch (Exception) { }
-                try { if (_setTargetsM != null && _before != null) harmony.Unpatch(_setTargetsM, _before); } catch (Exception) { }
-                try { if (beginTick != null && _after != null) harmony.Unpatch(beginTick, _after); } catch (Exception) { }
-                try { if (_pumpM != null && _afterPump != null) harmony.Unpatch(_pumpM, _afterPump); } catch (Exception) { }
+                On = false;   // what went on stays (nothing is ever unpatched, src/PatchOnce.cs) and every body tests On
             }
         }
 
@@ -108,7 +105,7 @@ namespace RealisticFuelUse
         // the planner hands the engineer its targets
         private static void BeforeSetTargets(AutoEngineer __instance, AutoEngineer.Targets targets)
         {
-            if (!On || !DebugLog.On) return;
+            if (!Switch.Live || !On || !DebugLog.On) return;
             try { if ((object)__instance != null) Recs.GetOrCreateValue(__instance).Targets = targets; }
             catch (Exception failure) { Failed("the targets", failure); }
         }
@@ -117,7 +114,7 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void AfterBeginTick(RolloutController __instance, ref RolloutControllerInputs __0)
         {
-            if (!On || !DebugLog.On) return;
+            if (!Switch.Live || !On || !DebugLog.On) return;
             try { Consider(__instance, ref __0); }
             catch (Exception failure) { Failed("the replan", failure); }
         }
@@ -126,7 +123,7 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void AfterPump(RolloutController __instance, bool __result)
         {
-            if (__result || !On || !DebugLog.On) return;
+            if (!Switch.Live || __result || !On || !DebugLog.On) return;
             try { Decide(__instance); }
             catch (Exception failure) { Failed("the decision", failure); }
         }

@@ -4,7 +4,7 @@ using System.Text;
 
 namespace RealisticFuelUse
 {
-    // 0.5.0, the engine-side rules behind the Engine House window, game-free (tests/HouseCheck.cs compiles this file with
+    // The engine-side rules behind the Engine House window, game-free (tests/HouseCheck.cs compiles this file with
     // src/Logic.cs and no game reference; tests/house-mutants.sh breaks it on purpose):
     //  - the one-time move of the old railroad-wide auto start-stop setting onto each diesel (MigrateOff);
     //  - wake up ("ready by"): the request codes, the next occurrence of a minute of the day, when to light for it, and a
@@ -129,7 +129,7 @@ namespace RealisticFuelUse
             BalanceIn p = x;
             p.WorkSeconds = Math.Max(0.0, Math.Min(h, x.WorkSeconds - done));
             p.AuxLb = h >= total ? x.AuxLb : x.AuxLb * (h / total);
-            p.AtHours = x.AtHours + done / 3600.0;   // 0.6.0 weather: the piece starts that far into the step, so it works in the air of its own time
+            p.AtHours = x.AtHours + done / 3600.0;   // Weather: the piece starts that far into the step, so it works in the air of its own time
             return p;
         }
 
@@ -144,7 +144,7 @@ namespace RealisticFuelUse
         // src/HouseTable.cs reads the game's engines into HouseRow objects and puts the texts HouseSheet works out on the game's
         // table cells; everything a cell says is decided here, where tests/HouseCheck.cs can see it.
 
-        // ---- the palette: the game's own colours, no other (0.6.2 decompile, TextStyles.cs at its root; notes DIG-palette) ----
+        // ---- the palette: the game's own colours, no other (TextStyles.cs at the root of the game's code) ----
         internal const string Green = "82A550";    // Green: good
         internal const string Amber = "DBB95C";    // Yellow: caution
         internal const string Orange = "A97A48";   // Orange: warning
@@ -180,7 +180,7 @@ namespace RealisticFuelUse
             return n < 1 ? 1 : n;
         }
 
-        // A bar's colour by the hours its load lasts (the owner's thresholds): green above 2 h, amber from 1 to 2 h, red at 1 h or less;
+        // A bar's colour by the hours its load lasts (fixed thresholds): green above 2 h, amber from 1 to 2 h, red at 1 h or less;
         // the plain light text colour when the hours aren't known. An engine with no last-hour figure is coloured by its
         // estimate (below), so plain is left for a row with nothing to estimate from (fire states off, no tender, another mod's engine).
         internal const double GreenAboveHours = 2.0, RedAtHours = 1.0;
@@ -211,7 +211,7 @@ namespace RealisticFuelUse
         internal static double HoursLeft(bool haveAverage, double avgPerHour, double quantity) =>
             haveAverage && avgPerHour > 0.01 && quantity > 0 ? quantity / avgPerHour : double.NaN;
 
-        // 0.5.1: the rate a run time uses, the last hour's or (more than double or less than half the hour's) the last five minutes'
+        // The rate a run time uses, the last hour's or (more than double or less than half the hour's) the last five minutes'
         // (Rolling.Pick; the numbers are Rolling.RecentMinutes and Rolling.RecentRatio). recent says the five minutes' was used.
         internal static double CoalRate(HouseRow r, out bool recent) => Rolling.Pick(r.AvgFuel, r.HaveRecent, r.RecentFuel, out recent);
         internal static double WaterRate(HouseRow r, out bool recent) => Rolling.Pick(r.AvgWater, r.HaveRecent, r.RecentWater, out recent);
@@ -565,7 +565,7 @@ namespace RealisticFuelUse
             return run;
         }
 
-        // 0.5.1: the Run time cell's tooltip: set only when the figure is the last five minutes' rate. Not a figure, an estimate or
+        // The Run time cell's tooltip: set only when the figure is the last five minutes' rate. Not a figure, an estimate or
         // the hour's: none.
         internal static readonly string RecentTip = "At the last " + ((int)Rolling.RecentMinutes).ToString(System.Globalization.CultureInfo.InvariantCulture) + " minutes' rate.";
         internal static string RunTip(HouseRow r)
@@ -775,9 +775,9 @@ namespace RealisticFuelUse
         internal bool Tender;
         // coal lb (steam) or fuel gal (diesel), its capacity, the last hour's average an hour; water gal the same
         internal double Fuel, FuelCap, AvgFuel, Water, WaterCap, AvgWater;
-        internal double OilCe;   // 0.5.5: lb of coal as fired a gallon of an oil-fired engine's fuel stands for (0: coal). Fuel, FuelCap and the rates stay lb of coal as fired; only the words and figures shown are gallons
+        internal double OilCe;   // Lb of coal as fired a gallon of an oil-fired engine's fuel stands for (0: coal). Fuel, FuelCap and the rates stay lb of coal as fired; only the words and figures shown are gallons
         internal bool HaveAvg;
-        internal bool HaveRecent; internal double RecentFuel, RecentWater;   // 0.5.1: the last five minutes' rates (HaveRecent: there is that much history)
+        internal bool HaveRecent; internal double RecentFuel, RecentWater;   // The last five minutes' rates (HaveRecent: there is that much history)
         internal double Psi, Pmax; internal bool CanMove = true;
         internal bool Glass; internal double Borrowed, Using, Making, RelightCoal, RelightHours;
         internal double Wake = double.NaN; internal int WakeLack;
@@ -787,7 +787,7 @@ namespace RealisticFuelUse
         // worked for (the reader's: worked again only when either changes).
         internal double IdleCoal = double.NaN, IdleWater = double.NaN, BankCoal = double.NaN, IdleBed = double.NaN, Bed = double.NaN;
         internal object RatesFor, RatesTune;
-        internal int RatesAir;   // 0.6.0 weather: the air the standing rates were worked in (Boiler.AirKey: whole degrees and rain), so they are worked again as it moves a degree
+        internal int RatesAir;   // Weather: the air the standing rates were worked in (Boiler.AirKey: whole degrees and rain), so they are worked again as it moves a degree
         // diesel: the idle burn, gal an hour (not a number: the mod doesn't charge this engine's fuel)
         internal double IdleGph = double.NaN;
         // diesel

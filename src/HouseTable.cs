@@ -123,7 +123,7 @@ namespace RealisticFuelUse
                 // by slot, as the once-a-second step reads the tender (Steam.LoadAt): the game's by-name read builds a key string each call
                 r.Fuel = Steam.LoadAt(fuel, coalId, r.FuelSlot, out int _);
                 r.Water = Steam.LoadAt(fuel, "rr/water", r.WaterSlot, out int _);
-                if (rec.OilCe > 0) r.Fuel *= rec.OilCe;   // 0.5.5: lb of coal as fired, as the rates are (House shows gallons by OilCe)
+                if (rec.OilCe > 0) r.Fuel *= rec.OilCe;   // Lb of coal as fired, as the rates are (House shows gallons by OilCe)
             }
             else { r.FuelCar = null; r.Fuel = 0; r.Water = 0; r.FuelCap = double.NaN; r.WaterCap = double.NaN; }
             r.OilCe = rec.OilCe;
@@ -182,7 +182,7 @@ namespace RealisticFuelUse
             r.IdleGph = rec != null && Cfg.Now.Diesel && loco.primeMover is DieselPrimeMover ? Burn.DieselIdleGph(rec.MaxHp, rec.Era567) : double.NaN;
         }
 
-        // What a full slot holds, the game's own figure (C36: FeedReader.CapacityOf's call); not a number when the car has no slot
+        // What a full slot holds, the game's own figure (FeedReader.CapacityOf's call); not a number when the car has no slot
         // for the load. Read once per fuel car, not per refresh: a car's slots don't change.
         private static double Capacity(Car car, int slot, string loadId)
         {
@@ -301,7 +301,7 @@ namespace RealisticFuelUse
                 string tip = House.Tip(sheet.Cols[c]);
                 if (tip != null && made[0][c] != null && made[0][c].transform is RectTransform rt) rt.Tooltip(House.Title(sheet.Cols[c], sheet.Filter), tip);
             }
-            // 0.5.1: a Run time cell says on hover when its figure is the last five minutes' rate (asked only then; empty otherwise)
+            // A Run time cell says on hover when its figure is the last five minutes' rate (asked only then; empty otherwise)
             for (int c = 0; c < cols; c++)
             {
                 if (sheet.Cols[c] != House.ColRun) continue;

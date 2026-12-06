@@ -2,7 +2,7 @@ using System;
 
 namespace RealisticFuelUse
 {
-    // Steam engines that ARRIVE (since 0.6.0): the game-free half. A steam engine bought new (the shop) or used (the Used Equipment lot) is made in the
+    // Steam engines that ARRIVE: the game-free half. A steam engine bought new (the shop) or used (the Used Equipment lot) is made in the
     // interchange's bardo when it is ordered and put on the track a day or more later; it comes in cold and dead (fire Out, no pressure, the store at the air's
     // temperature on the day it is delivered), and, if the player asks, with a random share of a full load of coal and water. ArrivalHook.cs is the game side
     // (the one hook, the order's mark, the seat on delivery); this file holds the decisions, with no game reference, so tests/ArrivalCheck.cs can prove them.

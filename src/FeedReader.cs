@@ -30,9 +30,9 @@ namespace RealisticFuelUse
                 { "api", Api.Version }, { "feed", Api.Feed },
                 { "enabled", c.On }, { "honestSteam", c.Honest }, { "fireStates", c.Fire }, { "dieselIdleBurn", c.Diesel },
                 { "autoStartStop", c.On }, { "host", StateManager.IsHost },
-                { "restartSteamPercent", c.RestartPct }, { "openCocksPercent", c.CocksPct }, { "airLeakPercent", 0 },   // retired in 1.4.0: the leaks are real now (airLeaks below); kept at 0 so a reader of the key finds it
+                { "restartSteamPercent", c.RestartPct }, { "openCocksPercent", c.CocksPct }, { "airLeakPercent", 0 },   // retired in The leaks are real now (airLeaks below); kept at 0 so a reader of the key finds it
                 { "airLeaks", c.On && Main.Settings.airLeaks }, { "dieselCompressorRpm", c.On && Compat.DocRuns }, { "brakePipeLeakPsiMin", Main.Settings.brakePipeLeakPsiMin }, { "realAirPumps", c.On && Main.Settings.realAirPumps && !Compat.DocRuns }, { "airPumpRate", Burn.Pump.Mult(Main.Settings.airPumpRate) }, { "joinMuReservoirs", c.On && Main.Settings.joinMuReservoirs }, { "tieDownCars", c.On && Main.Settings.tieDownCars }, { "cylinderBleedPsiMin", Main.Settings.cylinderBleedPsiMin },
-                { "platformFuel", c.On && Main.Settings.platformFuel }, { "platformFuelGalPerMin", Main.Settings.platformFuelGalPerMin },   // 1.5.0, added at api 3
+                { "platformFuel", c.On && Main.Settings.platformFuel }, { "platformFuelGalPerMin", Main.Settings.platformFuelGalPerMin },   // Added at api 3
                 { "minimumPressurePercent", c.MinPct },
                 { "grateLimit", (int)c.Tune.GrateCap }, { "bankedLevelPercent", (int)Math.Round(c.Tune.BankFraction * 100) },
                 { "hotStandingLossPercent", (int)Math.Round(c.Tune.HotLoss * 100) }, { "litRelightPercent", (int)Math.Round(c.Tune.LitFactor * 100) },
@@ -43,9 +43,9 @@ namespace RealisticFuelUse
                 { "changed", Changed() },
                 { "locomotives", locos },
                 { "designs", null },
-                { "passengerHeat", HeatSummary(false, paxCars, double.NaN, false, false) },   // 0.6.0, added at api 3
+                { "passengerHeat", HeatSummary(false, paxCars, double.NaN, false, false) },   // Added at api 3
                 { "passengerCars", paxCars },
-                { "heaterCars", heaters },   // 1.1.0, added at api 3
+                { "heaterCars", heaters },   // Added at api 3
             };
             if (!c.On || !Switch.Live) { answer["designs"] = new Dictionary<string, object>(); return answer; }
             answer["designs"] = DesignsOrEmpty();
@@ -57,14 +57,14 @@ namespace RealisticFuelUse
             foreach (BaseLocomotive l in list)
             {
                 if (l is SteamLocomotive s) { if ((object)s.engine != null) locos.Add(WithHeat(SteamEntry(s, c, now), s, false)); }
-                else if (l is DieselLocomotive d && !Slug.Is(d)) locos.Add(WithHeat(DieselEntry(d), d, true));   // 1.6.4: a slug of Locomotive Traction is no engine: no row
+                else if (l is DieselLocomotive d && !Slug.Is(d)) locos.Add(WithHeat(DieselEntry(d), d, true));   // A slug of Locomotive Traction is no engine: no row
             }
             AddHeat(answer, tc, now, paxCars);
             AddHeaters(tc, heaters);
             return answer;
         }
 
-        // 1.4.0: Api.PressureFraction. The record's own figure from the last once-a-second step (Rec.PfNow): a dictionary read for the car and one for its record, nothing allocated.
+        // Api.PressureFraction. The record's own figure from the last once-a-second step (Rec.PfNow): a dictionary read for the car and one for its record, nothing allocated.
         // TrainController.TryGetCarForId(string, out Car) (public) answers false for an id it doesn't know (and for null).
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static double PressureFraction(string carId)
@@ -79,7 +79,7 @@ namespace RealisticFuelUse
             return r == null ? double.NaN : r.PfNow;
         }
 
-        // 0.6.0 (added at api 3): passenger heat. "passengerHeat" is {on, setting, passengerClasses, outsideF, raining, cars, heatedCars, heatLbPerHour}; "passengerCars" one entry per steam-line
+        // Added at api 3: passenger heat. "passengerHeat" is {on, setting, passengerClasses, outsideF, raining, cars, heatedCars, heatLbPerHour}; "passengerCars" one entry per steam-line
         // car {id, name, type, heated, heatLbPerHour, outsideF, heatedBy}, the host's (a client's list is empty); each locomotive entry has heatLbPerHour, heatedCars and, for a diesel, heatGalPerHour.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void AddHeat(Dictionary<string, object> answer, TrainController tc, double now, List<object> paxCars)
@@ -94,7 +94,7 @@ namespace RealisticFuelUse
             catch (Exception e) { Main.WarnOnce("fail-heat-feed", "Realistic Steam and Fuel Use: the feed's passenger heat failed (logged once): " + PathClean.CleanText(e.Message)); }
         }
 
-        // 1.1.0 (added at api 3): one entry per steam heater car, sorted by id: {id, name, heatOn, state, steamLbPerHour, capLbPerHour, ratedLbPerHour, loadPercent, heatedCars, carsShort, waterGal, waterCapacityGal,
+        // Added at api 3: one entry per steam heater car, sorted by id: {id, name, heatOn, state, steamLbPerHour, capLbPerHour, ratedLbPerHour, loadPercent, heatedCars, carsShort, waterGal, waterCapacityGal,
         // waterHoursLeft, waterLow, fuelGal, fuelCapacityGal, fuelHoursLeft, fuelLow, waterGalPerHour, fuelGalPerHour}. The tanks are the car's own load slots, so a client has them too; the steam and the cars are the host's,
         // as a client reads them from the car's saved key.
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -151,10 +151,10 @@ namespace RealisticFuelUse
                 ? new Dictionary<string, object> { { "heatLbPerHour", Num(lb, 1) }, { "heatedCars", cars }, { "heatGalPerHour", Num(gal, 2) } }
                 : new Dictionary<string, object> { { "heatLbPerHour", Num(lb, 1) }, { "heatedCars", cars } };
             foreach (KeyValuePair<string, object> kv in more) entry[kv.Key] = kv.Value;
-            // added at api 3: the train heat switch ("heatOn", false at Off) and, for a diesel, the steam generator: its ceiling now and the model's, the share of it used, the cars short,
+            // Added at api 3: the train heat switch ("heatOn", false at Off) and, for a diesel, the steam generator: its ceiling now and the model's, the share of it used, the cars short,
             // the tank in gallons and the hours it lasts at the steam now (null when nothing is drawn or the tank setting is off), and a state word
             entry["heatOn"] = why != Heat.WhyOff;
-            entry["heatCut"] = why == Heat.WhyCut;   // 1.0.0: a steam engine's heat is cut back for the grade (the pressure fell under load); false for a diesel
+            entry["heatCut"] = why == Heat.WhyCut;   // A steam engine's heat is cut back for the grade (the pressure fell under load); false for a diesel
             if (diesel) entry["generator"] = Generator(loco, lb, cap, shortCars, why, cars);
             return entry;
         }
@@ -180,7 +180,7 @@ namespace RealisticFuelUse
             };
         }
 
-        // 0.6.0: one car's feed entry: {id, name, type, heated, heatLbPerHour, outsideF, heatedBy}; an unheated car has 0 lb an hour, the air now, and no engine
+        // One car's feed entry: {id, name, type, heated, heatLbPerHour, outsideF, heatedBy}; an unheated car has 0 lb an hour, the air now, and no engine
         internal static Dictionary<string, object> CarEntry(Car car, double outF, double now)
         {
             HeatRow row = PaxHeat.RowOf(car);
@@ -191,8 +191,8 @@ namespace RealisticFuelUse
                 { "id", car.id }, { "name", car.DisplayName }, { "type", Heat.KindNames[kind] },
                 { "heated", row != null }, { "heatLbPerHour", FeedReader.Num(row != null ? row.LbH : 0.0, 1) },
                 { "outsideF", FeedReader.Num(row != null ? row.OutF : outF, 1) }, { "heatedBy", row?.By },
-                { "heatSource", row == null ? null : (row.Station ? (row.Shop ? "shop" : "station") : "engine") },   // added at api 3: who heats it, "engine", "station" (the station's steam line) or, 1.1.1, "shop" (a repair track's); null when unheated
-                // added at api 3: insideF, the temperature inside, F; and heatShare, the share of its ask the steam met, 0 to 1 (1 at a station, 0 unheated). insideF is the car's REMEMBERED
+                { "heatSource", row == null ? null : (row.Station ? (row.Shop ? "shop" : "station") : "engine") },   // added at api 3: who heats it, "engine", "station" (the station's steam line) or "shop" (a repair track's); null when unheated
+                // Added at api 3: insideF, the temperature inside, F; and heatShare, the share of its ask the steam met, 0 to 1 (1 at a station, 0 unheated). insideF is the car's REMEMBERED
                 // temperature (Thermal) at now, not a steady figure; added with it: insideTrend ("warming", "cooling" or "steady") and the comfort integral, comfortSeconds, with comfortAt, the game second it is as of
                 { "insideF", FeedReader.Num(inside, 1) }, { "heatShare", FeedReader.Num(row != null ? row.Frac : 0.0, 3) },
                 { "insideTrend", CarTemp.TrendWord(trend) },
@@ -200,7 +200,7 @@ namespace RealisticFuelUse
             };
         }
 
-        // 0.4.2: every locomotive design the game knows, by definition id (Designs: worked once per world and per settings change). A failure
+        // Every locomotive design the game knows, by definition id (Designs: worked once per world and per settings change). A failure
         // leaves it empty (logged once there) and the rest of the answer stands.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static object DesignsOrEmpty()
@@ -214,7 +214,7 @@ namespace RealisticFuelUse
         internal static Dictionary<string, object> Changed() => new Dictionary<string, object>
         {
             { "canMove", 2 }, { "steamMakingLbPerHour", 2 }, { "hoursToMove", 2 }, { "relightCoalLb", 2 },
-            { "autoStartStop", 3 },   // 0.5.0: was the host's railroad-wide setting, now true whenever the mod is on
+            { "autoStartStop", 3 },   // was the host's railroad-wide setting, now true whenever the mod is on
         };
 
         internal static object Num(double v, int places) => double.IsNaN(v) || double.IsInfinity(v) ? null : (object)Math.Round(v, places);
@@ -248,7 +248,7 @@ namespace RealisticFuelUse
                 water = fuel.GetLoadInfo("rr/water", out int _)?.Quantity ?? 0f;
             }
             float units = coal;
-            if (r.OilCe > 0) coal = (float)(units * r.OilCe);   // 0.5.5: an oil-fired engine's coalLb and the rates are lb of coal as fired (the model's own unit); its tank is fuelGal
+            if (r.OilCe > 0) coal = (float)(units * r.OilCe);   // An oil-fired engine's coalLb and the rates are lb of coal as fired (the model's own unit); its tank is fuelGal
             bool host = StateManager.IsHost;
             double dc, dw, su, sm;
             if (host) { dc = r.DrawCoal; dw = r.DrawWater; su = r.DrawSteam; sm = r.DrawMaking; }
@@ -258,7 +258,7 @@ namespace RealisticFuelUse
             if (c.Fire) Steam.Outlook(s, can, r, p, u, out rising, out toFull, out toMove, out relC, out relH);
             double ac = 0, aw = 0;
             bool have = r.Roll.Rate(out ac, out aw);
-            double wake = State.ReadWake(loco.KeyValueObject, out int wakeLack);   // 0.5.0: the saved ready-by, the same on host and client
+            double wake = State.ReadWake(loco.KeyValueObject, out int wakeLack);   // The saved ready-by, the same on host and client
             Boiler b = r.B;
             // the balance's own figures: the host's alone (a client has the pressure and the rates the host writes)
             bool mine = host && c.Fire;
@@ -287,7 +287,7 @@ namespace RealisticFuelUse
                 { "wakeAtSecond", double.IsNaN(wake) ? null : (object)wake },
                 { "wakeNotLit", wakeLack == House.LackCoal ? "noCoal" : (wakeLack == House.LackWater ? "noWater" : (wakeLack == House.LackTender ? "noTender" : null)) },
                 { "boilerTempF", c.Fire ? Num(s.T, 1) : null },
-                { "outsideF", c.Fire && b.Wx.On ? Num(b.Wx.F, 0) : null }, { "feedWaterF", c.Fire && b.Wx.On ? Num(Math.Max(Boiler.TFloor, b.Wx.FeedF), 0) : null },   // 0.6.0 weather, added at api 3
+                { "outsideF", c.Fire && b.Wx.On ? Num(b.Wx.F, 0) : null }, { "feedWaterF", c.Fire && b.Wx.On ? Num(Math.Max(Boiler.TFloor, b.Wx.FeedF), 0) : null },   // Weather, added at api 3
                 { "boilerRaining", c.Fire && b.Wx.On ? (object)b.Wx.Rain : null },
                 { "storeHeatBtu", c.Fire ? Num(b.StoreHeat(s.T, s.Water), 0) : null },
                 { "movePsi", c.Fire ? Num(r.Need * r.Pmax, 1) : null },   // of the pull's base (r.Pmax, as MoveTemp has it), not of a fireless tank's top
