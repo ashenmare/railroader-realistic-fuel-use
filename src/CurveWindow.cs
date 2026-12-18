@@ -44,6 +44,7 @@ namespace RealisticFuelUse
         private static string[] _mphText = new string[0];   // "0 mph" to "N mph", made once a build, so the slider's text closure makes no string
         private static PlotModel _model;
         private static bool _built;
+        private static bool _follow = true;                // the Follow box: the slider tracks the selected engine's speed; set at each open, cleared by a drag
         private static UIPanelBuilder _root;
         private static bool _hasRoot;
         private static readonly Action StaleNow = Stale;
@@ -64,7 +65,7 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Reset()
         {
-            _failures = 0; _hasRoot = false; _root = default(UIPanelBuilder); _built = false; _wantId = null; _mph = 30; _model = null;
+            _failures = 0; _hasRoot = false; _root = default(UIPanelBuilder); _built = false; _wantId = null; _mph = 30; _follow = true; _model = null;
             for (int i = 0; i < Slots; i++) { PickId[i] = null; Res[i] = null; Name[i] = null; WhyNot[i] = null; Graphics[i] = null; Pool[i] = null; }
             _legend = _readout = _points = _note = null; _key = null; _keyPool = null; _keyShade = -1; _help = null; _helpOpen = false;
             Roster.Clear(); Left.Clear(); ModelRoster.Clear(); LeftModels.Clear(); All.Clear();
@@ -117,7 +118,7 @@ namespace RealisticFuelUse
         {
             WindowManager wm = WindowManager.Shared;
             if ((object)wm == null) return;
-            _wantId = id;
+            _wantId = id; _follow = true;
             if (!wm.HasDefinition(Identifier))
             {
                 _hasRoot = false; _built = false;
@@ -227,7 +228,7 @@ namespace RealisticFuelUse
                     var pool = new RectTransform[PoolPerPanel];
                     columns[panel] = row.VStack(col =>
                     {
-                        col.AddLabel(panel == 0 ? "Pull, lb" : (panel == 1 ? "Power, rim hp" : (panel == 2 ? "Steam, lb/h" : "Fuel, gal/h")));
+                        Title[panel] = Text(col.AddLabel(CurvePlot.TitleOf(panel)));   // the units' words go in at each Apply
                         for (int i = 0; i < PoolPerPanel; i++) pool[i] = col.AddLabel("", TickStyle);
                     });
                     var fit = columns[panel].gameObject.AddComponent<LayoutElement>();
@@ -248,13 +249,54 @@ namespace RealisticFuelUse
             {
                 row.AddLabel("Read at").Width(70f);
                 row.AddSlider(() => _mph, () => _mphText[Math.Max(0, Math.Min(_mphText.Length - 1, _mph))], v => Moved((int)Math.Round(v)), 0f, _sliderMax, true).Width(420f);
+                row.Spacer(14f);
+                // `UIPanelBuilder.AddToggle(Func<bool>, Action<bool>)` (its updater sets the box without notice, so only a click calls the action) and `Car.velocity`, read on the selected `BaseLocomotive`
+                row.AddToggle(() => _follow, on => { _follow = on; if (on) FollowStep(); }).Tooltip("Follow", "The slider follows the selected engine's speed. Moving the slider turns this off.");
+                row.AddLabel("Follow").Width(60f).Tooltip("Follow", "The slider follows the selected engine's speed. Moving the slider turns this off.");
                 row.Spacer();
             });
             _readout = Text(b.AddLabel(""));
             _points = Text(b.AddLabel(""));
             _note = Text(b.AddLabel(""));
             _built = true;
+            MarkTicker();
+            try { FollowRead(); } catch (Exception e) { Failed("the performance curves follow", e); }
             Apply();
+        }
+
+        // The first graph's graphic is the window's clock (PlotGraphic.Update, about 4 a second); it is part of the window, so it is gone with it and idle while the window is closed
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void MarkTicker()
+        {
+            if ((object)Graphics[0] != null) Graphics[0].Ticker = true;
+        }
+
+        // Follow: the slider goes to the selected engine's speed (the mod's own mph conversion, rounded to the slider's whole steps), through the same Apply a drag ends in; no engine selected: where it is
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void FollowStep()
+        {
+            try
+            {
+                if (!_built) return;
+                bool moved = FollowRead();
+                UnitSet u = Units.Now;
+                if (!ReferenceEquals(u, _unitsSeen)) { _unitsSeen = u; Work(); moved = true; }   // the units changed (the setting, or the translation mod's file): the curves are worked in the new ones
+                if (moved) Apply();
+            }
+            catch (Exception e) { Failed("the performance curves follow", e); }
+        }
+
+        // True when the slider's value changed
+        private static bool FollowRead()
+        {
+            if (!_follow) return false;
+            TrainController tc = TrainController.Shared;
+            BaseLocomotive loco = (object)tc == null ? null : tc.SelectedCar as BaseLocomotive;
+            if ((object)loco == null) return false;
+            int now = Math.Max(0, Math.Min(_sliderMax, (int)Math.Round(Math.Abs(loco.velocity) * 2.23694)));
+            if (now == _mph) return false;
+            _mph = now;
+            return true;
         }
 
         private static void TickStyle(TMP_Text t)
@@ -264,6 +306,9 @@ namespace RealisticFuelUse
             t.overflowMode = TextOverflowModes.Overflow;
             t.raycastTarget = false;
         }
+
+        private static readonly TMP_Text[] Title = new TMP_Text[Panels];
+        private static UnitSet _unitsSeen;
 
         private static TMP_Text Text(RectTransform r) => r.GetComponent<TMP_Text>();
 
@@ -353,7 +398,7 @@ namespace RealisticFuelUse
         // ---- the engines and the picks ----
 
         // the help panel, plain words (short, nothing the README does not also say)
-        internal const string HelpText = "Bold is the pull the engine can really deliver. Thin is the game's own pull.\n"
+        internal const string HelpText = "Bold is RFU pull: what the engine can keep up with. Thin is Vanilla pull: the game without RFU, with unlimited steam. Power has the same two lines.\n"
             + "Dashed is the pull the boiler can hold. A ring is where the boiler starts or stops limiting.\n"
             + "Slow, the push of the pistons caps the pull, and more steam would not help.\n"
             + "In the middle the fire and boiler cap it. They can't make steam fast enough.\n"
@@ -420,7 +465,9 @@ namespace RealisticFuelUse
         {
             try
             {
-                _mph = Math.Max(0, Math.Min(_sliderMax, mph));
+                int to = Math.Max(0, Math.Min(_sliderMax, mph));
+                if (to != _mph) _follow = false;   // a drag (the follow itself sets _mph and calls Apply, never this)
+                _mph = to;
                 Apply();
             }
             catch (Exception e) { Failed("the performance curves slider", e); }
@@ -459,6 +506,7 @@ namespace RealisticFuelUse
                     if ((object)Column[k] != null) Column[k].gameObject.SetActive(panels[k].Has);
                     PlotGraphic g = Graphics[k];
                     if ((object)g == null) continue;
+                    if ((object)Title[k] != null) Title[k].text = panels[k].Title;
                     g.Panel = panels[k]; g.Cursor = _mph;
                     g.SetVerticesDirty();
                     Labels(k, panels[k]);
@@ -518,6 +566,17 @@ namespace RealisticFuelUse
     {
         internal PlotPanel Panel;
         internal double Cursor = double.NaN;
+        internal bool Ticker;                 // the first graph's graphic runs the window's Follow
+        private float _next;
+
+        private void Update()
+        {
+            if (!Ticker) return;
+            float t = Time.unscaledTime;
+            if (t < _next) return;
+            _next = t + 0.25f;
+            CurveWindow.FollowStep();
+        }
         private readonly PlotMesh _mesh = new PlotMesh();
 
         protected override void OnPopulateMesh(VertexHelper vh)

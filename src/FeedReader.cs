@@ -263,6 +263,7 @@ namespace RealisticFuelUse
             // the balance's own figures: the host's alone (a client has the pressure and the rates the host writes)
             bool mine = host && c.Fire;
             BalanceOut o = r.Last;
+            bool boosted = BoosterHook.InUse(loco, r);
             double fireCoal = mine ? o.CoalRate : double.NaN;
             return new Dictionary<string, object>
             {
@@ -306,6 +307,8 @@ namespace RealisticFuelUse
                 { "dropDown", host && c.HookUp && r.HookLead != null ? Num(r.HookLead.Hook.K, 2) : null }, { "grateSqFt", Num(b.Grate, 1) }, { "heatingSurfaceSqFt", Num(b.Hs, 0) },
                 { "boilerWaterLb", Num(b.Mw, 0) }, { "boilerSteelLb", Num(b.Ms, 0) }, { "heatLossBtuPerHourF", Num(b.UA, 1) },
                 { "engineData", b.Source },
+                { "booster", boosted }, { "boosterLb", boosted ? Num(r.BoostLb, 0) : null },   // added in 1.9.3 (api stays 3): a trailing truck booster is fitted and pulling; its starting pull, lb
+                { "boosterCutoutMph", boosted ? Num(Booster.CutOutMph, 0) : null }, { "boosterAxleLb", boosted ? Num(r.BoostAxle, 0) : null },   // the speed it cuts out above, mph; the load on its axle, lb
             };
         }
 

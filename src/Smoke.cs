@@ -278,6 +278,25 @@ namespace RealisticFuelUse
         }
     }
 
+    // The plume's change of look, eased. The steam smoke's colour, size and rate are worked from the fire each frame (SteamSmokeModel.Look); a firing, a change of
+    // mode or a hard pull used to change them at once, so dark smoke and white steam swapped sharply. This moves what is SHOWN toward that target with an exponential
+    // approach, x += (target - x) x (1 - e^(-dt/tau)): the same curve whatever the frame rate (two half steps are one whole step), it never overshoots, and a step longer
+    // than a few tau lands on the target. The targets are Look's, unchanged. tau is shorter going dark (a firing shows) than going clear, both a couple of seconds. Design values.
+    internal static class PlumeEase
+    {
+        internal const float DarkenSeconds = 2f, ClearSeconds = 3f;
+        internal const double SnapSeconds = 10.0;   // a gap this long (the engine was not drawn, or it is the first look): no easing, the target is shown
+        internal static float Toward(float cur, float target, double dt, float tau)
+        {
+            if (!(dt > 0.0)) return cur;
+            if (!(tau > 0f) || dt >= SnapSeconds) return target;
+            return cur + (target - cur) * (1f - (float)Math.Exp(-dt / tau));
+        }
+        // going darker = a higher dirt share, rate or size, or a lower white
+        internal static float Up(float cur, float target, double dt) => Toward(cur, target, dt, target > cur ? DarkenSeconds : ClearSeconds);
+        internal static float Down(float cur, float target, double dt) => Toward(cur, target, dt, target < cur ? DarkenSeconds : ClearSeconds);
+    }
+
     // The firebox glow: how bright and how lively the glow in the firebox is for the fire's state. The game's own FireboxEffectController shows its full look whenever the
     // engine has fuel (and black with none); this scales that look, so each factor is a multiple of the game's own value for the engine (1 is the game's look): `color` on the
     // material's colour, `light` on the light's intensity, `speed` on the material's flicker speed. A good fire (a burn up to CleanLb) is the game's look; a hard burn (up to

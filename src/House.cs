@@ -509,7 +509,7 @@ namespace RealisticFuelUse
                 case ColPerHour: return "Coal or fuel used, the last hour's average.";
                 case ColWake: return "Ready by this time.";
                 case ColGlass: return "Water borrowed from the glass.";
-                case ColSteam: return "Steam used and made, lb an hour.";
+                case ColSteam: return Units.Now.Weight == UMode.Original ? "Steam used and made, lb an hour." : "Steam used and made, " + Units.WeightUnit() + " an hour.";
                 case ColRelight: return "Coal and time to raise steam from now; Out includes the bed it lays.";
                 default: return null;
             }
@@ -598,15 +598,18 @@ namespace RealisticFuelUse
                 case ColFuel:
                     if (!r.Tender) { sb.Append("No tender"); return; }
                     Loaded(sb, BarTone(CoalHours(r, out est), r.Fuel, r.FuelCap), r.Fuel, r.FuelCap);
-                    if (r.OilCe > 0) { Whole(sb, (long)Math.Round(Math.Max(0.0, r.Fuel / r.OilCe)), true); sb.Append(" gal"); return; }
+                    if (r.OilCe > 0) { if (Units.Now.Volume != UMode.Original) { sb.Append(Units.Volume(Math.Max(0.0, r.Fuel / r.OilCe), NF.Whole)); return; } Whole(sb, (long)Math.Round(Math.Max(0.0, r.Fuel / r.OilCe)), true); sb.Append(" gal"); return; }
+                    if (Units.Now.Weight != UMode.Original) { sb.Append(Units.Tons(r.Fuel)); return; }
                     OneDecimal(sb, r.Fuel / 2000.0); sb.Append(" T");
                     return;
                 case ColWater:
                     if (!r.Tender) return;
                     Loaded(sb, BarTone(WaterHours(r, out est), r.Water, r.WaterCap), r.Water, r.WaterCap);
+                    if (Units.Now.Volume != UMode.Original) { sb.Append(Units.Volume(Math.Max(0.0, r.Water), NF.Whole)); return; }
                     Whole(sb, (long)Math.Round(Math.Max(0.0, r.Water)), true); sb.Append(" gal");
                     return;
                 case ColRun:
+                    if (ShortOfRelight(r) && (r.OilCe > 0 ? Units.Now.Volume != UMode.Original : Units.Now.Weight != UMode.Original)) { sb.Append("<color=#").Append(Red).Append('>').Append(NeedsText).Append(r.OilCe > 0 ? Units.Volume(RelightNeed(r) / r.OilCe, NF.Rate) : Units.Weight(RelightNeed(r), NF.Rate)).Append("</color>"); return; }
                     if (ShortOfRelight(r)) { sb.Append("<color=#").Append(Red).Append('>').Append(NeedsText); Rate(sb, r.OilCe > 0 ? RelightNeed(r) / r.OilCe : RelightNeed(r)); sb.Append(r.OilCe > 0 ? " gal</color>" : " lb</color>"); return; }
                     RunText(sb, SteamRun(r, out est), est);
                     if (sb.Length == 0 && r.Tender && !IsStanding(r)) sb.Append(NoFigure);
@@ -614,10 +617,12 @@ namespace RealisticFuelUse
                 case ColBoiler:
                     if (!r.Fire) return;   // fire states off: the game's own boiler, always full
                     Loaded(sb, r.CanMove ? ToneGreen : ToneAmber, r.Psi, r.Pmax);
+                    if (Units.Now.Pressure != PUnit.Psi) { sb.Append(Units.Press(Math.Max(0.0, r.Psi), "#,0")); return; }
                     Whole(sb, (long)Math.Round(Math.Max(0.0, r.Psi)), true); sb.Append(" psi");
                     return;
                 case ColPerHour:
                     if (!r.HaveAvg) return;
+                    if (r.OilCe > 0 ? Units.Now.Volume != UMode.Original : Units.Now.Weight != UMode.Original) { sb.Append(r.OilCe > 0 ? Units.Volume(r.AvgFuel / r.OilCe, NF.Rate) : Units.Weight(r.AvgFuel, NF.Rate)); return; }
                     Rate(sb, r.OilCe > 0 ? r.AvgFuel / r.OilCe : r.AvgFuel); sb.Append(r.OilCe > 0 ? " gal" : " lb");
                     return;
                 case ColWake:
@@ -629,14 +634,17 @@ namespace RealisticFuelUse
                     return;
                 case ColGlass:
                     if (!r.Fire || !r.Glass) return;
+                    if (Units.Now.Weight != UMode.Original) { sb.Append(Units.Weight(r.Borrowed, NF.Rate)).Append(" low"); return; }
                     Rate(sb, r.Borrowed); sb.Append(" lb low");
                     return;
                 case ColSteam:
                     if (!r.Fire) return;
+                    if (Units.Now.Weight != UMode.Original) { sb.Append(Units.Weight(r.Using, NF.Steam, "", false)).Append(" / ").Append(Units.Weight(r.Making, NF.Steam, "", false)); return; }
                     SteamRate(sb, r.Using); sb.Append(" / "); SteamRate(sb, r.Making);
                     return;
                 case ColRelight:
                     if (!r.Fire || !(r.RelightHours > 0)) return;
+                    if (r.OilCe > 0 ? Units.Now.Volume != UMode.Original : Units.Now.Weight != UMode.Original) { sb.Append(r.OilCe > 0 ? Units.Volume(RelightShown(r) / r.OilCe, NF.Rate) : Units.Weight(RelightShown(r), NF.Rate)).Append(", "); Eta(sb, r.RelightHours); return; }
                     Rate(sb, r.OilCe > 0 ? RelightShown(r) / r.OilCe : RelightShown(r)); sb.Append(r.OilCe > 0 ? " gal, " : " lb, "); Eta(sb, r.RelightHours);
                     return;
             }
@@ -653,6 +661,7 @@ namespace RealisticFuelUse
                     return;
                 case ColFuel:
                     Loaded(sb, BarTone(DieselHours(r, out est), r.Fuel, r.FuelCap), r.Fuel, r.FuelCap);
+                    if (Units.Now.Volume != UMode.Original) { sb.Append(Units.Volume(Math.Max(0.0, r.Fuel), NF.Whole)); return; }
                     Whole(sb, (long)Math.Round(Math.Max(0.0, r.Fuel)), true); sb.Append(" gal");
                     return;
                 case ColRun:
@@ -664,6 +673,7 @@ namespace RealisticFuelUse
                     return;
                 case ColPerHour:
                     if (!r.HaveAvg) return;
+                    if (Units.Now.Volume != UMode.Original) { sb.Append(Units.Volume(r.AvgFuel, NF.Rate)); return; }
                     Rate(sb, r.AvgFuel); sb.Append(" gal");
                     return;
             }

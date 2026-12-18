@@ -10,9 +10,9 @@ namespace RealisticFuelUse
     // is the picture's geometry; whether the game shows it, and how it looks there, only the game can show. Compiles with Curves.cs and Logic.cs alone.
     //
     // THE LINES (one color per engine, one style per meaning; the same in every panel):
-    //   Pull ... Available (bold): the pull the engine can deliver, the least of the cylinders, the boiler and the rail. Game (thin): the game's own pull at full regulator. Boiler (dashed): the
+    //   Pull ... Available (bold, worded "RFU pull": what the engine can keep up with under this mod): the pull the engine can deliver, the least of the cylinders, the boiler and the rail. Game (thin, worded "Vanilla pull": the game alone, unlimited steam): the game's own pull at full regulator, CurveRow.VanillaPull (no table of this mod's, the game's own piston factor and cylinder count). Boiler (dashed): the
     //            pull the boiler can hold at full regulator (the cutoff shortened until the steam is its most); it is far above the chart at low speed, where the clip takes it off the top.
-    //   Power .. Available and Game, rim hp (pull x mph / 375).
+    //   Power .. Available and Game, rim hp (pull x mph / 375), worded "RFU power" and "Vanilla power".
     //   Steam .. the steam drawn at the available pull (medium), and the boiler's most as a flat dashed line.
 //   Fuel ... (a diesel's panel, shown only when a diesel is picked; the Steam panel is shown only when a steam engine is) the fuel an hour at full notch, gallons, as one medium line. A diesel has no
 //            boiler line and no band; its thin pull line is the game's own maximum pull (DieselSimulation.CalculateMaxTractiveEffort) and its bold one the simulation's steady pull, held to the rail.
@@ -102,6 +102,9 @@ namespace RealisticFuelUse
         // line widths and dashes, pixels
         internal const double WidthBold = 4.0, WidthMedium = 2.5, WidthThin = 1.5, GridWidth = 1.0, AxisWidth = 1.5, DashOn = 8.0, DashOff = 5.0;
 
+        // the panels' titles in the units shown (Units: the pull in lb or kN, steam in lb/h or kg/h, fuel in gal/h or L/h; the power stays hp)
+        internal static string TitleOf(int panel) => panel == 0 ? "Pull, " + Units.PullUnit() : (panel == 1 ? "Power, rim hp" : (panel == 2 ? "Steam, " + Units.WeightUnit("/h") : "Fuel, " + Units.VolumeUnit("/h")));
+
         // ---- the model from the engines' results ----
 
         // results[i] is the engine in picker slot slots[i]. The speed axis runs from 0 to the highest top speed.
@@ -111,10 +114,10 @@ namespace RealisticFuelUse
             double xmax = 1.0;
             for (int i = 0; i < results.Count; i++) xmax = Math.Max(xmax, results[i].TopMph);
             m.XMax = xmax;
-            m.Pull = new PlotPanel { Title = "Pull, lb", XMax = xmax };
-            m.Power = new PlotPanel { Title = "Power, rim hp", XMax = xmax };
-            m.Steam = new PlotPanel { Title = "Steam, lb/h", XMax = xmax };
-            m.Fuel = new PlotPanel { Title = "Fuel, gal/h", XMax = xmax };
+            m.Pull = new PlotPanel { Title = TitleOf(0), XMax = xmax };
+            m.Power = new PlotPanel { Title = TitleOf(1), XMax = xmax };
+            m.Steam = new PlotPanel { Title = TitleOf(2), XMax = xmax };
+            m.Fuel = new PlotPanel { Title = TitleOf(3), XMax = xmax };
             double pullTop = 0.0, hpTop = 0.0, steamTop = 0.0, fuelTop = 0.0;
             bool compare = results.Count >= 2;   // two or three engines: no shade, the rings alone
             for (int i = 0; i < results.Count; i++)
@@ -125,11 +128,11 @@ namespace RealisticFuelUse
                 for (int k = 0; k < n; k++)
                 {
                     CurveRow w = r.Rows[k];
-                    mph[k] = w.Mph; avail[k] = w.Avail; game[k] = w.GamePull; tuned[k] = w.TunedPull; rhp[k] = w.RailHp; ghp[k] = w.GameHp; drawn[k] = w.SteamDrawn; smax[k] = w.SteamMax;
-                    // the chart's height is the pull the engine can show (the game's and the available), never the boiler's line, which diverges at a stand
-                    pullTop = Math.Max(pullTop, Math.Max(w.GamePull, w.Avail));
-                    hpTop = Math.Max(hpTop, Math.Max(w.RailHp, w.GameHp));
-                    if (!r.Diesel) steamTop = Math.Max(steamTop, Math.Max(w.SteamDrawn, w.SteamMax));
+                    mph[k] = w.Mph; avail[k] = Units.PullIn(w.Avail); game[k] = Units.PullIn(w.VanillaPull); tuned[k] = Units.PullIn(w.TunedPull); rhp[k] = w.RailHp; ghp[k] = w.VanillaHp; drawn[k] = Units.WeightIn(w.SteamDrawn); smax[k] = Units.WeightIn(w.SteamMax);
+                    // the chart's height is the pull the engine can show (the game's and the available), never the boiler's line, which diverges at a stand (in the units shown)
+                    pullTop = Math.Max(pullTop, Math.Max(game[k], avail[k]));
+                    hpTop = Math.Max(hpTop, Math.Max(w.RailHp, w.VanillaHp));
+                    if (!r.Diesel) steamTop = Math.Max(steamTop, Math.Max(drawn[k], smax[k]));
                 }
                 m.Pull.Lines.Add(new PlotLine { Slot = slot, Style = PlotStyle.Bold, X = mph, Y = avail });
                 m.Pull.Lines.Add(new PlotLine { Slot = slot, Style = PlotStyle.Thin, X = mph, Y = game });
@@ -139,7 +142,7 @@ namespace RealisticFuelUse
                 if (r.Diesel)
                 {
                     var fuel = new double[n];
-                    for (int k = 0; k < n; k++) { fuel[k] = r.Rows[k].FuelGph; fuelTop = Math.Max(fuelTop, fuel[k]); }
+                    for (int k = 0; k < n; k++) { fuel[k] = Units.VolumeIn(r.Rows[k].FuelGph); fuelTop = Math.Max(fuelTop, fuel[k]); }
                     m.Fuel.Lines.Add(new PlotLine { Slot = slot, Style = PlotStyle.Medium, X = mph, Y = fuel });
                     continue;
                 }
@@ -218,7 +221,12 @@ namespace RealisticFuelUse
             for (int i = 0; i < p.XTicks.Length; i++) p.XText[i] = Fmt(p.XTicks[i], "0");
         }
 
-        internal static string Fmt(double v, string f) => double.IsNaN(v) || double.IsInfinity(v) ? "-" : v.ToString(f, CultureInfo.InvariantCulture);
+        // a figure of the readouts in the units shown: the original keeps today's text ("#,0" lb, "#,0.0" gal/h); a converted one is numbered in the units' culture, and Mixed puts the original beside it in brackets
+        internal static string PullText(double lb) => double.IsNaN(lb) || double.IsInfinity(lb) ? "- " + Units.PullUnit() : Units.Pull(lb, NF.WholeUp, "", true, NF.OneUp);
+        internal static string WtText(double lb, bool unit) => double.IsNaN(lb) || double.IsInfinity(lb) ? "-" + (unit ? " " + Units.WeightUnit("/h") : "") : Units.Weight(lb, NF.WholeUp, unit ? "/h" : "", unit);
+        internal static string VolText(double gph, bool unit) => double.IsNaN(gph) || double.IsInfinity(gph) ? "-" + (unit ? " " + Units.VolumeUnit("/h") : "") : Units.Volume(gph, NF.OneUp, unit ? "/h" : "", unit);
+
+        internal static string Fmt(double v, string f) => double.IsNaN(v) || double.IsInfinity(v) ? "-" : v.ToString(f, Units.NumCulture);
 
         // ---- the triangles ----
 
@@ -276,8 +284,8 @@ namespace RealisticFuelUse
         internal static readonly uint LegendColor = 0xFFE8E3D6;
 
         internal static string[] LegendWords(bool shade) => shade
-            ? new[] { "available", "the game's pull", "the boiler's limit", "ring where the boiler starts or stops limiting", "shaded where the boiler limits" }
-            : new[] { "available", "the game's pull", "the boiler's limit", "ring where the boiler starts or stops limiting" };
+            ? new[] { "RFU pull and power", "Vanilla pull and power, without RFU", "the boiler's limit", "ring where the boiler starts or stops limiting", "shaded where the boiler limits" }
+            : new[] { "RFU pull and power", "Vanilla pull and power, without RFU", "the boiler's limit", "ring where the boiler starts or stops limiting" };
 
         // the left edge of item i's sample, pixels from the strip's left
         internal static double LegendX(string[] words, int i)
@@ -459,9 +467,9 @@ namespace RealisticFuelUse
             for (int i = 0; i < r.Rows.Count; i++) if (r.Rows[i].Mph == mph) { row = r.Rows[i]; found = true; break; }
             if (!found) return name + ": above its top speed";
             if (r.Diesel)
-                return name + ": " + Fmt(row.Avail, "#,0") + " lb, " + Fmt(row.RailHp, "#,0") + " hp, fuel " + Fmt(row.FuelGph, "#,0.0") + " gal/h, " + (row.Limit == "adhesion" ? "the wheels slip" : "the engine limits");
+                return name + ": RFU pull " + PullText(row.Avail) + ", RFU power " + Fmt(row.RailHp, "#,0") + " hp, fuel " + VolText(row.FuelGph, true) + ", " + (row.Limit == "adhesion" ? "the wheels slip" : "the engine limits");
             string limit = LimitWords(r, row);
-            return name + ": " + Fmt(row.Avail, "#,0") + " lb, " + Fmt(row.RailHp, "#,0") + " hp, steam " + Fmt(row.SteamDrawn, "#,0") + " of " + Fmt(row.SteamMax, "#,0") + " lb/h, " + limit;
+            return name + ": RFU pull " + PullText(row.Avail) + ", RFU power " + Fmt(row.RailHp, "#,0") + " hp, steam " + WtText(row.SteamDrawn, false) + " of " + WtText(row.SteamMax, true) + ", " + limit;
         }
 
         // What limits a steam engine's pull at a row, in plain words. The boiler's band says "the boiler can't make steam fast enough"; where the cylinders limit it says which end: below the
@@ -479,8 +487,8 @@ namespace RealisticFuelUse
         // the marked points of one engine: its start pull, its peak power and where, where the boiler limits, where the wheels slip, its top speed
         internal static string Points(CurveResult r, string name)
         {
-            var sb = new StringBuilder(name).Append(": starts with ").Append(Fmt(r.Rows.Count > 0 ? r.Rows[0].Avail : double.NaN, "#,0")).Append(" lb, peak ").Append(Fmt(r.PeakHp, "#,0")).Append(" hp at ").Append(Fmt(r.PeakHpMph, "0")).Append(" mph");
-            if (r.Diesel) { if (!double.IsNaN(r.HpKneeMph)) sb.Append("; the horsepower limit takes over from ").Append(Fmt(r.HpKneeMph, "0")).Append(" mph"); sb.Append("; most fuel ").Append(Fmt(r.PeakFuelGph, "#,0.0")).Append(" gal/h"); }
+            var sb = new StringBuilder(name).Append(": starts with ").Append(PullText(r.Rows.Count > 0 ? r.Rows[0].Avail : double.NaN)).Append(", peak ").Append(Fmt(r.PeakHp, "#,0")).Append(" hp at ").Append(Fmt(r.PeakHpMph, "0")).Append(" mph");
+            if (r.Diesel) { if (!double.IsNaN(r.HpKneeMph)) sb.Append("; the horsepower limit takes over from ").Append(Fmt(r.HpKneeMph, "0")).Append(" mph"); sb.Append("; most fuel ").Append(VolText(r.PeakFuelGph, true)); }
             else AppendSpans(sb, r, "boiler", "the boiler limits");
             AppendSpans(sb, r, "adhesion", "the wheels slip");
             sb.Append(", top speed ").Append(Fmt(r.TopMph, "0.#")).Append(" mph");

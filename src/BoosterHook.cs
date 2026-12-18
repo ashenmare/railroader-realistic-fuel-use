@@ -43,6 +43,9 @@ namespace RealisticFuelUse
         // whether the booster pulls in this world: the patch on, the mod live, the switch on (the host's value on a client, Cfg)
         internal static bool Live => On && Switch.Live && _failures < MaxFailures && Cfg.Now.Booster;
 
+        // whether this engine's booster is pulling in this world (what the feed's "booster" says): the hook live, a booster figure for the engine and the booster bought
+        internal static bool InUse(SteamLocomotive loco, Rec r) => Live && r != null && r.BoostCan && State.ReadBooster(loco.KeyValueObject);
+
         // ---- the postfix ----
 
         private static void After(BaseLocomotive __instance, ref float ____tractiveEffort, Model.Config ___Config)
@@ -169,7 +172,7 @@ namespace RealisticFuelUse
             Rec r = Steam.Find(loco);
             if (r == null || !r.BoostIn) return "Fitted, cut out";
             double lb = Math.Round(r.BoostPull / 10.0) * 10.0;
-            return lb > 0 ? "Cut in, " + lb.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " lb" : "Cut in";
+            return lb > 0 ? "Cut in, " + Units.Pull(lb, NF.WholeUp, "", true, NF.OneUp) : "Cut in";
         }
 
         // Every reason a buy (fit true) or a removal is refused, checked before the question and again at the yes. Null when it may go ahead; then fee is the one figure the balance

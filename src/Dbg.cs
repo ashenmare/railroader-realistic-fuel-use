@@ -572,16 +572,16 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // A modern engine's pull and boiler, once when its record is made: whether the rule is in force, the rated pull (lb) and heating surface its table was made with, the game's own falloff and the
+        // A modern or an Express engine's pull and boiler (express says which, 1.9.4), once when its record is made: whether the rule is in force, the rated pull (lb) and heating surface its table was made with, the game's own falloff and the
         // pull in its place at 30, 50 and 70 mph (lb, full pressure), the design boiler (lb an hour), what the cylinders ask at their peak (lb an hour) and the one over the other.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static void ModernPull(string id, int set, bool live, double te0, double hs, double g30, double m30, double g50, double m50, double g70, double m70, double steam, double ask)
+        internal static void ModernPull(string id, int set, bool live, double te0, double hs, double g30, double m30, double g50, double m50, double g70, double m70, double steam, double ask, bool express)
         {
             try
             {
                 DebugLog.Event(Main.Id, "super-power", "id", id ?? "", "set", set, "live", live, "te0", Math.Round(te0, 0), "hs", Math.Round(hs, 0),
                     "g30", Math.Round(g30, 0), "m30", Math.Round(m30, 0), "g50", Math.Round(g50, 0), "m50", Math.Round(m50, 0), "g70", Math.Round(g70, 0), "m70", Math.Round(m70, 0),
-                    "steam", Math.Round(steam, 0), "ask", Math.Round(ask, 0), "over", ask > 0 ? Math.Round(steam / ask, 4) : double.NaN);
+                    "steam", Math.Round(steam, 0), "ask", Math.Round(ask, 0), "over", ask > 0 ? Math.Round(steam / ask, 4) : double.NaN, "express", express);
             }
             catch (Exception) { }
         }
@@ -597,7 +597,7 @@ namespace RealisticFuelUse
                     "steamMax", Math.Round(r.SteamMax, 1), "liveSteamMax", Math.Round(liveSteamMax, 1), "grate", Math.Round(r.Grate, 2), "peakHp", Math.Round(r.PeakHp, 0), "peakMph", Math.Round(r.PeakHpMph, 1),
                     "boilerFrom", double.IsNaN(r.CrossoverBoilerMph) ? "-" : Math.Round(r.CrossoverBoilerMph, 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
                     "boilerTo", double.IsNaN(r.CrossoverEndMph) ? "-" : Math.Round(r.CrossoverEndMph, 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    "modern", e.ModernOn, "booster", e.UseBooster, "oil", e.Oil, "piston", e.PistonFix, "superheated", e.Sh);
+                    "modern", e.ModernOn, "express", e.ExpressOn && !e.ModernOn, "booster", e.UseBooster, "oil", e.Oil, "piston", e.PistonFix, "superheated", e.Sh);
             }
             catch (Exception) { }
         }
@@ -623,7 +623,7 @@ namespace RealisticFuelUse
             try
             {
                 DebugLog.Event(Main.Id, "curves-model", "def", defId ?? "", "slot", slot, "kind", r.Diesel ? "diesel" : "steam", "top", Math.Round(r.TopMph, 2), "start", Math.Round(r.StartTe, 1),
-                    "steamMax", r.Diesel ? 0.0 : Math.Round(r.SteamMax, 1), "peakHp", Math.Round(r.PeakHp, 0), "peakMph", Math.Round(r.PeakHpMph, 1), "modern", r.Modern, "oil", r.Engine.Oil, "superheated", r.Superheated,
+                    "steamMax", r.Diesel ? 0.0 : Math.Round(r.SteamMax, 1), "peakHp", Math.Round(r.PeakHp, 0), "peakMph", Math.Round(r.PeakHpMph, 1), "modern", r.Modern, "express", r.Express, "oil", r.Engine.Oil, "superheated", r.Superheated,
                     "defStart", Math.Round(defStart, 1), "cached", cached);
             }
             catch (Exception) { }
@@ -771,12 +771,85 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
+        // Idle up for air: a diesel's notch put up for the air, and put back. The start line says what it saw (the main reservoir against its cut-in, the pipe against the feed
+        // valve's target) and what it did (the notch before and after, and the pump's rate at idle and the rate the notch's RPM gives); the stop line says why, how long, the saved throttle's
+        // notch it went back to, and what the engine had reached (its RPM and the pump's rate) so a short run shows the RPM and the pump followed the notch.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void IdleUpOn(DieselLocomotive loco, Rec r, LocomotiveAirSystem air, double target, int was, int notch, bool aeStarting)
+        {
+            try
+            {
+                float[] table = (loco.DefinitionInfo.Definition as Model.Definition.Data.DieselLocomotiveDefinition)?.NotchRpm;
+                double rpm = table != null && table.Length == 9 ? table[notch] : double.NaN;
+                double mult = Main.Settings.airPumpRate;
+                DebugLog.Event(Main.Id, "idle-up", "id", loco.id, "why", "air-short", "mainPsi", Math.Round(air.MainReservoir.Pressure, 1), "cutInPsi", air.compressorLimitLower, "cutOutPsi", air.compressorLimitUpper,
+                               "pipePsi", Math.Round(air.BrakeLine.Pressure, 1), "targetPsi", Math.Round(target, 1), "notchWas", was, "notchNow", notch, "mu", air.IsMuEnabled, "ae", aeStarting ? "starting" : "no",
+                               "rpmAtNotch", rpm, "psiSIdle", Burn.Pump.DieselRate(r.Pump, mult, r.PumpIdleRpm, r.PumpIdleRpm, r.PumpTopRpm),
+                               "psiSAtNotch", Burn.Pump.DieselRate(r.Pump, mult, rpm, r.PumpIdleRpm, r.PumpTopRpm));
+            }
+            catch (Exception) { }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void IdleUpOff(DieselLocomotive loco, Rec r, string why, int was, int notch)
+        {
+            try
+            {
+                var air = loco.air as LocomotiveAirSystem;
+                IPrimeMover pm = loco.primeMover;
+                double heldS = r != null && !double.IsNaN(r.IuSince) ? Math.Max(0.0, TimeWeather.Now.TotalSeconds - r.IuSince) : double.NaN;
+                DebugLog.Event(Main.Id, "idle-up-off", "id", loco.id, "why", why, "heldS", Math.Round(heldS, 0), "notchWas", was, "notchBack", notch,
+                               "rpm", (object)pm != null ? Math.Round(pm.Rpms, 0) : double.NaN, "psiS", (object)air != null ? Math.Round(air.compressorRate, 2) : double.NaN,
+                               "mainPsi", (object)air != null ? Math.Round(air.MainReservoir.Pressure, 1) : double.NaN, "cutInPsi", (object)air != null ? air.compressorLimitLower : double.NaN, "cutOutPsi", (object)air != null ? air.compressorLimitUpper : double.NaN,
+                               "pipePsi", (object)air != null ? Math.Round(air.BrakeLine.Pressure, 1) : double.NaN,
+                               "targetPsi", (object)air != null ? Math.Round(Math.Min(air.LapTrainBrakePressure, air.brakeFeedValvePressure), 1) : double.NaN);
+            }
+            catch (Exception) { }
+        }
+
+        // Why idle up did NOT start, debug log only: see IdleUp.SkipLine
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void IdleUpSkip(DieselLocomotive loco, string why, bool starting, bool waiting, LocomotiveAirSystem air, double target, int arm, double leftS, string by)
+        {
+            try
+            {
+                DebugLog.Event(Main.Id, "idle-up-skip", "id", loco.id, "why", why, "ae", starting ? "starting" : "no", "waiting", waiting, "mainPsi", Math.Round(air.MainReservoir.Pressure, 1),
+                               "cutInPsi", air.compressorLimitLower, "cutOutPsi", air.compressorLimitUpper, "pipePsi", Math.Round(air.BrakeLine.Pressure, 1), "targetPsi", Math.Round(target, 1),
+                               "compressor", air.compressorRunning, "arm", arm, "leftS", Math.Round(leftS, 0), "by", by);
+            }
+            catch (Exception) { }
+        }
+
+        // the Auto Engineer's start notice came before the engine had a record (nothing to note the start on): the reason idle up may not know of a departure
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void IdleUpNoRecord(DieselLocomotive loco, bool engineer, bool run)
+        {
+            try { DebugLog.Event(Main.Id, "idle-up-skip", "id", loco.id, "why", "ae-notice-no-record", "ae", run ? "starting" : "no", "engineer", engineer, "run", run); }
+            catch (Exception) { }
+        }
+
+        // a client put the host's notch on its own copy (or let go of it)
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void IdleUpClient(DieselLocomotive loco, bool on, int was)
+        {
+            try { DebugLog.Event(Main.Id, "idle-up-client", "id", loco.id, "on", on, "notchWas", was, "notchNow", Burn.IdleUp.Notch); }
+            catch (Exception) { }
+        }
+
         // ---- every feature that changes the game has a line that proves it ----
         // The steam lamps: an engine's headlight, cab lights and its tender's lamp went dark (the dynamo is not running) or light again
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void Lamps(Rec r, Car tender, bool dark)
         {
             try { DebugLog.Event(Main.Id, "lamps", "id", (object)r.Loco != null ? r.Loco.id : "?", "dark", dark, "tender", (object)tender != null ? tender.id : "none"); }
+            catch (Exception) { }
+        }
+
+        // An engine's auxiliaries as its data set them, once when its record is made: whether the air pump and the dynamo draw steam (airPump and dynamo false in the engine data: charged air tanks, a battery)
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void Aux(string id, bool pumpSteam, bool dynamoSteam, bool dynamoInModel)
+        {
+            try { DebugLog.Event(Main.Id, "aux", "id", id ?? "?", "pumpSteam", pumpSteam, "dynamoSteam", dynamoSteam, "dynamoInModel", dynamoInModel); }
             catch (Exception) { }
         }
 
@@ -798,6 +871,21 @@ namespace RealisticFuelUse
                 DebugLog.Event(Main.Id, "handbrake-hold", "id", loco.id, "held", held, "mainPsi", (object)air != null ? Math.Round(air.MainReservoir.Pressure, 1) : double.NaN,
                                "feedPsi", (object)air != null ? Math.Round(air.brakeFeedValvePressure, 1) : double.NaN, "cutOut", (object)air != null && air.IsCutOut);
             }
+            catch (Exception) { }
+        }
+
+        // The main reservoir in the save (AirKeep, 1.9.10): at a save, how many engines' reservoirs were written; at a world load, each engine put back, with the psi it has now
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void MainSaved(int engines)
+        {
+            try { DebugLog.Event(Main.Id, "main-saved", "engines", engines); }
+            catch (Exception) { }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void MainBack(string id, double psi)
+        {
+            try { DebugLog.Event(Main.Id, "main-back", "id", id, "mainPsi", Math.Round(psi, 1)); }
             catch (Exception) { }
         }
 

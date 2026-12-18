@@ -33,6 +33,7 @@ namespace RealisticFuelUse
         public bool realAirPumps = true;
         public double airPumpRate = Burn.Pump.MultDefault;             // times every pump's rate, 0.25 to 4
         public bool joinMuReservoirs = true;
+        public bool idleUpForAir = true;                               // A diesel standing still with its air short idles up, the reverser in neutral (IdleUp, 1.9.6); the host's
         public bool tieDownCars = true;                                // A cut left standing with no locomotive gets hand brakes (TieDown); the host's
         public bool bleedDefaultMoved = true;                          // The bleed's old default moved to 0.3 once; a file without this key is moved at load (Burn.AirLeak.MigrateBleed), then gets it
         public int minimumPressurePercent = 0; // No start under this share of working pressure; 0 = off (Move.Need)
@@ -69,6 +70,8 @@ namespace RealisticFuelUse
         public int notchDelaySeconds = 2;                             // The seconds between a diesel's throttle steps, 2 (the game's) to 10 (Notch.Seconds clamps); needs notchesLikeACrew; the host's
         public string smoke = SmokeLevel.Names[SmokeLevel.Default];
         public string steamSmoke = SmokeLevel.Names[SmokeLevel.Default];
+        public string units = Units.Names[0];                   // US (today's units) or Metric: how this mod's own figures read, display only; this computer's own (UnitsSource)
+        public string pressureUnit = Units.PressureNames[0];   // bar or kPa, used under Metric and under the translation mod's metric weight or volume
         // The diesel engine sounds (the whole sound, start-up and shutdown too) of an optional audio pack (Sounds.cs, SoundPlay.cs; this computer's own), and their volume, % of the pack's own
         public bool engineSounds = true;
         public int engineSoundVolume = 100;
@@ -210,6 +213,7 @@ namespace RealisticFuelUse
             Platform.Dir = context.ModDirectory;
             SoundPacks.ModsDir = ModsFolderOf(context.ModDirectory);
             Settings = LoadSettings(settingsPath);
+            UnitsSource.Install();
             try { StartDebug(settingsPath); } catch (Exception) { }
             Logged.Clear();
             _ready = false;
@@ -293,6 +297,7 @@ namespace RealisticFuelUse
             try { ModFeeds.Withdraw(Api.Feed); } catch (Exception) { }
             Switch.MainThreadId = -1;
             Cfg.Now = Cfg.Off;
+            UnitsSource.Remove();
             StopSettings();
             StopHouse();   // the Engine House's button and rows go with the mod
             if (_ready)
@@ -362,6 +367,7 @@ namespace RealisticFuelUse
                 { "realAirPumps", "each engine has its own air pumps' rate, a diesel's following its RPM, as the host set it (1.6.0); false with Diesel Compressor RPM running" },
                 { "airPumpRate", "the multiplier on every pump's rate (setting, default 1, 1.6.0)" },
                 { "joinMuReservoirs", "diesel units in multiple share their main reservoirs, as the host set it (1.6.0)" },
+                { "idleUpForAir", "a diesel standing still with its air short idles up, the reverser in neutral, as the host set it (1.9.6)" },
                 { "tieDownCars", "a cut left standing with no locomotive gets hand brakes, as the host set it (1.6.0)" },
                 { "cylinderBleedPsiMin", "an unattended brake cylinder's leak, psi a minute, before condition (setting, 1.4.0)" },
                 { "platformFuel", "a diesel stand tops up the fuel tanks of a train standing at its station (1.5.0, as the host set it)" },
@@ -384,7 +390,7 @@ namespace RealisticFuelUse
                 { "passengerCars", "one entry per car with a steam line: type, heated, inside and outside F, steam lb an hour, who heats it, comfort (FEEDS.md); empty when the heat is off and on a client" },
                 { "convertLaborPercent", "the labor charged to convert a coal engine to oil, percent of the engine's price (setting)" },
                 { "convertLaborMinimum", "the least labor charged to convert a coal engine to oil, dollars (setting)" },
-                { "locomotives", "one entry per steam or diesel locomotive, sorted by id: fire or engine state, boiler psi and temperature, the heat balance (fire, loss, stack waste, store), times to full and to move, steam used and made, coal lb, water gal, diesel gal, each per hour, hours left, relight cost, engine data (FEEDS.md)" },
+                { "locomotives", "one entry per steam or diesel locomotive, sorted by id: fire or engine state, boiler psi and temperature, the heat balance (fire, loss, stack waste, store), times to full and to move, steam used and made, coal lb, water gal, diesel gal, each per hour, hours left, relight cost, engine data, a bought booster's pull, cut-out speed and axle load (FEEDS.md)" },
             };
             var columns = new List<ModFeeds.Column>
             {
@@ -445,6 +451,7 @@ namespace RealisticFuelUse
         internal static void Applied(JObject saved)
         {
             Settings = saved.ToObject<Settings>() ?? new Settings();
+            UnitsSource.Changed();
             MigrateLeaks(saved, Settings);
             Log?.Info("Realistic Steam and Fuel Use: " + Cfg.From(Settings).Describe());
             // The toolbar row is this mod's copy of the shared switch too (an edit here sets it, a stale value says nothing)
@@ -518,7 +525,7 @@ namespace RealisticFuelUse
         {
             DebugLog.Event(Id, name, "enabled", c.On, "honest", c.Honest, "fire", c.Fire, "dieselIdle", c.Diesel, "hookUp", c.HookUp, "pistonCurve", c.PistonCurve, "superPower", c.SuperPower, "booster", c.Booster, "boosterPricePct", c.BoosterPct,
                 "injector", Tuning.InjectorNames[c.Tune.Injector], "level", c.Level, "outMin", c.OutMin, "bankMin", c.BankMin,
-                "restartPct", c.RestartPct, "cocksPct", c.CocksPct, "airLeaks", Settings.airLeaks, "realPumps", Settings.realAirPumps, "pumpRate", Settings.airPumpRate, "joinMu", Settings.joinMuReservoirs, "tieDown", Settings.tieDownCars, "pipeLeak", Settings.brakePipeLeakPsiMin, "cylBleed", Settings.cylinderBleedPsiMin, "minPct", c.MinPct,
+                "restartPct", c.RestartPct, "cocksPct", c.CocksPct, "airLeaks", Settings.airLeaks, "realPumps", Settings.realAirPumps, "pumpRate", Settings.airPumpRate, "joinMu", Settings.joinMuReservoirs, "idleUp", Settings.idleUpForAir, "tieDown", Settings.tieDownCars, "pipeLeak", Settings.brakePipeLeakPsiMin, "cylBleed", Settings.cylinderBleedPsiMin, "minPct", c.MinPct,
                 "grateLimit", c.Tune.GrateCap, "bankedPct", Math.Round(c.Tune.BankFraction * 100), "hotLossPct", Math.Round(c.Tune.HotLoss * 100),
                 "litPct", Math.Round(c.Tune.LitFactor * 100), "startLb", c.Tune.StartLbPerTon, "coolPct", Math.Round(c.Tune.CoolMult * 100),
                 "injectorSize", c.Tune.InjectorShare, "slackCars", c.Tune.SlackCars, "whistle", Settings.whistleFollowsPressure, "engineHouseButton", Settings.engineHouseButton,
@@ -624,6 +631,7 @@ namespace RealisticFuelUse
                 SettingField.Bool("realAirPumps", "Real air pumps", true, true, "Each engine pumps air as its real pumps did. The host sets it."),
                 SettingField.Float("airPumpRate", "Air pump rate (x)", Burn.Pump.MultDefault, Burn.Pump.MultMin, Burn.Pump.MultMax, 0.05, 2, true, "Multiplies every pump's rate. The host sets it."),
                 SettingField.Bool("joinMuReservoirs", "Join MU main reservoirs", true, true, "Diesels in MU share their air. The host sets it."),
+                SettingField.Bool("idleUpForAir", "Idle up for air", true, true, "A standing diesel with short air idles up. The host sets it."),
                 SettingField.Bool("tieDownCars", "Tie down standing cars", true, true, "Cars left with no engine get hand brakes. The host sets it."),
                 SettingField.Int("minimumPressurePercent", "Minimum pressure (%)", 0, 0, 100, 5, true, "0 is off: the train's weight decides."),
                 SettingField.Int("grateLimit", "Grate limit (lb/sq ft/h)", Tuning.GrateCapDefault, Tuning.GrateCapMin, Tuning.GrateCapMax, 10, true, "The most coal a sq ft of grate burns."),
@@ -679,6 +687,9 @@ namespace RealisticFuelUse
                 SettingField.Bool("heaterCarFirst", "Heater car first", true, true, "A steam heater car heats the train before an engine does. The host sets it."),
                 SettingField.Choice("steamHoseSize", "Steam hose size", Share.HoseNames, Share.HoseDefault, true, "The bore of the hose between the engines. The host sets it."),
                 SettingField.Choice("steamSmoke", "Steam smoke", SmokeLevel.Names, SmokeLevel.Default, true, "Steam stacks. Needs Fire states. This computer only."),
+                SettingField.Heading("Units: following the German translation mod's settings").ShowWhen(s => Units.Hooked),
+                SettingField.Choice("units", "Units", Units.Names, 0, true, "US or Metric, unless the translation mod's units apply.").ShowWhen(s => !Units.Hooked),
+                SettingField.Choice("pressureUnit", "Pressure in Metric", Units.PressureNames, 0, true, "Used when the figures are metric. This computer only.").ShowWhen(s => !Units.Hooked),
                 SettingField.Bool("debugLog", "Debug log (for bug reports)", false, true, "Writes a file in Documents/Railroader/Logs to send with a bug report.").Mirror(() => DebugLog.On ? 1 : 0),
             };
             return fields;

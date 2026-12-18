@@ -58,7 +58,7 @@ namespace RealisticFuelUse
             if (slot < 0) return "No steam slot on this engine.";
             double q = Math.Min(lb, Fireless.Capacity(r.B));
             fuel.SetLoadInfo(slot, new CarLoadInfo(Fireless.LoadId, (float)q));
-            return steam.DisplayName + ": charge set to " + Math.Round(q).ToString("0", CultureInfo.InvariantCulture) + " lb of " + Math.Round(Fireless.Capacity(r.B)).ToString("0", CultureInfo.InvariantCulture) + ".";
+            return steam.DisplayName + ": charge set to " + Units.Weight(q, NF.Plain, "", false) + " of " + Units.Weight(Fireless.Capacity(r.B), NF.Plain) + ".";
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -67,7 +67,7 @@ namespace RealisticFuelUse
             if (loco is SteamLocomotive steam)
             {
                 Steam.Look(steam, out BoilerState s, out double p, out double pmax, out double u, out bool can, out Rec r);
-                if (!Cfg.Now.Fire) return steam.DisplayName + ": fire states are off; steam using " + Text.Rate(r.DrawSteam) + " lb/h, up to " + Text.Rate(r.B.SteamMax) + " lb/h.";
+                if (!Cfg.Now.Fire) return steam.DisplayName + ": fire states are off; steam using " + Units.Weight(r.DrawSteam, NF.Rate, "/h") + ", up to " + Units.Weight(r.B.SteamMax, NF.Rate, "/h") + ".";
                 Steam.Outlook(s, can, r, p, u, out bool rising, out double full, out double move, out double _, out double _);
                 string boiler = Text.Boiler(p, pmax, rising, Fire.Falling(rising, u, p), full, move, u / 60.0);
                 double store = r.B.StoreHeat(s.T, s.Water);
@@ -91,8 +91,7 @@ namespace RealisticFuelUse
             Cfg c = Cfg.Now;
             r.S = Balance.SetPressure(r.B, r.S, psi, c.OutMin, c.BankMin);
             Commit(steam, r);
-            return steam.DisplayName + ": boiler set to " + Math.Round(SteamTable.PsigAt(r.S.T)).ToString("0", CultureInfo.InvariantCulture)
-                 + " of " + Math.Round(r.Pmax).ToString("0", CultureInfo.InvariantCulture) + " psi.";
+            return steam.DisplayName + ": boiler set to " + Units.PressNum(SteamTable.PsigAt(r.S.T)) + " of " + Units.Press(r.Pmax) + ".";
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -105,7 +104,7 @@ namespace RealisticFuelUse
             r.S = Balance.Jump(r.B, r.S, mode);
             Commit(steam, r);
             if (DebugLog.On && was.Mode != mode) Dbg.FireChange(steam.id, "rfu", (int)was.Mode, (int)mode, 0, was, r.S, coalWas, Steam.TenderCoal(steam));
-            return steam.DisplayName + ": fire " + text.ToLowerInvariant() + ", boiler " + Math.Round(SteamTable.PsigAt(r.S.T)).ToString("0", CultureInfo.InvariantCulture) + " psi.";
+            return steam.DisplayName + ": fire " + text.ToLowerInvariant() + ", boiler " + Units.Press(SteamTable.PsigAt(r.S.T)) + ".";
         }
 
         // The state is the host's own, written the normal way (every machine follows), and the engine freed or stopped now.

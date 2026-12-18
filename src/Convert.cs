@@ -267,7 +267,7 @@ namespace RealisticFuelUse
                 LoadSlot ls = newCarrier.LoadSlots[slot];
                 var def = (SteamLocomotiveDefinition)oilEngine.Definition;
                 Cfg c = Cfg.Now;
-                Boiler b = Designs.BoilerOf(oilEngine.Identifier, def, c.Tune, true, new List<double>(), out EngineSpec spec);
+                Boiler b = Designs.BoilerOf(oilEngine.Identifier, oilEngine.Metadata, def, c.Tune, true, new List<double>(), out EngineSpec spec);
                 bool sh = Steam.DefaultSuperheat(spec, def, oilEngine.Metadata?.Name, oilEngine.Metadata?.Description);
                 double tons = (oilEngine.Definition.WeightEmpty + (oilTender == null ? 0 : oilTender.Definition.WeightEmpty)) / 2000.0;
                 double coal = OilTwin.CarryCoal(b, c.OutMin, c.BankMin, tons, oilTender == null ? 1 : 2, sh, out double relight, out double run);

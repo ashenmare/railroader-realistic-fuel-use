@@ -602,6 +602,7 @@ namespace RealisticFuelUse
         // gate only: (mode, effort, effort read at, dirt, white, rate factor, size factor); null in the game
         internal static Action<int, float, float, float, float, float, float> WriteSeam = null;
         internal static int Writes;
+        internal static bool EaseOn = true;   // gate only: false shows Look's targets at once (the older rows' numbers); the game always eases
         internal static void Reset() { Writes = 0; }
 
         // case ids for the debug log
@@ -660,11 +661,24 @@ namespace RealisticFuelUse
             float te = c.tractiveEffort;
             float fresh = r.SmokeFresh > 0f ? SteamSmokeModel.Caught(r.SmokeFresh, Real() - r.SmokeFreshT) : 0f;
             SteamSmokeModel.Look(r.SmokeKind, scale, r.SmokeBurn, r.SmokePf, te, fresh, loco.Condition, out float v, out float dirt, out float white, out float rateMul, out float sizeMul);
-            if (r.SmokeKind == SteamSmokeModel.Hot && dirt <= Eps && white >= 1f - Eps) return;   // a clear fire at no pull: the game's own numbers stand, no write
+            if (EaseOn)
+            {
+                double now = Real();
+                double dt = double.IsNaN(r.EaseT) ? PlumeEase.SnapSeconds : now - r.EaseT;
+                r.EaseT = now;
+                r.EaseVd = PlumeEase.Up(r.EaseVd, v - te, dt);
+                r.EaseWhite = PlumeEase.Down(r.EaseWhite, white, dt);
+                r.EaseRate = PlumeEase.Up(r.EaseRate, rateMul, dt);
+                r.EaseSize = PlumeEase.Up(r.EaseSize, sizeMul, dt);
+                v = SmokeModel.Clamp01(te + r.EaseVd); white = r.EaseWhite; rateMul = r.EaseRate; sizeMul = r.EaseSize;
+                bool clear = r.EaseVd <= Eps && white >= 1f - Eps && Math.Abs(rateMul - 1f) <= Eps && Math.Abs(sizeMul - 1f) <= Eps;
+                if (r.SmokeKind == SteamSmokeModel.Hot && clear && dirt <= Eps) return;   // clear and eased to clear: the game's own numbers stand, no write
+            }
+            else if (r.SmokeKind == SteamSmokeModel.Hot && dirt <= Eps && white >= 1f - Eps) return;   // a clear fire at no pull: the game's own numbers stand, no write
             Writes++;
             if (WriteSeam != null) { WriteSeam(r.SmokeKind, te, v, dirt, white, rateMul, sizeMul); return; }
             Audio.ChuffProfile p = c.profile;
-            if (r.SmokeKind != SteamSmokeModel.Out)
+            if (r.SmokeKind != SteamSmokeModel.Out || Math.Abs(rateMul - 1f) > Eps || Math.Abs(sizeMul - 1f) > Eps || v - te > Eps)
             {
                 smoke.Rate = SmokeModel.Bound(p.effortToRate.Evaluate(v) * rateMul, p.effortToRate.Evaluate(te), SmokeModel.MaxRateMul);   // never over twice the game's own rate at the game's own effort
                 float size = SmokeModel.Bound(p.effortToSize.Evaluate(v) * sizeMul, p.effortToSize.Evaluate(te), SmokeModel.MaxSizeMul);   // nor over 1.35 times its size

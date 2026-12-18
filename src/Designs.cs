@@ -231,7 +231,7 @@ namespace RealisticFuelUse
         // The boiler the game's own setup and this mod's data give a steam definition (the Fire tab's, from the definition alone); `oil` makes it the oil-fired kind.
         // The oil conversion's carried fuel is worked on it (OilConvert.Carry). The main driver and each articulated set's driver go into `drivers`.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static Boiler BoilerOf(string id, SteamLocomotiveDefinition def, Tuning tune, bool oil, List<double> drivers, out EngineSpec spec)
+        internal static Boiler BoilerOf(string id, ObjectMetadata meta, SteamLocomotiveDefinition def, Tuning tune, bool oil, List<double> drivers, out EngineSpec spec)
         {
             float pmaxF = def.MaximumBoilerPressure;
             double pmax = pmaxF;
@@ -254,13 +254,15 @@ namespace RealisticFuelUse
                 }
             }
             double hs = Burn.HsOrEstimate(def.TotalHeatingSurface, te0);
-            double grate = Burn.GrateFor(spec.Grate, spec.Hs, te0, def.TotalHeatingSurface, swept, pmax, out string _);   // as Steam.Make: the data's grate, else from the evaporating surface, else the total
+            double grate = Burn.GrateFor(spec.Grate, spec.Hs, te0, def.TotalHeatingSurface, swept, pmax, Steam.GrateSuper(spec, def, meta?.Name, meta?.Description), out string _);   // as Steam.Make: the data's grate, else from the evaporating surface, else the total
             if (spec.Hs > 0) hs = spec.Hs;
             if (spec.Grate > 0) grate = spec.Grate;
             Boiler b = Boiler.Make(hs, grate, pmax, spec.Water, spec.Steel, spec.Ua, tune, oil);
             // a modern engine's boiler while the rule is in force, as the engine's own record has it (Steam.Make)
             if (spec.Modern == true && !(def is ArticulatedSteamLocomotiveDefinition) && SuperHook.Live
                 && SuperHook.Find(def.PistonDiameterInches, def.PistonStrokeInches, mainDrv, def.TotalHeatingSurface) != null) b.Modernize(true, spec.Fwh == true, spec.SteamLbH);
+            else if (spec.Express == true && spec.Modern != true && !(def is ArticulatedSteamLocomotiveDefinition) && SuperHook.Live
+                && SuperHook.Find(def.PistonDiameterInches, def.PistonStrokeInches, mainDrv, def.TotalHeatingSurface) != null) b.Expressify(true, spec.Fwh == true, spec.SteamLbH);
             return b;
         }
 
@@ -268,7 +270,7 @@ namespace RealisticFuelUse
         private static Design OfSteam(string id, ObjectMetadata meta, SteamLocomotiveDefinition def, Tuning tune)
         {
             var drivers = new List<double>();
-            Boiler b = BoilerOf(id, def, tune, false, drivers, out EngineSpec spec);
+            Boiler b = BoilerOf(id, meta, def, tune, false, drivers, out EngineSpec spec);
             double pmax = def.MaximumBoilerPressure;
             var d = new Design
             {

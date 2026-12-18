@@ -1,4 +1,4 @@
-# Realistic Steam and Fuel Use feed (RealisticFuelUse.Api), Realistic Steam and Fuel Use 1.9.1
+# Realistic Steam and Fuel Use feed (RealisticFuelUse.Api), Realistic Steam and Fuel Use 1.9.11
 
 Realistic Steam and Fuel Use publishes a read-only feed: `RealisticFuelUse.Api` in `RealisticFuelUse.dll`. Another mod can read it by reflection, with no reference and no load order, to show each locomotive's fire or engine state, boiler pressure, fuel rates and how long the fuel lasts. This file gives the ashenmare feed convention first, then this feed's schema.
 
@@ -246,6 +246,10 @@ Each steam entry (`kind` is `"steam"`):
 | `boilerSteelLb` | double | The boiler's steel that follows its temperature, lb (15 lb a sq ft unless given). |
 | `heatLossBtuPerHourF` | double | The boiler's loss coefficient, BTU per hour per F over the air. |
 | `engineData` | string | Where the boiler's figures come from: `"estimate"`, `"table"` (the mod's own sourced table) or `"override"` (the player's `engines.json`). |
+| `booster` | bool | Added in 1.9.3 (`api` stays 3, not in `changed`): a trailing truck booster is bought for this engine and the Booster setting is on, so it adds its pull below the cut-out speed. `false` for every other steam engine. |
+| `boosterLb` | double or null | Added in 1.9.3: the booster's starting pull, lb (the shipped table's figure), whole pounds; it falls with speed and boiler pressure and is held to a quarter of its axle's load. `null` unless `booster` is `true`. |
+| `boosterCutoutMph` | double or null | Added in 1.9.3: the speed above which the booster cuts out, mph (35; it cuts in at 21 or under and holds in to 35). `null` unless `booster` is `true`. |
+| `boosterAxleLb` | double or null | Added in 1.9.3: the load on the booster's axle, lb; the booster never pulls more than a quarter of it before its wheels slip (adhesion cap = 0.25 x this). `null` unless `booster` is `true`. |
 
 Each diesel entry (`kind` is `"diesel"`):
 

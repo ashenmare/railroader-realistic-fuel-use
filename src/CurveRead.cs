@@ -130,6 +130,7 @@ namespace RealisticFuelUse
             }
             e.Compound = r.Compound;
             e.Sh = Steam.Superheated(loco, r);
+            e.ExpressOn = r.Express && SuperHook.Live;   // an Express engine's table takes the pull while the rule is in force; its boiler is its own, Boiler.Expressify with a steam figure
             e.ModernOn = r.B.Mod;                  // the boiler is the modern one while the rule is in force, which is also when the table takes the pull (Steam.Fresh, SuperHook.Live)
             e.Oil = r.OilCe > 0.0;
             e.Live = r.B;
@@ -246,7 +247,7 @@ namespace RealisticFuelUse
             CultureInfo c = CultureInfo.InvariantCulture;
             EngineSpec w = e.Row;
             return string.Join("|", new[] { e.BoreIn.ToString("R", c), e.StrokeIn.ToString("R", c), e.DriverIn.ToString("R", c), e.Psi.ToString("R", c), e.TotalHs.ToString("R", c), e.WodLb.ToString("R", c), e.PublishedTe.ToString("R", c),
-                e.Cylinders.ToString(c), e.Compound ? "c" : "-", e.Sh ? "s" : "-", e.ModernOn ? "m" : "-", e.Oil ? "o" : "-",
+                e.Cylinders.ToString(c), e.Compound ? "c" : "-", e.Sh ? "s" : "-", e.ModernOn ? "m" : e.ExpressOn ? "x" : "-", e.Oil ? "o" : "-",
                 w.Grate.ToString("R", c), w.Hs.ToString("R", c), w.Water.ToString("R", c), w.Steel.ToString("R", c), w.Ua.ToString("R", c), w.Valves.ToString(c), w.Fwh.ToString(), w.SteamLbH.ToString("R", c), w.Share.ToString("R", c), w.Eff.ToString("R", c) })
                 + PrintOfSets(e);
         }
@@ -298,6 +299,8 @@ namespace RealisticFuelUse
             e.Sh = Steam.DefaultSuperheat(spec, def, meta?.Name, meta?.Description);   // no shop-fitted superheater on a model
             e.ModernOn = spec.Modern == true && SuperHook.Live && SuperHook.Find(def.PistonDiameterInches, def.PistonStrokeInches, driver, def.TotalHeatingSurface) != null
                          && !(def is ArticulatedSteamLocomotiveDefinition);   // the modern rule leaves articulated engines out (SuperHook.Build)
+            e.ExpressOn = !e.ModernOn && spec.Express == true && spec.Modern != true && SuperHook.Live && SuperHook.Find(def.PistonDiameterInches, def.PistonStrokeInches, driver, def.TotalHeatingSurface) != null
+                          && !(def is ArticulatedSteamLocomotiveDefinition);
             e.Oil = Oil.CePerGal(def.FuelLoadId, double.IsNaN(spec.Eff) ? Oil.Efficiency : spec.Eff) > 0.0;
             e.TopMph = double.NaN;   // the middle of the game's roll (driver + 7)
             bool pistonOn = PistonHook.Live;   // the setting as the live reader takes it

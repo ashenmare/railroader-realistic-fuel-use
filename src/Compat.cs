@@ -48,6 +48,21 @@ namespace RealisticFuelUse
             Main.Log?.Info("Realistic Steam and Fuel Use: Diesel Compressor RPM is loaded, so its air leaks and its pump rates are used; this mod's air leaks and pump rate stand down (its pump steam charge stays)");
         }
 
+        // Realistic Boiler Power: a data pack by another author (its identifier below) that rewrites every stock steam engine's totalHeatingSurface to a figure worked backwards
+        // from a horsepower target, so the game's own pull ceiling (0.454 hp a sq ft) lands where its author wants. Nothing here changes with it: this is one Player.log line, once a
+        // session, at the first world load that finds the pack in the game's own pack list (Packs.Has), so a player with both knows which figures are whose.
+        internal const string BoilerPowerPack = "custom/realistic-boiler-power";
+        internal const string BoilerPowerNote = "Realistic Steam and Fuel Use: Realistic Boiler Power is loaded and works alongside. Its heating surfaces are horsepower targets, not the engines' real ones: Modern and Express engines keep this mod's own boiler figures, the other engines get its stronger pull.";
+        internal static Func<bool?> BoilerPowerSeam = null;   // the gate's seam: the pack list's answer (null: the game's)
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void SayBoilerPower()
+        {
+            bool? has;
+            try { has = BoilerPowerSeam != null ? BoilerPowerSeam() : Packs.Has(BoilerPowerPack); }
+            catch (Exception) { return; }
+            if (has == true) Main.InfoOnce("boiler-power-pack", BoilerPowerNote);
+        }
+
         private static bool Loaded()
         {
             Assembly[] all = AssemblySeam != null ? AssemblySeam() : AppDomain.CurrentDomain.GetAssemblies();

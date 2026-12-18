@@ -1,0 +1,55 @@
+{
+  "rlw/prr-k4": {
+    "source": "K4s boiler (the same as the L1s): grate 69.3 sq ft [P] Brandt, Trans. ASME July 1940, Table 5 (No. 1737); evaporating surface 3,686 sq ft FIRE side [P] Railway Age 1941-03-08 p.406 Table I, the boiler of the K4s (No. 5341's plant figure in RFU's P-48 row too); no feedwater heater; Type A superheater. Modern: the K4s and M1 make about two thirds of their tested power under the 1916 rule.",
+    "grateSqFt": 69.3,
+    "heatingSurfaceSqFt": 3686,
+    "superheated": true,
+    "power": "modern"
+  },
+  "rlw/prr-k4-cast": {
+    "source": "K4s boiler (the same as the L1s): grate 69.3 sq ft [P] Brandt, Trans. ASME July 1940, Table 5 (No. 1737); evaporating surface 3,686 sq ft FIRE side [P] Railway Age 1941-03-08 p.406 Table I, the boiler of the K4s (No. 5341's plant figure in RFU's P-48 row too); no feedwater heater; Type A superheater. Modern: the K4s and M1 make about two thirds of their tested power under the 1916 rule.",
+    "grateSqFt": 69.3,
+    "heatingSurfaceSqFt": 3686,
+    "superheated": true,
+    "power": "modern"
+  },
+  "rlw/prr-k4-postwar": {
+    "source": "K4s boiler (the same as the L1s): grate 69.3 sq ft [P] Brandt, Trans. ASME July 1940, Table 5 (No. 1737); evaporating surface 3,686 sq ft FIRE side [P] Railway Age 1941-03-08 p.406 Table I, the boiler of the K4s (No. 5341's plant figure in RFU's P-48 row too); no feedwater heater; Type A superheater. Modern: the K4s and M1 make about two thirds of their tested power under the 1916 rule.",
+    "grateSqFt": 69.3,
+    "heatingSurfaceSqFt": 3686,
+    "superheated": true,
+    "power": "modern"
+  },
+  "rlw/prr-m1": {
+    "source": "Class M1: grate 69.9 sq ft and evaporating surface 4,702 sq ft [P] Railway Age 1926-11-20 pp. 989-992; that figure is WATER side (outside-diameter tube arithmetic from the same table gives 4,322 against its 4,303), so it is taken to the fire side by the K4s's own ratio 3,686 / 4,033 = 4,297 [E]; Type E superheater; no feedwater heater set (the M1a's Worthington is [L], the M1b's donor class is not sourced).",
+    "grateSqFt": 69.9,
+    "heatingSurfaceSqFt": 4297,
+    "superheated": true,
+    "power": "modern"
+  },
+  "rlw/prr-m1-b": {
+    "source": "Class M1: grate 69.9 sq ft and evaporating surface 4,702 sq ft [P] Railway Age 1926-11-20 pp. 989-992; that figure is WATER side (outside-diameter tube arithmetic from the same table gives 4,322 against its 4,303), so it is taken to the fire side by the K4s's own ratio 3,686 / 4,033 = 4,297 [E]; Type E superheater; no feedwater heater set (the M1a's Worthington is [L], the M1b's donor class is not sourced).",
+    "grateSqFt": 69.9,
+    "heatingSurfaceSqFt": 4297,
+    "superheated": true,
+    "power": "modern"
+  },
+  "rlw/prr-l1": {
+    "source": "L1s: same boiler as the K4s. Grate 70.0 sq ft [P] Railway Age 1917-06-08 and 1924-10-11; evaporating surface 3,678 sq ft FIRE side [P] Railway Age 1924-10-11 p.635 (No. 1752); hand fired, no stoker, no feedwater heater (same table). Modern, with its own tested steam: the Altoona test (Bulletin 28, Railway Age Gazette 1917-06-08 p.1189) says the Mikado did not reach its evaporative limit till about 60,000 lb of water were being evaporated per hour, with a coal rate of 12,000 lb [P] (about; the text says water evaporated, its Fig. 4 axis is headed Equivalent Evaporation, so whether the 60,000 is actual or equivalent is not stated on the page). The 1916 rule left it 21 percent under its 1915 test (2,837 ihp at 31.1 mph, 2,563 dynamometer hp).",
+    "grateSqFt": 70.0,
+    "heatingSurfaceSqFt": 3678,
+    "superheated": true,
+    "power": "modern",
+    "firing": "hand",
+    "steamLbPerHour": 60000
+  },
+  "rlw/prr-l1-pw": {
+    "source": "L1s: same boiler as the K4s. Grate 70.0 sq ft [P] Railway Age 1917-06-08 and 1924-10-11; evaporating surface 3,678 sq ft FIRE side [P] Railway Age 1924-10-11 p.635 (No. 1752); hand fired, no stoker, no feedwater heater (same table). Modern, with its own tested steam: the Altoona test (Bulletin 28, Railway Age Gazette 1917-06-08 p.1189) says the Mikado did not reach its evaporative limit till about 60,000 lb of water were being evaporated per hour, with a coal rate of 12,000 lb [P] (about; the text says water evaporated, its Fig. 4 axis is headed Equivalent Evaporation, so whether the 60,000 is actual or equivalent is not stated on the page). The 1916 rule left it 21 percent under its 1915 test (2,837 ihp at 31.1 mph, 2,563 dynamometer hp).",
+    "grateSqFt": 70.0,
+    "heatingSurfaceSqFt": 3678,
+    "superheated": true,
+    "power": "modern",
+    "firing": "hand",
+    "steamLbPerHour": 60000
+  }
+}

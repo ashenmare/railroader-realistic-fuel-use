@@ -210,7 +210,7 @@ namespace RealisticFuelUse
         internal static string Row(SteamLocomotive loco, bool fireless, bool lit)
         {
             State.ReadShare(loco.KeyValueObject, out string from, out string to, out int rate);
-            string lbh = " at " + Text.Rate(rate) + " lb/h";
+            string lbh = " at " + Units.Weight(rate, NF.Rate, "/h");
             // a partner and nothing moving: the donor's fire has no steam beyond its own use (the rate is 0 only then: no flow stops the share)
             if (from.Length > 0) return (fireless ? "Charging from " : (lit ? "Blower steam from " : "Warming from ")) + from + (rate <= 0 ? (from == PlantSteam.Name ? ", waiting for plant steam" : ", waiting for spare steam") : lbh);
             if (to.Length > 0) return "Feeding " + to + (rate <= 0 ? ", no spare steam" : lbh);

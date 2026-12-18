@@ -1,6 +1,7 @@
 // Realistic Steam and Fuel Use: the steam charging point for fireless engines, the steam heater car, and the F7B steam generator car.
 //
-// THE STEAM CHARGING POINT. modifyMap adds, at Sylva, one steam plant (an industry, data only) and one
+// THE STEAM CHARGING POINTS. Sylva's is described here; Whittier's, Bryson's and Gov Island's (1.9.4) and Andrews' (1.9.9) further down, above their code.
+// modifyMap adds, at Sylva, one steam plant (an industry, data only) and one
 // water column beside it that the mod turns into a steam spout when the game configures it (src/SteamCharger.cs). Nothing existing is changed: the script adds
 // one map object and one industry, and only when the map is as the base map is (the segments Srhz and Sy7y with their nodes, the Sylva area, neither new id taken).
 // If anything differs it adds nothing, with one warning.
@@ -156,16 +157,169 @@ func problem(data) {
     return ""
 }
 
-func modifyMap(map) {
-    var patch = json.load("Data/Map.json")
-    map.modify((data) => {
-        var why = problem(data)
+// THE OTHER CHARGING POINTS (1.9.4): Whittier, Bryson and Gov Island, from Data/SteamPoints.json. Each is one water column (src/SteamCharger.cs makes it a steam spout by its id) and
+// its steam, checked against the map before anything is added, each by itself: a site whose track or industry is not as listed adds nothing, with one warning, and the others still go in.
+// Nothing existing is moved or removed. A site of another mod's works is skipped without a word when that mod is not there.
+//
+// Where the column stands. The water column's post is 3 m to one side of its track (the prefab's own offset): the right of the direction from the anchor's named end with the angle -90,
+// the left with 90. Each spot is chosen so that side is open ground.
+//
+// Whittier Saw Mill. On the lead to the mill's lumber track SO1, on the 10.4 m piece Sx8e between the lead's curve (Sq42) and the lumber track (Sznu), 34.7 m in from the switch Ndk9
+// (the game's fouling distance there is 26 m). The post stands on the north side, away from the other mill tracks (7.9 m to the nearest, on the other side). Nothing here is touched by the
+// Whittier Saw Mill Yard mod, so the same spot serves with it and without it; with it the mill's SO1 span begins 7 m past the spout. Its own steam plant (an industry, like Sylva's) takes
+// coal cars waybilled to it on the mill's stock SO1 stretch.
+//
+// Bryson, without the Bryson Steam Electric Plant mod. At the engine service, on the turntable lead that carries the water tower and the coaling tower (Segn), 15 m out from the
+// turntable and 34 m short of the water tower. The post stands on the north side, 24 m from the nearest building (the linemen's tool shed) and 14 m from the other turntable lead.
+// Its own steam plant takes coal cars waybilled to it on the coaling tower's own stretch (S83r).
+//
+// Bryson, with that mod (its industry bryson-power is in the map). At the plant's engine terminal, on engine track 1 (pp-PE-E1E) 42.5 m in from the terminal's switch (fouling 35 m),
+// level with the water tower that stands on the far side of track 2, and 7.5 m short of the two stall engine house. The post stands on the east side, open ground. The steam plant
+// is its own industry, bryson-steam-plant, the same id as the engine service's (so a save keeps its pile if the plant mod is added or removed), and not a part of the plant's own
+// industry: its own coal unloader stands on the stretch of the plant's coal trestle (the plant's span "coal", pp-K0-K1), which takes coal cars waybilled to it, the plant's own
+// unloader takes only those waybilled to the plant (IndustryComponent.cs:238-245), and the plant's contract, coal pile and orders are not ours.
+//
+// Gov Island Steel Works (when its industry gov-island-steel is in the map). At the works' engine terminal, on engine track 1 (gis-e1a-e1E) 17 m in from its end, behind the engine
+// house (8.6 m clear of it) and beside the water tower that stands on the far side of track 2. The post stands on the east side, open ground. Its own steam plant, gov-island-steam-plant,
+// is an industry of its own as well, with its coal unloader on the stretch of the works' coal span (gis-co2-coalE to gis-coalE-coalX) and taking rr/coal waybilled to it. In both works
+// the works' own industry comes out of this script as it went in.
+// Andrews, Snowbird Paper Products (1.9.9, the base game's andrews-paper). The mill's coal hoppers are its span snowbird-paper-pw1: the last 3.6 m of the diverging leg Sghm and all of the dead end Si41 beside the
+// powerhouse. No water column fits on that stretch: the span begins 30.6 m from its switch Nq8l whose fouling distance is 29 m, Si41 is unloading span for its whole length, and beside Si41 the powerhouse's measured box
+// begins 2.8 to 3.1 m from the track on one side while the through track Sgea runs 4.8 m away on the other (a post 3 m out stands in the building or 1.8 m from Sgea). So the column stands on Sgea, 44 m from its upper end
+// (Nn38), abreast of the powerhouse, 11.5 m of track clear of the fouling distance of the switch N1v2 beyond Sgea's lower end and 33 m clear of that of Nq8l; the post is on the open side, away from the powerhouse (the right of
+// the direction from Nn38, the angle -90), 7.9 m from Si41 and 10.9 m from the powerhouse's box. Sgea is the lead to the mill's pulp loading tracks, so an engine charging there stands on that lead. Its own steam plant,
+// andrews-steam-plant, has its coal unloader on the mill's own coal stretch (the same two points as the mill's span, which millProblem checks) and takes coal cars waybilled to it; the mill's own coal pile and orders
+// are not ours, and the mill's industry comes out of this script as it went in.
+let pointsFile = "Data/SteamPoints.json"
+// "" when every listed segment is there between its listed nodes ("" for an end that is not checked), else the first that is not: rows of [segment, a, b]
+func trackProblem(data, rows) {
+    if !data.has("graph") || !data["graph"].has("segments") { return "no track graph" }
+    var segs = data["graph"]["segments"]
+    for r in rows {
+        if !segs.has(r[0]) { return "the track \(r[0]) is missing" }
+        if r[1] != "" && segs[r[0]]["a"] != r[1] { return "the track \(r[0]) is not joined as expected" }
+        if r[2] != "" && segs[r[0]]["b"] != r[2] { return "the track \(r[0]) is not joined as expected" }
+    }
+    return ""
+}
+
+func hasIndustry(data, area, id) {
+    return data.has("ops") && data["ops"].has("areas") && data["ops"]["areas"].has(area) && data["ops"]["areas"][area].has("industries") && data["ops"]["areas"][area]["industries"].has(id)
+}
+
+// A point with its own steam plant (Whittier, the Bryson engine service): "" when it can go in, else why not
+func ownProblem(data, rows, area, neighbor, newIndustry, newObject) {
+    var t = trackProblem(data, rows)
+    if t != "" { return t }
+    if !hasIndustry(data, area, neighbor) { return "no \(neighbor)" }
+    if data["ops"]["areas"][area]["industries"].has(newIndustry) { return "the industry id is taken" }
+    if !data.has("objects") || data["objects"].has(newObject) { return "no objects, or the map object id is taken" }
+    return ""
+}
+
+// A point in another mod's works (the Bryson plant, Gov Island): the plain own-plant checks, and the works' own coal stretch must be the one this point's coal unloader is given
+// (the span "coal" of the works' industry, two points), so the plant stands on the stretch the works use and nowhere else.
+func worksProblem(data, rows, area, works, site, newIndustry, newObject) {
+    var why = ownProblem(data, rows, area, works, newIndustry, newObject)
+    if why != "" { return why }
+    var ind = data["ops"]["areas"][area]["industries"][works]
+    if !ind.has("trackSpans") || !ind["trackSpans"].has("coal") { return "the works has no coal stretch" }
+    var have = ind["trackSpans"]["coal"]
+    var want = site["industry"]["trackSpans"]["coal"]
+    if have.count != 2 || have[0] != want[0] || have[1] != want[1] { return "the works' coal stretch is not as expected" }
+    return ""
+}
+
+// A point at a mill whose coal stretch is a span of its own (Andrews): the mill's span of that name must be the one this point's coal unloader is given, point for point
+func millProblem(data, area, mill, spanName, site) {
+    var ind = data["ops"]["areas"][area]["industries"][mill]
+    if !ind.has("trackSpans") || !ind["trackSpans"].has(spanName) { return "the mill has no coal stretch" }
+    var have = ind["trackSpans"][spanName]
+    var want = site["industry"]["trackSpans"]["coal"]
+    if have.count != 2 || want[0] != have[0] || want[1] != have[1] { return "the mill's coal stretch is not as expected" }
+    return ""
+}
+
+func addOwn(data, site, area, newIndustry, newObject) {
+    data["objects"][newObject] = site["object"]
+    data["ops"]["areas"][area]["industries"][newIndustry] = site["industry"]
+}
+
+func addWhittier(data, sites) {
+    var id = "\(objectId)-whittier"
+    var why = ownProblem(data, [["Sx8e", "Nzub", "Nw7j"], ["Sq42", "Nw7j", "Ndk9"], ["Sznu", "Niu5c", "Nzub"], ["Suixh", "Niu5c", ""]], "whittier", "whittier-sawmill", "whittier-steam-plant", id)
+    if why != "" {
+        log.warning("[realistic-fuel-use] the Whittier steam charging point was not added (\(why))")
+        return
+    }
+    addOwn(data, sites["whittier"], "whittier", "whittier-steam-plant", id)
+    log.info("[realistic-fuel-use] a steam charging point is on the Whittier Saw Mill lead")
+}
+
+func addBryson(data, sites) {
+    var id = "\(objectId)-bryson"
+    if hasIndustry(data, "bryson", "bryson-power") {
+        var why = worksProblem(data, [["pp-PE-E1E", "pp-PE", "pp-E1E"], ["pp-PE-E20", "pp-PE", ""], ["pp-K0-K1", "pp-K0", "pp-K3"]], "bryson", "bryson-power", sites["bryson-plant"], "bryson-steam-plant", id)
         if why != "" {
-            log.warning("[realistic-fuel-use] the steam charging point was not added (\(why))")
+            log.warning("[realistic-fuel-use] the Bryson steam charging point was not added at the power plant (\(why))")
             return
         }
-        data["objects"][objectId] = patch["objects"][objectId]
-        data["ops"]["areas"]["sylva"]["industries"][industryId] = patch["ops"]["areas"]["sylva"]["industries"][industryId]
-        log.info("[realistic-fuel-use] the steam charging point is on the Sylva Paperboard lead")
+        addOwn(data, sites["bryson-plant"], "bryson", "bryson-steam-plant", id)
+        log.info("[realistic-fuel-use] a steam charging point is at the Bryson Steam Electric Plant's engine terminal, with its own steam plant")
+        return
+    }
+    var why = ownProblem(data, [["Segn", "Nhfc", "Nmqo"], ["S83r", "Njjg", "Nv6n"]], "bryson", "bryson-roundhouse-ops", "bryson-steam-plant", id)
+    if why != "" {
+        log.warning("[realistic-fuel-use] the Bryson steam charging point was not added (\(why))")
+        return
+    }
+    addOwn(data, sites["bryson-shop"], "bryson", "bryson-steam-plant", id)
+    log.info("[realistic-fuel-use] a steam charging point is at the Bryson engine service")
+}
+
+func addGovIsland(data, sites) {
+    if !hasIndustry(data, "gov-island", "gov-island-steel") { return }
+    var id = "\(objectId)-gov-island"
+    var why = worksProblem(data, [["gis-e1a-e1E", "gis-e1a", "gis-e1E"], ["gis-e2a-e2E", "gis-e2a", ""], ["gis-co2-coalE", "gis-co2", "gis-coalE"], ["gis-coalE-coalX", "gis-coalE", "gis-coalX"]], "gov-island", "gov-island-steel", sites["gov-island"], "gov-island-steam-plant", id)
+    if why != "" {
+        log.warning("[realistic-fuel-use] the Gov Island steam charging point was not added (\(why))")
+        return
+    }
+    addOwn(data, sites["gov-island"], "gov-island", "gov-island-steam-plant", id)
+    log.info("[realistic-fuel-use] a steam charging point is at the Gov Island Steel Works' engine terminal, with its own steam plant")
+}
+
+func addAndrews(data, sites) {
+    var id = "\(objectId)-andrews"
+    var why = ownProblem(data, [["Sgea", "Nn38", "N22l"], ["Sh3r", "Nq8l", "Nn38"], ["Sxg2", "N22l", "N1v2"], ["Sghm", "Nq8l", "Nibg"], ["Si41", "Nibg", "Nr7o"]], "andrews", "andrews-paper", "andrews-steam-plant", id)
+    if why == "" { why = millProblem(data, "andrews", "andrews-paper", "snowbird-paper-pw1", sites["andrews"]) }
+    if why != "" {
+        log.warning("[realistic-fuel-use] the Andrews steam charging point was not added (\(why))")
+        return
+    }
+    addOwn(data, sites["andrews"], "andrews", "andrews-steam-plant", id)
+    log.info("[realistic-fuel-use] a steam charging point is at the Snowbird Paper Products mill at Andrews, with its own steam plant")
+}
+
+func addSylva(data, patch) {
+    var why = problem(data)
+    if why != "" {
+        log.warning("[realistic-fuel-use] the steam charging point was not added (\(why))")
+        return
+    }
+    data["objects"][objectId] = patch["objects"][objectId]
+    data["ops"]["areas"]["sylva"]["industries"][industryId] = patch["ops"]["areas"]["sylva"]["industries"][industryId]
+    log.info("[realistic-fuel-use] the steam charging point is on the Sylva Paperboard lead")
+}
+
+func modifyMap(map) {
+    var patch = json.load("Data/Map.json")
+    var sites = json.load(pointsFile)
+    map.modify((data) => {
+        addSylva(data, patch)
+        addWhittier(data, sites)
+        addBryson(data, sites)
+        addGovIsland(data, sites)
+        addAndrews(data, sites)
     })
 }

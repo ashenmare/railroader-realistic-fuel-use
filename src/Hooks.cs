@@ -252,6 +252,11 @@ namespace RealisticFuelUse
                 || typeof(Reservoir).GetField("Pressure")?.FieldType != typeof(float))
                 missing.Add("LocomotiveAirSystem.compressorLimitUpper, MainReservoir.Pressure");
             if (typeof(Network.Multiplayer).GetProperty("HostingState", Stat)?.PropertyType != typeof(Network.HostingState)) missing.Add("Multiplayer.HostingState");
+            // the save hook (AirKeep): EventBus.Subscribe<T>(Action<T>) is a public static generic answering an IDisposable, and WorldWillSave is the game's message (Game.Events)
+            bool saveSub = false;
+            foreach (MethodInfo em in typeof(Game.Events.EventBus).GetMethods(BindingFlags.Public | BindingFlags.Static))
+                if (em.Name == "Subscribe" && em.IsGenericMethodDefinition && em.GetParameters().Length == 1 && em.ReturnType == typeof(IDisposable)) saveSub = true;
+            if (!saveSub || typeof(Game.Events.WorldWillSave).Name != "WorldWillSave") missing.Add("EventBus.Subscribe, WorldWillSave");
 
             // ObjectDefinition.Components (OrdinalSortedDictionary<Component>) and
             // ComponentsOfType<T>(); DynamoComponent (DynamoComponent.cs) marks a turbo-generator. A component kind
@@ -760,6 +765,9 @@ namespace RealisticFuelUse
             // MU main reservoirs joined (MuAir), a second postfix on the same TrainController.FixedUpdate
             try { MuAir.Patch(harmony); }
             catch (Exception e) { MuAir.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: MU main reservoirs stay apart (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
+            // 35, by itself: idle up for air (src/IdleUp.cs): the diesel controls' two setters let go of a held notch, and the one Mathf.Sign read in PeriodicUpdateForMu answers 0 for a lead in neutral
+            try { IdleUp.Patch(harmony); }
+            catch (Exception e) { IdleUp.On = false; IdleUp.MuFixOn = false; Main.Log?.Warning("Realistic Steam and Fuel Use: idle up for air is off (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
             // 32, by itself: the Customize window's copy button reaches the F7B Steam Generator Car (src/F7bPaint.cs): its own shape check, its own failure handling
             try { F7bPaint.Patch(harmony); }
             catch (Exception e) { F7bPaint.CopyOn = false; Main.Log?.Warning("Realistic Steam and Fuel Use: the Customize copy button skips the F7B Steam Generator Car as the game's does (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
@@ -872,6 +880,7 @@ namespace RealisticFuelUse
             _failures = _uiFailures = _textFailures = _whistleFailures = _pitchFailures = 0;
             _detailsOff = false;
             CrewHooks.ResetWorld();
+            try { UnitsSource.Refresh(); } catch (Exception) { }   // the translation mod's units file is read again each world
             try { OilConvert.ResetWorld(); } catch (Exception) { }
             try { PlatformFuel.ResetWorld(); PlatformFuel.LoadPairs(); } catch (Exception) { }   // The fueling's world-load reset and its pairs
             SteamCharger.ResetWorld(); PlantSteam.ResetWorld();
@@ -888,8 +897,9 @@ namespace RealisticFuelUse
             SuperHook.Build();    // the modern engine sizes and their pull tables (a failure inside is one log line and none marked)
             BoosterHook.Reset();  // a new world tries the booster's failures again
             Designs.Reset();
-            Compat.Reset(); AirLeaks.Reset(); MuAir.Reset(); TieDown.Reset();   // Diesel Compressor RPM is looked for again (his assembly may load after this mod's), the leaks' latch and clock start over
+            Compat.Reset(); AirLeaks.Reset(); MuAir.Reset(); TieDown.Reset(); IdleUp.ResetWorld();   // Diesel Compressor RPM is looked for again (his assembly may load after this mod's), the leaks' latch and clock start over
             Compat.Detect(); Compat.Say();
+            try { Compat.SayBoilerPower(); } catch (Exception) { }   // one line when the Realistic Boiler Power pack is loaded; changes nothing
             if (DebugLog.On && Compat.DocRuns) Dbg.DocFound(true);
             F7bPaint.ResetWorld();
             F7bPaint.Apply();   // The F7B Steam Generator Car's paint rows (its own try inside: a failure is one log line, never the mod's stand-down); after the packs' Main.rl scripts, which have run before this world load
@@ -897,6 +907,7 @@ namespace RealisticFuelUse
             Diesel.Reset();
             Fans.Reset();   // A stand-down of the fans' follow in the last world is forgotten
             World.Register();
+            try { AirKeep.EnterWorld(); } catch (Exception) { }   // Each engine's main reservoir back from the save, the save hook on (before any step of the mod's: Steam.Reset above, the first KeepHold is the game's next tick)
             Main.Log?.Info("Realistic Steam and Fuel Use: " + Cfg.Now.Describe() + ", passenger heat " + Main.Settings.passengerHeat + ", air leaks " + (Compat.DocRuns ? "Diesel Compressor RPM's" : (Main.Settings.airLeaks ? "on" : "off")) + (StateManager.IsHost ? "" : " (the host's settings)"));
             if (DebugLog.On) Dbg.WorldIn(StateManager.IsHost);
         }
@@ -905,6 +916,7 @@ namespace RealisticFuelUse
         internal static void LeaveWorld()
         {
             if (DebugLog.On) Dbg.WorldEnd();
+            try { IdleUp.LeaveWorld(); } catch (Exception) { }   // Every notch idle up holds goes back to the saved throttle (before the records are dropped)
             try { Fans.RestoreAll(); } catch (Exception) { }   // Every radiator fan this mod slowed is back at full speed (before the records are dropped)
             try { Steam.Restore(); } catch (Exception) { }
             try { Diesel.Restore(); } catch (Exception) { }
@@ -914,6 +926,7 @@ namespace RealisticFuelUse
             try { PistonHook.Reset(); } catch (Exception) { }
             try { SuperHook.Reset(); } catch (Exception) { }
             try { World.Unregister(); } catch (Exception) { }
+            try { AirKeep.LeaveWorld(); } catch (Exception) { }   // the save hook off
         }
 
         // The car window's own failures: logged once, and after five the tabs stop for the session, but the fuel, the fires
@@ -1248,8 +1261,15 @@ namespace RealisticFuelUse
         // words for a steam engine the fire stopped, "Auto stop" for a diesel auto start-stop shut down, "Shut down" for one shut down by hand.
         // A diesel's note shows once per shutdown episode; the planner's repeats every 2 s return false, so an X stays
         // dismissed (Diesel.FirstPost). Steam's note and the game's own "No fuel" are as before.
+        private static void AeLeftNote(Car car, string key)
+        {
+            try { if (key == "ai-stop") IdleUp.AeLeft(car); }
+            catch (Exception e) { TextFailed("the Auto Engineer's start note", e); }
+        }
+
         private static bool BeforeNotice(Car car, string key, ref string content)
         {
+            if (Switch.Live && content == null) { AeLeftNote(car, key); return true; }   // the Auto Engineer's PostStopNotice(null): it left Stopped
             if (content == null || !TextLive || content != Text.GameNotice || key != "ai-stop") return true;
             try
             {

@@ -7,7 +7,7 @@
     <RootNamespace>RealisticFuelUse</RootNamespace>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>1.9.1</Version>
+    <Version>1.9.11</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Realistic Steam and Fuel Use</Product>
     <Company>ashenmare</Company>
@@ -31,6 +31,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
+    <EmbeddedResource Include="engines-thirdparty.json" LogicalName="engines-thirdparty.json" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Railroader.Modding"><HintPath>$(ManagedPath)/Railroader.Modding.dll</HintPath><Private>false</Private></Reference>

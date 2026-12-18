@@ -300,6 +300,7 @@ namespace RealisticFuelUse
                 if (Slug.Is(loco)) SlugSeen(loco);
                 return;   // another mod's prime mover with no engine (a slug): not ours
             }
+            if (!c.On) IdleUp.Off(loco);   // the mod switched off in this world: a held notch goes back
             if (!c.On) { if (IsShut(pm)) { if (own) SetShut(pm, false); else ApplyOther(pm, false); } Rec off0 = Steam.Find(loco); if (off0 != null) { if (StateManager.IsHost) Steam.SetAirDiesel(loco, off0, double.NaN, false); PaxHeat.Release(off0); off0.LastT = double.NaN; off0.SoundLatch = SoundEdge.Unknown; SoundPlay.Sync(loco, off0, false); Fans.Sync(loco, off0, false, realDt); } return; }   // no stale gap when it is switched on again
             Rec r = Steam.Find(loco) ?? Add(loco);
             GenTank.Sync(loco, r);   // The car's weight follows the saved tank level, on every machine
@@ -354,6 +355,7 @@ namespace RealisticFuelUse
                     double since = skip && double.IsNaN(r.IdleSince) ? now - dt : r.IdleSince;   // a skip is idle time, from its start
                     bool due = AutoStop.Due(since, still, touched, now, window);
                     r.IdleSince = AutoStop.Track(since, still, touched, now);
+                    if (r.IuHeld) due = false;   // an engine idling up for air is working: it is not stopped for being idle
                     // Held back while this engine's generator heats cars that need it (last second's figures; Passenger heat's own step comes later in the tick)
                     bool held = due && autoOn && !rtbStop && AutoStop.HeatHolds(Main.Settings.keepHeatingRunning, r.HeatReady && r.HeatCars > 0, r.HeatLbH, r.HeatReady && r.HeatFreeCars > 0) && OrdersAllowStop(loco);
                     r.HeatHeld = held;
@@ -380,6 +382,7 @@ namespace RealisticFuelUse
             bool ext = ExternalStop(RtbLoaded(), ourOff, pm.Running, pm.HasFuel, fuel) || (rtbStop && !ourOff);   // our own shut set is never an external stop (its prefix holds HasFuel false; a client must still Apply when the host starts the engine)
             if (!ext) Apply(loco, pm, off);
             if (host) Steam.SetAirDiesel(loco, r, pm.Rpms, true);   // The compressor's rate follows the engine's RPM (Real air pumps)
+            IdleUp.Tick(loco, r, pm, host, own && !off && !ext && !rtbStop && !bardo, now);   // Idle up for air: the host decides and puts the notch up, a client copies it; every one lets go on its own
             if (host)
             {
                 double idle = 0, gph = 0;

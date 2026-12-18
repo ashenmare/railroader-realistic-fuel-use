@@ -57,6 +57,7 @@ namespace RealisticFuelUse
         internal bool Compound;                                            // a compound (Burn.CompoundSteam on the work); the CLI takes it from the row, else not
         internal bool Sh;                                                  // superheated (the work's steam rate); Make takes the row's, the live reader the engine's own (Steam.Superheated)
         internal bool ModernOn;                                            // the modern rule is in force for this engine (the row marks it, its size is in SuperHook's list and the rule is on); Make takes the row's mark
+        internal bool ExpressOn;                                           // the Express rule is in force for this engine (the row marks it Express and not Modern, its size is in SuperHook's list and the rule is on); Make takes the row's mark. Its boiler is its own with a steam figure in the row, else the plain one
         internal Boiler Live;                                              // the live engine's own boiler (Rec.B), used as it stands when given: its grate, surface, modern state and burner cap; the window reads it, the CLI makes one (BoilerOf)
         internal bool Oil;                                                 // an oil burner (the boiler is made with the burner's cap, Boiler.Make's oil flag; Oil.BurnerCapShare is 1 today, so no number moves)
         internal double TopMph;                                            // the engine's top speed, mph; NaN: driver + SuperPower.TopAdd
@@ -73,7 +74,7 @@ namespace RealisticFuelUse
             return new CurveEngine
             {
                 Id = id, BoreIn = bore, StrokeIn = stroke, DriverIn = driver, Psi = psi, TotalHs = totalHs, WodLb = wod, PublishedTe = published, Row = row,
-                Cylinders = Burn.CylOf(row.Cyl, 0), Compound = row.Cp == true, Sh = row.Sh ?? false, ModernOn = row.Modern == true, Oil = false, TopMph = double.NaN, PistonFix = true, UseBooster = false, GrateCap = Tuning.GrateCapDefault, AuxLbH = 0.0,
+                Cylinders = Burn.CylOf(row.Cyl, 0), Compound = row.Cp == true, Sh = row.Sh ?? false, ModernOn = row.Modern == true, ExpressOn = row.Express == true && row.Modern != true, Oil = false, TopMph = double.NaN, PistonFix = true, UseBooster = false, GrateCap = Tuning.GrateCapDefault, AuxLbH = 0.0,
             };
         }
     }
@@ -82,8 +83,10 @@ namespace RealisticFuelUse
     {
         internal double Mph;
         internal double Cutoff;          // the most-pull cutoff (SuperPower.Best): the reverser the curve is drawn at
-        internal double GamePull;        // lb: the game's pull at full regulator and that cutoff, with RFU's piston curve (and the Modern table where the row marks it), before slip
+        internal double GamePull;        // lb: the game's pull at full regulator and that cutoff, with RFU's piston curve (and the Modern table where the row marks it), before slip. The rest of the curve is worked from it; it is NOT the Vanilla line
         internal double GameHp;          // rim hp of GamePull
+        internal double VanillaPull;     // lb: what the game ALONE gives this engine at full regulator, unlimited steam: no table, the game's own piston factor and cylinder count, at the cutoff of most pull for that pull. The window's thin line
+        internal double VanillaHp;       // rim hp of VanillaPull
         internal double Adhesion;        // lb: the dry rail's limit on the drivers (weight x friction)
         internal double BoilerPull;      // lb: the pull whose working steam (and the booster's, and the auxiliaries') is the boiler's most WITH THE REVERSER LEFT AT MOST PULL (scaled from the game's pull; it is a part-
                                          // regulator point, not a full-regulator one, and is shown for comparison only); NaN at a stand
@@ -109,6 +112,7 @@ namespace RealisticFuelUse
         internal double StartTe, Te0Own, Grate, Hs, SteamMax, TopMph, TopMin, TopMax, Qloss, LossLbH;   // Qloss: BTU an hour the hot boiler loses standing; LossLbH: that over the heat a lb of steam takes (Boiler.Lref)
         internal string GrateFrom;
         internal bool Modern, Superheated;
+        internal bool Express;                 // an Express engine's table is in the pull; never with Modern
         internal bool Diesel;                  // a diesel's curve (Curves.RunDiesel): GamePull is the game's own maximum, Avail the simulation's steady pull, FuelGph the fuel; no steam, boiler or crossover
         internal double MaxHp, HpKneeMph, PeakFuelGph;   // a diesel: the definition's horsepower, the speed the horsepower limit takes over from the starting pull, the most fuel an hour
         internal double BoostSize, BoostLimit;
@@ -154,7 +158,7 @@ namespace RealisticFuelUse
             if (e.Sets != null)
                 foreach (CurveSet s in e.Sets) { te0Own += Burn.Te0(s.BoreIn, s.StrokeIn, s.Psi, s.DriverIn, s.Cylinders); swept += Burn.SweptCuFt(s.BoreIn, s.StrokeIn, s.Psi, e.Psi, s.Cylinders); }
             hs = Burn.HsOrEstimate(e.TotalHs, te0Own);
-            grate = Burn.GrateFor(e.Row.Grate, e.Row.Hs, te0Own, e.TotalHs, swept, e.Psi, out from);
+            grate = Burn.GrateFor(e.Row.Grate, e.Row.Hs, te0Own, e.TotalHs, swept, e.Psi, Burn.GrateSuper(e.Row, e.Sh), out from);
             if (e.Row.Hs > 0) hs = e.Row.Hs;
             if (e.Row.Grate > 0) grate = e.Row.Grate;
         }
@@ -166,6 +170,7 @@ namespace RealisticFuelUse
             Boiler b = Boiler.Make(hs, grate, e.Psi, e.Row.Water, e.Row.Steel, e.Row.Ua, tune, e.Oil);
             if (e.ModernOn) b.Modernize(true, e.Row.Fwh == true, e.Row.SteamLbH);
             b.Fwh = e.Row.Fwh == true; b.SteamOwn = e.Row.SteamLbH;
+            if (e.ExpressOn && !e.ModernOn) b.Expressify(true, e.Row.Fwh == true, e.Row.SteamLbH);   // an Express engine with its own steam figure
             return b;
         }
 
@@ -173,6 +178,12 @@ namespace RealisticFuelUse
         internal static float[] ModernTable(CurveEngine e, out double ratedPull, out double designSteam, out double ask)
         {
             ratedPull = StartTe(e.BoreIn, e.StrokeIn, e.Psi, e.DriverIn, 2, e.PublishedTe);
+            if (e.ExpressOn && !e.ModernOn)
+            {
+                // an Express engine's table, as SuperHook.Make makes it: the engine's own boiler at the default grate limit (its row's steam figure, else the plain boiler's)
+                designSteam = ExpressPower.Design(e.Row, e.BoreIn, e.StrokeIn, e.Psi, e.DriverIn, e.TotalHs, out double ge, out double he);
+                return ExpressPower.Table(ratedPull, (float)e.StrokeIn, (float)e.DriverIn, e.Psi, e.Row.Sh ?? true, designSteam, he, e.TotalHs, out ask);
+            }
             designSteam = SuperPower.Design(e.Row, e.BoreIn, e.StrokeIn, e.Psi, e.DriverIn, e.TotalHs, out double g, out string f);
             return SuperPower.Table(ratedPull, (float)e.StrokeIn, (float)e.DriverIn, e.Psi, e.Row.Sh ?? true, e.Row.Valves == 2, designSteam, out ask);
         }
@@ -251,6 +262,58 @@ namespace RealisticFuelUse
             return max * mult * pf * Fade(mph, top);
         }
 
+        // THE GAME ALONE (the window's thin "Vanilla" line): the pull the game gives this engine with none of this mod's changes and steam without limit. Every piece is the game's own:
+        //   the starting pull with the game's cylinder count, 2 (SteamLocomotive for the main engine, SteamEngine's default for an articulated's other sets, which nothing sets), or the definition's
+        //   published pull (SteamEngine, TrainMath); the falloff on the engine's heating surface (TrainMath, SteamLocomotive; an articulated's shares, SteamEngine set up by
+        //   ArticulatedSteamLocomotive); the reverser's multiplier (TrainMath); the game's own piston factor (SteamEngine, TrainMath: Piston.GameFactor); the fade over the top
+        //   speed. Never this mod's table (Modern or Express), piston curve or cylinder count. Worked from the definition's figures as the rest of this file is, not read from a patched
+        //   method, so another mod's patch (a boiler or a pull of its own) is not in it. (the same arithmetic as MainPull and SetPull less this mod's parts).
+        internal static double VanillaPull(CurveEngine e, double cutoff, double mph, float top)
+        {
+            double p = VanillaMain(e, cutoff, mph, top);
+            if (e.Sets != null) for (int i = 0; i < e.Sets.Length; i++) p += VanillaSet(e.Sets[i], cutoff, mph, top);
+            return p;
+        }
+
+        private static double VanillaMain(CurveEngine e, double cutoff, double mph, float top)
+        {
+            float v = (float)mph;
+            float start = StartTe(e.BoreIn, e.StrokeIn, e.Psi, e.DriverIn, Burn.CylDefault, e.PublishedTe);
+            double surface = e.Sets != null ? e.HsShare : e.TotalHs;   // an articulated's main set has its share
+            double max = v < 0.001f ? start : SuperPower.GameFalloff(start, surface, v);
+            float pf = Piston.GameFactor(Piston.Speed((float)e.StrokeIn, (float)e.DriverIn, v));
+            float mult = HookUp.PowerMultiplierAt((float)cutoff, v, top);
+            return max * mult * pf * Fade(mph, top);
+        }
+
+        private static double VanillaSet(CurveSet s, double cutoff, double mph, float top)
+        {
+            float v = (float)mph;
+            float start = StartTe(s.BoreIn, s.StrokeIn, s.Psi, s.DriverIn, Burn.CylDefault, s.PublishedTe);
+            double max = v < 0.001f ? start : SuperPower.GameFalloff(start, s.HsShare, v);
+            float pf = Piston.GameFactor(Piston.Speed((float)s.StrokeIn, (float)s.DriverIn, v));
+            float setMult = HookUp.PowerMultiplierAt((float)cutoff, v, (float)s.TopMph);   // the set engine's own 75 mph top speed
+            return max * setMult * pf * Fade(mph, top);
+        }
+
+        // the cutoff of most pull of the game's pull alone: a rod engine's is the multiplier's own best; an articulated's is the best of the sets' pulls added (the sets differ in top speed and piston speed), the first of a tie
+        internal static float VanillaCutoff(CurveEngine e, double mph, float top)
+        {
+            float bestC;
+            SuperPower.Best((float)mph, top, out bestC);
+            if (e.Sets != null)
+            {
+                double best = -1.0;
+                for (int i = 0; i <= 700; i++)
+                {
+                    float c = 0.15f + i * 0.001f;
+                    double p = VanillaPull(e, c, mph, top);
+                    if (p > best) { best = p; bestC = c; }
+                }
+            }
+            return bestC;
+        }
+
         // the cutoff of most pull at a speed: a rod engine's is the reverser multiplier's own best (SuperPower.Best); an articulated's sets work their multipliers with different top speeds, so theirs is
         // the best of the pulls added, over the same 0.150 to 0.850 in steps of 0.001 (the first of a tie)
         internal static float BestCutoff(CurveEngine e, float[] table, double ratedPull, double mph, float top)
@@ -301,10 +364,10 @@ namespace RealisticFuelUse
         {
             float v = (float)mph;
             float start = StartTe(e.BoreIn, e.StrokeIn, e.Psi, e.DriverIn, e.Cylinders, e.PublishedTe);
-            bool marked = e.ModernOn && table != null;
+            bool marked = (e.ModernOn || e.ExpressOn) && table != null;
             double max = v < 0.001f ? start : SuperPower.GameFalloff(start, e.Sets != null ? e.HsShare : e.TotalHs, v);   // TrainMath.TractiveEffort
             float ps = Piston.Speed((float)e.StrokeIn, (float)e.DriverIn, v);
-            bool poppet = e.Row.Valves == 2;
+            bool poppet = e.Row.Valves == 2 && !(e.ExpressOn && !e.ModernOn);   // an Express entry is piston valves (SuperHook.Make)
             float own = e.PistonFix ? Piston.Factor(ps, poppet) : Piston.GameFactor(ps);
             if (marked && v >= 0.001f && max > 0.0) max = SuperPower.Pull((float)max, own, (float)ratedPull, table, v);   // SuperHook.After
             float pf = marked ? 1f : (e.PistonFix ? Piston.Result((float)e.StrokeIn, (float)e.DriverIn, v, poppet, Piston.GameFactor(ps)) : Piston.GameFactor(ps));   // PistonHook.After
@@ -321,7 +384,7 @@ namespace RealisticFuelUse
             perIhp = Burn.PerIhp(e.Psi, sh, cutoff, mph, 1.0) * kc * (b.Mod ? b.RateFactor : 1.0);
             if (!(hp > 0)) return 0.0;
             Burn.Work w = Burn.Working(hp * kc, cutoff, mph, 1.0, e.Psi, sh, b.Grate, false, 0.0);
-            if (b.Mod) w = Burn.Rescale(w, b.RateFactor, b.Gain, b.Grate);
+            if (b.Rich) w = Burn.Rescale(w, b.RateFactor, b.Gain, b.Grate);
             return w.Steam;
         }
 
@@ -337,12 +400,12 @@ namespace RealisticFuelUse
             bool sh = e.Sh;
             r.Grate = grate; r.Hs = hs; r.GrateFrom = from; r.Te0Own = te0; r.SteamMax = b.SteamMax; r.Superheated = sh;
             r.StartTe = StartAll(e);
-            r.Modern = e.ModernOn;
+            r.Modern = e.ModernOn; r.Express = e.ExpressOn && !e.ModernOn;
             r.Qloss = b.LossAt(b.Ts); r.LossLbH = b.Lref > 0 ? r.Qloss / b.Lref : 0.0;
             float top = TopOf(e);
             r.TopMph = top; r.TopMin = e.DriverIn + 5.0; r.TopMax = e.DriverIn + 9.0;
             float[] table = null; double rated = 0, design = 0, ask = 0;
-            if (r.Modern) table = ModernTable(e, out rated, out design, out ask);
+            if (r.Modern || r.Express) table = ModernTable(e, out rated, out design, out ask);
             bool booster = e.UseBooster && e.Row.BoosterLb > 0 && e.Row.BoosterAxleLb > 0;
             r.BoostSize = booster ? e.Row.BoosterLb : 0.0; r.BoostLimit = booster ? Booster.Limit(e.Row.BoosterAxleLb) : 0.0;
             float[] ae = HookUp.MostPullTable(top);
@@ -360,6 +423,8 @@ namespace RealisticFuelUse
                 row.Cutoff = bestC;
                 row.GamePull = Pull(e, table, rated, bestC, mph, top);
                 row.GameHp = row.GamePull * mph / Burn.HpLbfMph;
+                row.VanillaPull = VanillaPull(e, VanillaCutoff(e, mph, top), mph, top);   // the game alone, at its own cutoff of most pull
+                row.VanillaHp = row.VanillaPull * mph / Burn.HpLbfMph;
                 row.Adhesion = Adhesion(WodAll(e), mph);
                 double boostPull = 0.0, boostSteam = 0.0;
                 if (booster)
@@ -420,7 +485,7 @@ namespace RealisticFuelUse
                     prevAsk = askNow; prevMph = mph; havePrev = true;
                 }
                 // a Modern engine: the table's boiler term under its cylinder term (Logic.cs SuperPower.Table's min)
-                if (r.Modern && table != null && mph > 0 && double.IsNaN(r.CrossoverTableMph))
+                if ((r.Modern || r.Express) && table != null && mph > 0 && double.IsNaN(r.CrossoverTableMph))
                 {
                     double cyl, boil;
                     TableTerms(e, mph, bestC, design, rated, sh, out cyl, out boil);
@@ -470,6 +535,7 @@ namespace RealisticFuelUse
                 var row = new CurveRow { Mph = mph, SteamMax = double.NaN, BoilerPull = double.NaN, TunedPull = double.NaN, TunedCutoff = double.NaN, Cutoff = double.NaN, RunCutoff = double.NaN };
                 row.GamePull = DieselMaxTe(mph, d.Hp8, d.StartingTe);
                 row.GameHp = row.GamePull * mph / Burn.HpLbfMph;
+                row.VanillaPull = row.GamePull; row.VanillaHp = row.GameHp;   // a diesel's thin line was already the game alone: its own simulation's maximum (DieselMaxTe), nothing of this mod's in it
                 row.Adhesion = Adhesion(d.WodLb, mph);
                 double sim = m < d.Te.Length ? d.Te[m] : 0.0;
                 double pre = sim * Fade(mph, d.TopMph);
@@ -517,6 +583,13 @@ namespace RealisticFuelUse
         internal static void TableTerms(CurveEngine e, double mph, double cutoff, double designSteam, double rated, bool sh, out double cyl, out double boil)
         {
             double ps = Piston.Speed((float)e.StrokeIn, (float)e.DriverIn, (float)mph);
+            if (e.ExpressOn && !e.ModernOn)
+            {
+                // an Express table's terms (ExpressPower.Table): the tested curve and the engine's own boiler at its own steam rate
+                cyl = ExpressPower.Cyl(ps);
+                boil = ExpressPower.Boil(rated, e.Psi, e.Row.Sh ?? true, cutoff, mph, ExpressPower.CylSteam(designSteam, e.Row.Hs > 0 ? e.Row.Hs : Burn.HsOrEstimate(e.TotalHs, Burn.Te0(e.BoreIn, e.StrokeIn, e.Psi, e.DriverIn))));
+                return;
+            }
             double w = Burn.PerIhp(e.Psi, sh, cutoff, mph, 1.0) * SuperPower.TypeERate;
             cyl = SuperPower.Cyl(ps, e.Row.Valves == 2);
             boil = mph > 0 && w > 0 && rated > 0 ? Burn.HpLbfMph * Burn.MachineEff * SuperPower.CylShare * designSteam / (w * mph * rated) : double.PositiveInfinity;
@@ -524,7 +597,7 @@ namespace RealisticFuelUse
 
         // ---- the text and the CSV ----
 
-        internal const string CsvHeader = "mph,cutoff,game_pull_lb,game_hp,adhesion_lb,atmostpull_boiler_lb,boiler_pull_lb,boiler_cutoff,drivers_pull_lb,booster_pull_lb,avail_pull_lb,rail_hp,ihp,steam_per_ihp,steam_work_lbh,steam_booster_lbh,steam_aux_lbh,steam_drawn_lbh,steam_max_lbh,steam_pct,run_cutoff,limit,ae_cutoff,ae_pull_lb,fuel_gph";
+        internal const string CsvHeader = "mph,cutoff,game_pull_lb,game_hp,adhesion_lb,atmostpull_boiler_lb,boiler_pull_lb,boiler_cutoff,drivers_pull_lb,booster_pull_lb,avail_pull_lb,rail_hp,ihp,steam_per_ihp,steam_work_lbh,steam_booster_lbh,steam_aux_lbh,steam_drawn_lbh,steam_max_lbh,steam_pct,run_cutoff,limit,ae_cutoff,ae_pull_lb,fuel_gph,vanilla_pull_lb,vanilla_hp";
 
         private static string N(double v, string f) => double.IsNaN(v) || double.IsInfinity(v) ? "" : v.ToString(f, System.Globalization.CultureInfo.InvariantCulture);
 
@@ -532,7 +605,7 @@ namespace RealisticFuelUse
         {
             N(r.Mph, "0.##"), N(r.Cutoff, "0.000"), N(r.GamePull, "0"), N(r.GameHp, "0"), N(r.Adhesion, "0"), N(r.BoilerPull, "0"), N(r.TunedPull, "0"), N(r.TunedCutoff, "0.000"), N(r.Drivers, "0"),
             N(r.BoosterPull, "0"), N(r.Avail, "0"), N(r.RailHp, "0"), N(r.Ihp, "0"), N(r.SteamPerIhp, "0.00"), N(r.SteamWork, "0"), N(r.SteamBooster, "0"), N(r.SteamAux, "0"),
-            N(r.SteamDrawn, "0"), N(r.SteamMax, "0"), N(r.SteamMax > 0 ? 100.0 * r.SteamDrawn / r.SteamMax : double.NaN, "0.0"), N(r.RunCutoff, "0.000"), r.Limit, N(r.AeCutoff, "0.00"), N(r.AePull, "0"), N(r.FuelGph, "0.00"),
+            N(r.SteamDrawn, "0"), N(r.SteamMax, "0"), N(r.SteamMax > 0 ? 100.0 * r.SteamDrawn / r.SteamMax : double.NaN, "0.0"), N(r.RunCutoff, "0.000"), r.Limit, N(r.AeCutoff, "0.00"), N(r.AePull, "0"), N(r.FuelGph, "0.00"), N(r.VanillaPull, "0"), N(r.VanillaHp, "0"),
         });
     }
 }

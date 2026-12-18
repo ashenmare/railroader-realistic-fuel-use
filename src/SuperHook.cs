@@ -25,6 +25,7 @@ namespace RealisticFuelUse
     // table is marked Modern, and is not articulated, gives its four figures (piston bore, stroke, driver and the heating surface the game hands the struct
     //) and its pull table (SuperPower.Table) to one small array. A size an unmarked definition also has is left out (one line in the log).
     // The table is made from the definition and the shipped row at the default grate limit, never a setting, a player's file or the boiler's state, so every machine works the same pull.
+    // An engine the table marks Express (ExpressPower) goes through the same list and the same postfix with its own table; its boiler is not the modern one (Steam.Make asks the row).
     // The rule needs the piston curve's patch (PistonHook) to be on, so the game's own steep piston factor never multiplies a marked engine's curve: when that patch could not go on or stood down,
     // this one does nothing either.
     internal static class SuperHook
@@ -40,6 +41,7 @@ namespace RealisticFuelUse
         {
             internal float Bore, Stroke, Driver, Hs;
             internal bool Poppet;
+            internal bool Express;                   // an Express mark's table (ExpressPower.Table), not a Modern one's
             internal float[] F;                      // SuperPower.Table, 221 rows
             internal string Id;
             internal double RatedPull, Steam, Ask;   // the rated pull the table was made at (lb), the design boiler (lb an hour) and what the cylinders ask at their peak
@@ -154,6 +156,7 @@ namespace RealisticFuelUse
                     EngineSpec row = EngineData.Shipped(item.Identifier);
                     bool art = sd is ArticulatedSteamLocomotiveDefinition;
                     if (row.Modern == true && !art) marked.Add(Make(item.Identifier, sd, row));
+                    else if (row.Express == true && !art) marked.Add(Make(item.Identifier, sd, row));   // an Express mark: the same list, its own table
                     else
                     {
                         // an unmarked definition's sizes, to find a marked size it shares: the main engine with its surface, an articulated's sets by their three figures (their surface share differs by site)
@@ -192,6 +195,13 @@ namespace RealisticFuelUse
             float drv = Driver(sd.Wheelsets, sd.MainDriverIndex);
             float? pub = sd.PublishedTractiveEffort > 0 ? (float?)sd.PublishedTractiveEffort : null;
             double te0 = new TrainMath.SteamEngineCharacteristics(2, sd.PistonDiameterInches, sd.PistonStrokeInches, drv, sd.TotalHeatingSurface, pub).StartingTractiveEffort(sd.MaximumBoilerPressure);
+            if (row.Modern != true)
+            {
+                // an Express mark: the tested engine's curve, capped by the engine's own boiler (its row's steam figure where it has one); piston valves
+                double own = ExpressPower.Design(row, sd.PistonDiameterInches, sd.PistonStrokeInches, sd.MaximumBoilerPressure, drv, sd.TotalHeatingSurface, out double _, out double hs);
+                float[] fe = ExpressPower.Table(te0, sd.PistonStrokeInches, drv, sd.MaximumBoilerPressure, row.Sh ?? true, own, hs, sd.TotalHeatingSurface, out double askE);
+                return new Entry { Bore = sd.PistonDiameterInches, Stroke = sd.PistonStrokeInches, Driver = drv, Hs = sd.TotalHeatingSurface, Poppet = false, Express = true, F = fe, Id = id, RatedPull = te0, Steam = own, Ask = askE };
+            }
             double steam = SuperPower.Design(row, sd.PistonDiameterInches, sd.PistonStrokeInches, sd.MaximumBoilerPressure, drv, sd.TotalHeatingSurface, out double _, out string _);
             float[] f = SuperPower.Table(te0, sd.PistonStrokeInches, drv, sd.MaximumBoilerPressure, row.Sh ?? true, row.Valves == 2, steam, out double ask);
             return new Entry { Bore = sd.PistonDiameterInches, Stroke = sd.PistonStrokeInches, Driver = drv, Hs = sd.TotalHeatingSurface, Poppet = row.Valves == 2, F = f, Id = id, RatedPull = te0, Steam = steam, Ask = ask };
@@ -225,7 +235,7 @@ namespace RealisticFuelUse
                 double own = SuperPower.GameFalloff(en.RatedPull, en.Hs, mph) * (curve ? Piston.Factor(ps, en.Poppet) : Piston.GameFactor(ps));
                 return live ? Math.Max(own, en.RatedPull * SuperPower.At(en.F, (float)mph)) : own;
             };
-            if (DebugLog.On) Dbg.ModernPull(id, set, live, en.RatedPull, en.Hs, g30, marked(30.0), g50, marked(50.0), g70, marked(70.0), en.Steam, en.Ask);
+            if (DebugLog.On) Dbg.ModernPull(id, set, live, en.RatedPull, en.Hs, g30, marked(30.0), g50, marked(50.0), g70, marked(70.0), en.Steam, en.Ask, en.Express);
         }
     }
 }

@@ -266,6 +266,22 @@ namespace RealisticFuelUse
             else d.Remove("hold");
         }
 
+        // Idle up for air (IdleUp.cs): "iu" true while the host holds a diesel's notch for air, for the clients to do the same (every machine runs the game's own observers on the
+        // saved throttle and reverser, so the notch is each machine's own copy; the saved throttle is never written). Written by the host on a start and a stop only.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static bool ReadIdleUp(IKeyValueProperties kv)
+        {
+            Value v;
+            return Has(Read(kv), "iu", out v) && v.Type == KeyValue.Runtime.ValueType.Bool && v.BoolValue;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void WriteIdleUp(IKeyValueProperties kv, bool on)
+        {
+            if (ReadIdleUp(kv) == on) return;
+            Write(kv, d => { if (on) d["iu"] = Value.Bool(true); else d.Remove("iu"); });
+        }
+
         // Steam from a hot engine (Warm.cs): the receiver's switch "hs", the donor's number on the receiver ("hd") and the receiver's on the donor ("hg"), and the
         // rate in lb an hour on either ("hr"). The host writes them; a client only reads (a client's own request is a code, Control).
         [MethodImpl(MethodImplOptions.NoInlining)]

@@ -17,7 +17,7 @@ namespace RealisticFuelUse
     // temperature (Share.Warm tops at the lower of the two), at the 200 F an hour cap.
     // "At the charging point" is the loader's own test (CarLoadTargetLoader.LoadLoop): a car of the engine within the loader's radius + 2 m of its point, at no more than its
     // maximum speed (5 mph). The engine's own cars count: the locomotive or a tender coupled to it.
-    // SteamCharger keeps the CarLoadTargetLoader it turned into the steam spout; its transform position through WorldTransformer.WorldToGame
+    // SteamCharger keeps the CarLoadTargetLoader of each water column it turned into a steam spout (SteamCharger.Points, 1.9.4 and 1.9.9; one before); its transform position through WorldTransformer.WorldToGame
     // is the point the loader asks TrainController.CheckForCarsAtPointIgnoringElevation(point, radius + 2, cars) about, a public method;
     // the supply industry is OpsController.IndustryForId(its private sourceIndustryId, read by SteamCharger.Apply) and its storage is Industry.Storage (IndustryStorageHelper,
     // public QuantityInStorage(Load) and RemoveFromStorage(Load, float), the calls the loader makes). Breaks if wrong: no engine is ever at the point, and the plant option
@@ -31,11 +31,16 @@ namespace RealisticFuelUse
         internal static Func<SteamLocomotive, bool> AtSpout = GameAtSpout;
         internal static Func<double> StoreLb = GameStore;
         internal static Func<double, double> TakeLb = GameTake;
+        // the one question about the track the game answers (is this engine at this loader's point): the gate asks it of its own stand-in, the points' list and the stores are the real ones
+        internal static Func<SteamLocomotive, CarLoadTargetLoader, bool> AtLoader = GameAtLoader;
 
         private static readonly HashSet<Car> Cars = new HashSet<Car>();
+        // The charging point the engine last asked about stands at (GameAtSpout): the one whose store GameStore and GameTake then read and draw. Warm asks in that order within one
+        // engine's step (Offered, then Spare, then TakeLb), on the main thread, so the store is always the point's the engine is at (there are several points).
+        private static SteamCharger.Point _at;
         private static bool _off;   // a throw stood the plant option down; reset at world load
 
-        internal static void ResetWorld() { _off = false; Cars.Clear(); }
+        internal static void ResetWorld() { _off = false; Cars.Clear(); _at = null; }
 
         // Whether this engine may be offered or kept on the plant's steam: not fireless, at the point, the plant's steam in the table's range
         internal static bool Offered(SteamLocomotive loco, Rec r) => !r.Fireless && !_off && Safe(loco);
@@ -55,9 +60,23 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool GameAtSpout(SteamLocomotive loco)
         {
-            CarLoadTargetLoader l = SteamCharger.Spout;
+            _at = null;   // the last engine's point is not kept
+            List<SteamCharger.Point> points = SteamCharger.Points;
+            for (int i = 0; i < points.Count; i++)
+            {
+                CarLoadTargetLoader l = points[i].Loader;
+                if (l == null) continue;   // (Unity's null: a loader the game destroyed with its world)
+                if (AtLoader(loco, l)) { _at = points[i]; return true; }
+            }
+            return false;
+        }
+
+        // whether the engine (or a tender coupled to it) stands at one loader's point, as the loader's own loop tests it
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool GameAtLoader(SteamLocomotive loco, CarLoadTargetLoader l)
+        {
             TrainController tc = TrainController.Shared;
-            if (l == null || (object)tc == null) return false;   // (Unity's null: a loader the game destroyed with its world)
+            if ((object)tc == null) return false;
             if (Math.Abs(loco.velocity) * 2.23694f > l.maximumSpeedInMph) return false;
             tc.CheckForCarsAtPointIgnoringElevation(Helpers.WorldTransformer.WorldToGame(l.transform.position), l.radius + 2f, Cars);
             if (Cars.Count == 0) return false;
@@ -81,7 +100,7 @@ namespace RealisticFuelUse
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static Industry Supply()
         {
-            string id = SteamCharger.SupplyId;
+            string id = _at?.SupplyId;
             return string.IsNullOrEmpty(id) ? null : OpsController.Shared?.IndustryForId(id);
         }
 

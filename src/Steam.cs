@@ -68,6 +68,7 @@ namespace RealisticFuelUse
         internal Car[] HeatServed, HeatServedNext;
         internal string HeatId;
         internal bool Dynamo, AutoSuperheat;
+        internal bool PumpDraws = true;   // the air pump takes steam from the boiler (false: the engine data says airPump false, it still makes air)
         internal double HeatLogT = double.NaN;    // The game second of this heat source's last "heat" debug line (one a game minute while it serves cars)
         internal int FanLogged;                   // The fans' state last seen for the debug line (0 not seen, 1 stopped, 2 turning)
         internal int PlumeWait;                   // calls of Dead.Plume left before a model that had no whistle controller is searched again
@@ -90,6 +91,11 @@ namespace RealisticFuelUse
         internal IDisposable RequestObserver, OrdersObserver;
         internal double IdleSince = double.NaN;   // diesel, host: the game second its idle spell began (AutoStop.Track); NaN while off or unknown
         internal float IdleMark = float.NaN;      // diesel, host: the game's _idleTimerLastReset as last seen; NaN until first seen; re-read after our own stop and start
+        internal bool IuHeld;                     // diesel: idle up holds its notch (IdleUp); the look's run of the same answer, the game second the Auto Engineer last left Stopped, and the game second the hold began
+        internal int IuArm;
+        internal string IuAeBy, IuSkipWhy;   // how the Auto Engineer's latch was set (loop-end, no-engineer); the last why logged by idle-up-skip
+        internal double IuSkipFor = double.NaN, IuSkipAt = double.NegativeInfinity;
+        internal double IuAeAt = double.NegativeInfinity, IuStartAt = double.NegativeInfinity, IuSince;
         internal bool ModelIn;                    // diesel, host: the engine's model was loaded at the last tick (the tick that first finds it loaded is not a touch, AutoStop.Touched)
         internal int[] EngineIdx;                // each Engines entry's engine set index (BaseLocomotive.DriverWheelStates)
         internal double DrawSteam, DrawMaking;   // host: steam used and made now, per hour
@@ -121,9 +127,13 @@ namespace RealisticFuelUse
         internal int SmokeKind = -1, SmokeCase = -1;
         internal float SmokeBurn, SmokePf = 1f, SmokeFresh;
         internal double SmokeOwed, SmokeGap = double.NaN, SmokeFreshT, SmokeCaseT;
+        internal float EaseVd, EaseWhite = 1f, EaseRate = 1f, EaseSize = 1f;   // the plume as shown (PlumeEase): the raise of the effort the curves are read at, the grey, the rate and size factors
+        internal double EaseT = double.NaN;   // the real time they were last eased (NaN: none yet)
         internal FireMode PubMode; internal int PubPace, PubN; internal bool PubLit, ForceWrite, PubBed, PubCarry;   // PubN: an Out bed's "N% left" step as last written (0 for none)
         internal bool CanMove = true;            // host: can start its train (Move); decided at a stand
         internal Tuning TuneSeen;                // the settings' numbers r.B was last worked with (Steam.Fresh)
+        internal bool Express;                   // an Express engine (this mod's own table and SuperHook's sizes): its pull table; its boiler is the plain one unless the row gives a steam figure (OwnSeen)
+        internal bool OwnBoiler, OwnSeen;        // an Express engine whose row gives its own steam figure, and whether r.B was last worked as that boiler (Steam.Fresh, as SuperSeen)
         internal bool Modern, SuperSeen;         // a modern engine (this mod's own table and SuperHook's sizes), and whether r.B was last worked as the modern boiler (Steam.Fresh)
         internal string GrateFrom;               // where the grate came from: "data", "evaporative" or "total" (Burn.GrateFor)
         // The booster (BoosterHook): whether this engine may have one (set once), cut in at the last physics step and whether there was a last step (every machine), its size, the load
@@ -297,6 +307,11 @@ namespace RealisticFuelUse
                 bool sp = SuperHook.Live;   // the modern boiler follows the switch (the host's value on a client) and the rule's stand-down
                 if (sp != r.SuperSeen) { r.B.Modernize(sp, r.B.Fwh, r.B.SteamOwn); r.SuperSeen = sp; }
             }
+            else if (r.OwnBoiler && r.B != null)
+            {
+                bool sp = SuperHook.Live;   // an Express engine's own boiler follows the same switch and stand-down
+                if (sp != r.OwnSeen) { r.B.Expressify(sp, r.B.Fwh, r.B.SteamOwn); r.OwnSeen = sp; }
+            }
             return r;
         }
 
@@ -344,7 +359,7 @@ namespace RealisticFuelUse
             r.Te0 = te0;
             r.Hs = Burn.HsOrEstimate(def.TotalHeatingSurface, te0);
             // the grate: the data's own, else the estimate from the data's evaporating surface (the definition's total holds the superheater too), else from that total
-            r.Grate = Burn.GrateFor(spec.Grate, spec.Hs, te0, def.TotalHeatingSurface, swept, r.Pmax, out r.GrateFrom);
+            r.Grate = Burn.GrateFor(spec.Grate, spec.Hs, te0, def.TotalHeatingSurface, swept, r.Pmax, GrateSuper(spec, def, loco.DefinitionInfo?.Metadata?.Name, loco.DefinitionInfo?.Metadata?.Description), out r.GrateFrom);
             // The boiler's numbers, the player's engines.json and the shipped table over the estimates (EngineData), and
             // the starting pull the move check weighs (every engine set's own at 0 mph and full pressure)
             r.DefId = loco.DefinitionInfo?.Identifier;
@@ -371,8 +386,12 @@ namespace RealisticFuelUse
                 // A modern engine (this mod's own table, SuperHook) gets the modern boiler while the rule is in force (Fresh follows the switch)
                 r.Modern = spec.Modern == true && SuperHook.Find(loco.engine.pistonDiameterInches, loco.engine.pistonStrokeInches, loco.engine.driverDiameterInches, loco.engine.heatingSurfaceShare) != null;
                 r.SuperSeen = r.Modern && SuperHook.Live;
+                r.Express = !r.Modern && spec.Express == true && spec.Modern != true && SuperHook.Find(loco.engine.pistonDiameterInches, loco.engine.pistonStrokeInches, loco.engine.driverDiameterInches, loco.engine.heatingSurfaceShare) != null;
                 if (r.SuperSeen) r.B.Modernize(true, spec.Fwh == true, spec.SteamLbH);
                 r.B.Fwh = spec.Fwh == true; r.B.SteamOwn = spec.SteamLbH;
+                r.OwnBoiler = r.Express && spec.SteamLbH > 0;   // the oil twin too: SuperHook gives it the same pull
+                r.OwnSeen = r.OwnBoiler && SuperHook.Live;
+                if (r.OwnSeen) r.B.Expressify(true, spec.Fwh == true, spec.SteamLbH);
                 r.S = BoilerState.Vanilla(r.B);
             }
             foreach (SteamEngine e in engines) r.TeStart += e.MaximumTractiveEffort;
@@ -380,7 +399,11 @@ namespace RealisticFuelUse
             // Hook Up's most-pull reverser per half mph, at the speed the game fades the main set's pull by (the main
             // engine's MaximumSpeedMph, as and SteamEngine.CalculateTractiveEffort read it)
             r.MostPull = HookUp.MostPullTable(loco.engine.MaximumSpeedMph);
-            foreach (DynamoComponent unused in def.ComponentsOfType<DynamoComponent>()) { r.Dynamo = true; break; }
+            bool dynInModel = false;
+            foreach (DynamoComponent unused in def.ComponentsOfType<DynamoComponent>()) { dynInModel = true; break; }
+            r.Dynamo = Burn.DynamoOn(dynInModel, spec.Dynamo);   // data dynamo false: no steam for it and its lamps stay as the game draws them (a battery); Burn.LampsDark reads r.Dynamo
+            r.PumpDraws = Burn.PumpDraws(spec.AirPump);
+            if (DebugLog.On) Dbg.Aux(loco.id, r.PumpDraws, r.Dynamo, dynInModel);
             // engines.json (over a shipped table's), then the detection below; the shop's fitting adds one (Fitted)
             r.AutoSuperheat = DefaultSuperheat(spec, def, loco.DefinitionInfo.Metadata?.Name, loco.DefinitionInfo.Metadata?.Description);   // what the definition says; a shop-fitted superheater (Fitted) is the car's own
             r.Factor = new Factor();
@@ -535,6 +558,11 @@ namespace RealisticFuelUse
 
         internal static bool StokerFed(SteamLocomotive loco, out string why) =>
             SteamSmokeModel.Fed(DefinitionWod(loco), loco.DefinitionInfo?.Metadata?.Description, EngineData.For(loco.DefinitionInfo?.Identifier, out string _).Firing, out why);
+
+        // Whether the definition's total heating surface counts a superheater for the grate estimate (Burn.GrateFor, 1.9.8): a modern or Express engine is superheated unless its data says not (as SuperPower.Design and ExpressPower.Design
+        // take it), any other as DefaultSuperheat says; never a stock row (Burn.ShareOn), whose estimate stays as it was
+        internal static bool GrateSuper(EngineSpec spec, ObjectDefinition def, string name, string description) =>
+            Burn.GrateSuper(spec, DefaultSuperheat(spec, def, name, description));
 
         internal static bool DefaultSuperheat(EngineSpec spec, ObjectDefinition def, string name, string description) =>
             spec.Sh.HasValue ? spec.Sh.Value : DataSaysSuperheated(def) || Text.MentionsSuperheat(name, description);
@@ -1586,7 +1614,7 @@ namespace RealisticFuelUse
                 // A compound's work uses CompoundSteam of the simple engine's steam (the pull and the ihp shown are the real ones)
                 double kc = r.Compound ? Burn.CompoundFor(sh) : 1.0;
                 w = Burn.Working(hp * kc, cutoff, mainMph, throttle, pw, sh, r.Grate, false, extra);
-                if (r.B != null && r.B.Mod) w = Burn.Rescale(w, r.B.RateFactor, r.B.Gain, r.Grate);   // a modern boiler: its steam rate and its evaporation
+                if (r.B != null && r.B.Rich) w = Burn.Rescale(w, r.B.RateFactor, r.B.Gain, r.Grate);   // a modern boiler: its steam rate and its evaporation
                 r.Working = w.Steam > 0.0;
                 ihp = hp / Burn.MachineEff;
                 rate = hp > 0 ? Burn.PerIhp(pw, sh, cutoff, mainMph, throttle) * kc * (1.0 + Math.Max(0.0, extra)) : 0;
@@ -1622,7 +1650,7 @@ namespace RealisticFuelUse
             double pumpSec = !pumpOn ? 0
                 : Burn.PumpSeconds(true, realDt, dt, main == null ? double.NaN : main.Pressure, air.compressorLimitUpper, air.compressorRate);
             // The leaks are real now (AirLeaks takes the air out of the cars), so the pump runs more and this charge, for the seconds it runs, pays for them; no synthetic leak steam
-            double pumpLb = Burn.PumpLbH(pf) * pumpSec / 3600.0;
+            double pumpLb = Burn.PumpLb(r.PumpDraws, pf, pumpSec);
             // the dynamo: as the game shows it (#6)
             bool still = Math.Abs(loco.velocity) < 0.01f, skip = Clock.IsSkip(dt, realDt);
             double dynSec = Burn.DynamoSeconds(r.Dynamo, mode, loco.IsIdle, canMove, still, skip, fdt);

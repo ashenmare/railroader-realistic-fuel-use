@@ -10,10 +10,10 @@ using RollingStock;
 namespace RealisticFuelUse
 {
     // The steam charging point (for fireless engines). A fireless engine's fuel slot is the load ashenmare/hp-steam; the game's refuelling spouts are prefab
-    // builtins whose load is baked into the prefab, and a pack cannot add a prefab, so this mod turns ONE water column of its own map patch (Scripts/Data.rl, the
-    // map object MapObjectId) into a steam spout when the game configures it: a postfix on CarLoaderBuiltin.Configure sets the instance's load, its rate, its
-    // hover filter and its title. Every other spout is untouched. The supply is the industry the map object names (the steam plant, also in Data.rl), so a charge
-    // draws steam that was made from coal.
+    // builtins whose load is baked into the prefab, and a pack cannot add a prefab, so this mod turns the water columns of its own map patch (Scripts/Data.rl, the
+    // map objects named in Ids: Sylva's since 0.6.0, Whittier's, Bryson's and Gov Island's since 1.9.4, Andrews' since 1.9.9) into steam spouts when the game configures them: a postfix on
+    // CarLoaderBuiltin.Configure sets the instance's load, its rate, its hover filter and its title. Every other spout is untouched. The supply is the industry the map
+    // object names (a steam plant of this mod's own, also in Data.rl, never a part of another mod's works), so a charge draws steam that was made from coal.
     // CarLoaderBuiltin.Configure(in BuiltinContext) is public, returns bool, and is the only place the instance's loader gets its supply and hover filter.
     // It reads _loader.loadId three times (the load's existence check, the error line, the hover filter), calls
     // _loader.SetSourceIndustryId once and _hoverable.SetFilterLoadId once. The loader's loadId is a public string field, its
@@ -24,17 +24,24 @@ namespace RealisticFuelUse
     // private string _mapObjectId, set. The IL fingerprint above is read from the game's own dll when the patch goes on (Fingerprint): if the counts differ the
     // game's Configure changed shape, nothing is patched, one line is logged and the water column stays a water column. Breaks if wrong: a steam charge point that
     // gives water (a fireless engine can't take it, so it never loads) or no spout change at all.
+    // a steam plant on the coal stretch of another mod's works, or of the base game's Snowbird mill (Scripts/Data.rl): each unloader works only on cars waybilled to it, orders and room are counted by destination.
+    // a map object follows its anchor's track group (the Andrews column): hidden while the group is disabled; the plant follows the area's unlock.
+    // the water column prefab's post stands 3 m from the object's origin along its own -Z (the prefab's transforms), the side each site's anchor angle is chosen by.
     internal static class SteamCharger
     {
-        internal const string MapObjectId = "rfu-steam-charge";   // the map object in Scripts/Data.rl and Data/Map.json: ours only
+        internal const string MapObjectId = "rfu-steam-charge";   // the first map object in Scripts/Data.rl and Data/Map.json (Sylva): ours only
+        // every charging point's map object id (Scripts/Data.rl's sites), matched whole and case for case: Sylva, Whittier, Bryson (the engine service or the power plant, one id), Gov Island, Andrews
+        internal static readonly string[] Ids = { MapObjectId, MapObjectId + "-whittier", MapObjectId + "-bryson", MapObjectId + "-gov-island", MapObjectId + "-andrews" };
         internal const string Title = "Steam Charge";
         // The rate is Fireless.ChargeRate(Main.Settings.steamChargeMinutes) lb a second (the loop adds it once a second): 10 at the default 15 minutes, so a full 8,997 lb charge
         // takes 15 minutes at normal time. The setting is read when the map object is configured (a world load), the host's.
         // the counts the game's Configure has in game version 0.6.3
         internal const int LoadIdReads = 3, SetFilterCalls = 1, SetSourceCalls = 1;
 
-        internal static CarLoadTargetLoader Spout;   // the loader of the spout this mod made (PlantSteam asks where it is); Unity's null once the game destroys it with its world
-        internal static string SupplyId;             // the industry it draws from (the steam plant), as the map names it
+        // One charging point this mod made: its map object id, its loader (PlantSteam asks where it is; Unity's null once the game destroys it with its world) and the industry it
+        // draws from, as the map names it. A point configured again (a new world) takes its old entry's place, so the list never grows past Ids.
+        internal sealed class Point { internal string Id; internal CarLoadTargetLoader Loader; internal string SupplyId; }
+        internal static readonly List<Point> Points = new List<Point>(5);
         internal static bool On;            // the postfix is on
         internal static int Applied;        // spouts turned into steam spouts since the mod loaded
         private static bool _off;           // a throw stood the apply down; reset at world load
@@ -163,12 +170,12 @@ namespace RealisticFuelUse
             }
         }
 
-        // The map object is ours (its id), the game kept its supply (the loader still names the steam plant), and the load is known: then it is a steam spout.
+        // The map object is ours (its id is one of Ids), the game kept its supply (the loader still names its industry), and the load is known: then it is a steam spout.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static bool Apply(CarLoaderBuiltin b)
         {
             string id = (string)_idF.GetValue(b);
-            if (!string.Equals(id, MapObjectId, StringComparison.Ordinal)) return false;
+            if (!IsOurs(id)) return false;
             var loader = (CarLoadTargetLoader)_loaderF.GetValue(b);
             var hover = (IndustryContentHoverable)_hoverF.GetValue(b);
             // The hover is optional. The water column prefab has NO IndustryContentHoverable (the object tree the Spout Swing mod logs from the real 0.6.3 prefab: Loader holds CarLoadTargetLoader and
@@ -178,7 +185,7 @@ namespace RealisticFuelUse
             if (string.IsNullOrEmpty((string)_sourceF.GetValue(loader))) { Main.WarnOnce("charger-supply", "Realistic Steam and Fuel Use: the steam charging point has no supply, so it stays as the game left it"); return false; }
             bool known = LoadKnown != null ? LoadKnown(Fireless.LoadId) : LoadExists(Fireless.LoadId);
             if (!known) { Main.WarnOnce("charger-load", "Realistic Steam and Fuel Use: the load " + Fireless.LoadId + " isn't defined, so the steam charging point stays a water column"); return false; }
-            Spout = loader; SupplyId = (string)_sourceF.GetValue(loader);
+            Keep(id, loader, (string)_sourceF.GetValue(loader));
             _loadIdF.SetValue(loader, Fireless.LoadId);
             float rate = Fireless.ChargeRate(Main.Settings.steamChargeMinutes);
             _rateF.SetValue(loader, rate);
@@ -186,6 +193,21 @@ namespace RealisticFuelUse
             Applied++;
             if (DebugLog.On) DebugLog.Event(Main.Id, "charger", "map", id, "load", Fireless.LoadId, "rate", rate, "hover", hover != null);
             return true;
+        }
+
+        internal static bool IsOurs(string id)
+        {
+            if (id == null) return false;
+            for (int i = 0; i < Ids.Length; i++) if (string.Equals(id, Ids[i], StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        // the point of an id put in the list, in its old entry's place when it has one
+        private static void Keep(string id, CarLoadTargetLoader loader, string supply)
+        {
+            for (int i = 0; i < Points.Count; i++)
+                if (string.Equals(Points[i].Id, id, StringComparison.Ordinal)) { Points[i].Loader = loader; Points[i].SupplyId = supply; return; }
+            Points.Add(new Point { Id = id, Loader = loader, SupplyId = supply });
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
