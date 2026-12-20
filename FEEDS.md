@@ -1,4 +1,4 @@
-# Realistic Steam and Fuel Use feed (RealisticFuelUse.Api), Realistic Steam and Fuel Use 1.10.2
+# Realistic Steam and Fuel Use feed (RealisticFuelUse.Api), Realistic Steam and Fuel Use 1.10.3
 
 Realistic Steam and Fuel Use publishes a read-only feed: `RealisticFuelUse.Api` in `RealisticFuelUse.dll`. Another mod can read it by reflection, with no reference and no load order, to show each locomotive's fire or engine state, boiler pressure, fuel rates and how long the fuel lasts. This file gives the ashenmare feed convention first, then this feed's schema.
 

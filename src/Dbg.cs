@@ -483,7 +483,7 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
-        // A step up was held by the load meter (CrewHooks.AmpsHeld), at most every few seconds per engine: the car, why (gap, loading, rising, at-target, gaining; patience: a loading or rising hold released after 20 s),
+        // A step up was held by the load meter (CrewHooks.AmpsHeld), at most every few seconds per engine: the car, why (gap, loading, rising, at-target, gaining; patience: a loading or rising hold released after 20 s; not-start: one that would have held, skipped because no start from a stop is under way),
         // the lead unit's motor amps, the most they showed since the notch, the motors' continuous and short-time ratings, the notch (eighths) it is on, the train's mph and its gain in mph a second.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void NotchAmps(string id, string why, float amps, float peak, float cont, float shortA, int notch, float mph, float mphps)

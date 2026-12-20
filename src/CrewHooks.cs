@@ -338,7 +338,7 @@ namespace RealisticFuelUse
                     float held = AmpsHeld(__0.AutoEngineer, (DieselLocomotive)loco, r, Notch.Quant(__0.Throttle01), since, now, speed, TargetMps(in __0), out string why);
                     if (held > 0f) allowed = held;
                 }
-                else SampleOnly((DieselLocomotive)loco, r, now, Math.Abs(__0.SpeedMps));
+                else SampleOnly((DieselLocomotive)loco, r, now, Math.Abs(__0.SpeedMps), TargetMps(in __0), Notch.Quant(__0.Throttle01));
                 Notch.Stash(allowed);
                 Notch.StashRec(r);
             }
@@ -509,7 +509,7 @@ namespace RealisticFuelUse
                 Notch.Rec rec0 = Notch.Peek(loco.locomotiveControl);
                 bool metered = Notch.Quant(game) > Notch.Quant(cur);   // only a step up asks the meter
                 bool ampsHeld = metered && AmpsHeld(ae, loco, rec0, Notch.Quant(cur), since, now, loco.VelocityMphAbs * MphToMps, float.NaN, out string why) > 0f;
-                if (!metered) SampleOnly(loco, rec0, now, loco.VelocityMphAbs * MphToMps);
+                if (!metered) SampleOnly(loco, rec0, now, loco.VelocityMphAbs * MphToMps, float.NaN, Notch.Quant(cur));
                 float r = Notch.StartLimit(cur, game, since, Latency(), Interval(), ampsHeld);
                 if (r != game && DebugLog.On)
                 {
@@ -547,9 +547,9 @@ namespace RealisticFuelUse
         private static float CapMps2() => AccelCap.Live && Main.Settings.aeAccelDiesels ? AccelCap.CapMps2(Main.Settings.aeAccelMphps, false) : 0f;
 
         // Looked at on a tick that asks for no step up: the meter and the speed are still noted, so the peak and the rate are current when one is asked.
-        private static void SampleOnly(DieselLocomotive loco, Notch.Rec r, float now, float speedMps)
+        private static void SampleOnly(DieselLocomotive loco, Notch.Rec r, float now, float speedMps, float targetMps, int q)
         {
-            if (ReadMeter(loco, out float amps, out _, out _)) Notch.Sample(r, now, amps, speedMps);
+            if (ReadMeter(loco, out float amps, out _, out _)) Notch.Sample(r, now, amps, speedMps, targetMps, q);
         }
 
         // How long a step up from notch q (eighths) is held by the meter, seconds (0: it may go). The debug line says why, and with what, at most every few seconds.
@@ -557,12 +557,12 @@ namespace RealisticFuelUse
         {
             why = null;
             if (!ReadMeter(loco, out float amps, out float cont, out float shortA)) return 0f;
-            Notch.Sample(r, now, amps, speedMps);
+            Notch.Sample(r, now, amps, speedMps, targetMps, q);
             float held;
             why = Notch.UpHold(r, q, since, now, amps, cont, shortA, speedMps, targetMps, CapMps2(), AccelCap.LeastLoaded(ae, loco), Interval(), out held);
             if (why == null)
             {
-                if (r.Patient && DebugLog.On && now - r.AmpsLoggedT >= Notch.AmpsLogEveryS) { r.AmpsLoggedT = now; Dbg.NotchAmps(loco.id, "patience", amps, r.Peak, cont, shortA, q, speedMps / MphToMps, r.Accel / MphToMps); }
+                if ((r.Patient || r.NotStart) && DebugLog.On && now - r.AmpsLoggedT >= Notch.AmpsLogEveryS) { r.AmpsLoggedT = now; Dbg.NotchAmps(loco.id, r.Patient ? "patience" : "not-start", amps, r.Peak, cont, shortA, q, speedMps / MphToMps, r.Accel / MphToMps); }
                 return 0f;
             }
             if (DebugLog.On && now - r.AmpsLoggedT >= Notch.AmpsLogEveryS) { r.AmpsLoggedT = now; Dbg.NotchAmps(loco.id, why, amps, r.Peak, cont, shortA, q, speedMps / MphToMps, r.Accel / MphToMps); }

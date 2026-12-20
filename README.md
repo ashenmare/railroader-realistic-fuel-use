@@ -2,7 +2,7 @@
 
 **Nexus Mods** https://www.nexusmods.com/railroader/mods/2184
 
-This is the source of Realistic Steam and Fuel Use 1.10.2. The ready-made zip is on the Nexus page.
+This is the source of Realistic Steam and Fuel Use 1.10.3. The ready-made zip is on the Nexus page.
 
 Steam engines burn coal and water for the work they do, and each keeps one heat balance: the fire, the steam used, the
 boiler's loss and its store of hot water, so the pressure rises and falls as it would. Fires can be banked or let go out.
@@ -695,8 +695,8 @@ whistles also sink a little as the pull lessens, on top of this. Not yet heard i
   not the game's diesel kind, or a motor with no continuous rating) the clock alone decides, as before. Where Locomotive Traction 2.21.2 or later is installed, its own answer for how much of the
   notch's power the engine has taken up (LoadTakenUp, 0 to 1) is asked of every unit in the consist too: a step up waits until the least loaded unit is at 0.98. With an older Locomotive Traction or
   none that part is off. The gentle ramp itself is not changed by it: the planner builds its profile when a route is set, not as an engine loads, so a share read then would hold the ramp low after
-  the engine had loaded. The debug log's notch-amps line says why a step up waited (gap, loading, rising, at-target, gaining, patience), with the amps, their peak since the notch, the motors' continuous and
-  short-time ratings, the notch, the mph and the gain in mph a second, at most every 3 seconds. A wait for loading or for a climbing needle ends 20 seconds after the last notch whatever the readings say (the line then says patience), so a unit that never reports loaded or a needle that never settles cannot hold the throttle for ever; the gap, the plan's speed and the train's gain end by themselves. The numbers (0.9, 4 seconds, 5 seconds, 0.98) are first figures: nobody has yet logged a real
+  the engine had loaded. The debug log's notch-amps line says why a step up waited (gap, loading, rising, at-target, gaining, patience, not-start), with the amps, their peak since the notch, the motors' continuous and
+  short-time ratings, the notch, the mph and the gain in mph a second, at most every 3 seconds. A wait for loading or for a climbing needle ends 20 seconds after the last notch whatever the readings say (the line then says patience), so a unit that never reports loaded or a needle that never settles cannot hold the throttle for ever; the gap, the plan's speed and the train's gain end by themselves. Since 1.10.3 the waits for loading and for a climbing needle apply only while the train is starting from a stop. A start begins when the train is seen under 3 mph and ends when it reaches the speed its plan has there, or when the throttle is closed while it is moving. Outside a start (a train that slows on a grade, a throttle another mod closed on the move) a step up goes on the notch delay alone, because a slowing train draws more current at the same notch and the needle would only be climbing for that; the line then says not-start. The numbers (0.9, 4 seconds, 5 seconds, 0.98) are first figures: nobody has yet logged a real
   consist's amps against them. Steam is untouched.
 
 CONSOLE (cheats on, host)
@@ -1369,6 +1369,7 @@ Realistic Boiler Power (a data mod by another author, 1.9.4): the two work toget
 The steam plume's change between dark smoke and white steam eases over a few seconds (about 2 going dark, 3 going clear) instead of switching. The targets are the same: a firing, a hard pull, a low boiler and a banked or dead fire look as they did. It is the same whatever the frame rate. The diesel exhaust is as it was.
 
 ## Changes
+1.10.3: Fixed: the Auto Engineer waits on the load meter only when starting from a stop, so a train that slows on a grade notches back up promptly.
 1.10.2: Changed: the Auto Engineer notches up like a crew reading the load meter: the next notch only once the amps have dropped back (and, with Tetz's Locomotive Traction 2.21.2 or newer, once the last notch has fully loaded).
 1.10.0: Added: a switch for each steam charging point (Sylva, Whittier, Bryson, Gov Island, Andrews) in Preferences > Mods, all on by default. A site that is off adds nothing to the map there. Added: one line in Player.log when cars are waybilled to a steam plant the map lacks.
 1.9.12: Changed: locomotives that the Electrification mod runs as electrics are left alone: no diesel charge, no auto start-stop. The curves window's Follow tracks the engine in its first box, not the selected engine.

@@ -46,6 +46,8 @@ namespace RealisticFuelUse
             internal float Accel;                               // m/s2 over the last such sample
             internal float AmpsLoggedT = float.NegativeInfinity;   // the last amps hold line
             internal bool Patient;                              // the last UpHold let a step go because it had waited PatienceS (a loading or rising hold that would not end)
+            internal bool Starting;                             // a start from a stop is under way (see Sample): only then do loading and rising hold a step up
+            internal bool NotStart;                             // the last UpHold let a step go that a loading or rising hold would have held, because no start is under way
         }
 
         private static ConditionalWeakTable<object, Rec> _recs = new ConditionalWeakTable<object, Rec>();
@@ -180,14 +182,26 @@ namespace RealisticFuelUse
         // oscillates 3 to 10 percent for ever). 20 s: a notch's load-up is done well inside it (the game's regulator takes 6.7 s for its whole range; Locomotive Traction's 28 s is for no load to full, and
         // the one notch a step adds is a fraction of that), and a crew that has watched a needle for 20 s without it settling goes on. The gap, the plan's speed and the train's gain end by physics and are not bound.
         internal const float PatienceS = 20f;
+        // The start. The loading and rising holds are for a train starting from a stop (the engine takes up each notch while the train is still crawling or has just begun to move, and
+        // the needle's climb is the load coming on). Outside a start (a notch up at speed: a rebuild after another mod closed the throttle on a climb) the current climbs because the train slows, and
+        // the notch goes on the notch delay alone (the crawl gap, the plan's speed and the train's gain are not touched). A start begins when a look finds the train under CrawlMps. It ends at the
+        // first look that finds the train at the plan's speed here (the plan's speed known and the train at or over it), or the throttle closed (idle) while the train is over CrawlMps. It does
+        // not end when the throttle reaches the notch the planner wants: the planner decides that after the meter has been read (CrewHooks.BeforeBeginTick), so it is not known where the hold is applied.
         internal const float FallFrac = 0.9f, SteadyS = 4f, RiseFrac = 1.02f, RiseMinA = 5f, CrawlMps = 1.34f, CrawlGapS = 5f, SampleS = 1f, AmpsLogEveryS = 3f;
 
         internal static void NewNotch(Rec r, float now) { r.Peak = 0f; r.RiseA = 0f; r.RiseT = now; r.Patient = false; }
 
         // The meter and the speed, noted at each look (the planner's replan, the start's half second): the peak since the notch, whether the needle is still climbing,
         // and the train's rate of gain over the last second or more.
-        internal static void Sample(Rec r, float now, float amps, float speedMps)
+        internal static void Sample(Rec r, float now, float amps, float speedMps) => Sample(r, now, amps, speedMps, float.NaN, 1);
+        // targetMps the plan's speed here (NaN: none), q the notch the throttle is on, in eighths
+        internal static void Sample(Rec r, float now, float amps, float speedMps, float targetMps, int q)
         {
+            if (!float.IsNaN(speedMps))
+            {
+                if (speedMps < CrawlMps) r.Starting = true;
+                else if (q <= 0 || (!float.IsNaN(targetMps) && targetMps > 0f && speedMps >= targetMps)) r.Starting = false;
+            }
             if (!float.IsNaN(amps) && amps > 0f)
             {
                 if (amps > r.Peak) r.Peak = amps;
@@ -214,9 +228,15 @@ namespace RealisticFuelUse
             }
             heldS = interval;
             bool patient = since >= PatienceS;   // (+infinity, not known, counts: a hold with no known start is not held for ever)
-            r.Patient = false;
-            if (!float.IsNaN(loaded) && loaded < LoadedEnough) { if (!patient) return "loading"; r.Patient = true; }
-            if (!(amps <= FallFrac * r.Peak || now - r.RiseT >= SteadyS)) { if (!patient) return "rising"; r.Patient = true; }
+            r.Patient = false; r.NotStart = false;
+            bool unloaded = !float.IsNaN(loaded) && loaded < LoadedEnough;
+            bool climbing = !(amps <= FallFrac * r.Peak || now - r.RiseT >= SteadyS);
+            if (!r.Starting) { if (unloaded || climbing) r.NotStart = true; }   // no start under way: no loading or rising hold, the notch goes on the notch delay (debug why=not-start)
+            else
+            {
+                if (unloaded) { if (!patient) return "loading"; r.Patient = true; }
+                if (climbing) { if (!patient) return "rising"; r.Patient = true; }
+            }
             if (!float.IsNaN(targetMps) && targetMps > 0f && speedMps >= targetMps) return "at-target";
             if (capMps2 > 0f && r.Accel >= capMps2) return "gaining";
             heldS = 0f;
