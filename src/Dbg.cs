@@ -483,6 +483,15 @@ namespace RealisticFuelUse
             catch (Exception) { }
         }
 
+        // A step up was held by the load meter (CrewHooks.AmpsHeld), at most every few seconds per engine: the car, why (gap, loading, rising, at-target, gaining; patience: a loading or rising hold released after 20 s),
+        // the lead unit's motor amps, the most they showed since the notch, the motors' continuous and short-time ratings, the notch (eighths) it is on, the train's mph and its gain in mph a second.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void NotchAmps(string id, string why, float amps, float peak, float cont, float shortA, int notch, float mph, float mphps)
+        {
+            try { DebugLog.Event(Main.Id, "notch-amps", "id", id ?? "?", "why", why, "amps", Math.Round(amps), "peak", Math.Round(peak), "contA", Math.Round(cont), "shortA", Math.Round(shortA), "notch", notch, "mph", Math.Round(mph, 2), "mphps", Math.Round(mphps, 2)); }
+            catch (Exception) { }
+        }
+
         // The notch delay would have hidden ThrottleDown from a plan's root and the crew's rule offered it (CrewHooks.Offer), once per throttle change (as notch-hold): the car,
         // the seconds of delay left, the notch it was on and the one the down step goes to, and what the plan then chose (yes: the down step; no: something else, named in action;
         // none: the plan was abandoned before it chose). Written as the same planner begins its next plan, about half a second later.

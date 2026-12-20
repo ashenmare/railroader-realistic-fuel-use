@@ -2,7 +2,7 @@
 
 **Nexus Mods** https://www.nexusmods.com/railroader/mods/2184
 
-This is the source of Realistic Steam and Fuel Use 1.10.0. The ready-made zip is on the Nexus page.
+This is the source of Realistic Steam and Fuel Use 1.10.2. The ready-made zip is on the Nexus page.
 
 Steam engines burn coal and water for the work they do, and each keeps one heat balance: the fire, the steam used, the
 boiler's loss and its store of hot water, so the pressure rises and falls as it would. Fires can be banked or let go out.
@@ -679,12 +679,25 @@ whistles also sink a little as the pull lessens, on top of this. Not yet heard i
   is never held, and the interval counts from it. A steam engine's regulator is never held: the game's own timing stands. It is the host's planner,
   so it is the host's setting on the host's computer. Off keeps the game's own timing.
 
-- Notch delay (setting, 2 seconds, 2 to 10 in whole seconds, the host's, diesel locomotives only, needs Notches like a crew on). It is the seconds between one notch and the next.
+- Notch delay (setting, 2 seconds, 2 to 10 in whole seconds, the host's, diesel locomotives only, needs Notches like a crew on). It is the least seconds between one notch and the next (since 1.10.2 the load meter, below, can make it longer).
   The replan, the start from a stand and the planner's own model all use it, so the plan never counts on a step the engineer will not make (the game's planner
   assumes 2 seconds after each step, and the mod changes that number inside each plan). At 2 it is the same 2 second step as 0.5.3.
   At 10 a climb from idle to notch 8 takes about 70 seconds. A step down is never held. A standing train gets its full starting pull
   from about notch 2, so a heavy train still starts on the first notches. A brake apply, the game's emergency stop and a throttle changed by hand are not held. A saved
   value outside 2 to 10 is read as the nearest end. A plan keeps the delay it began with, so a change takes effect at the next one.
+
+- The load meter (since 1.10.2, part of Notches like a crew, diesel locomotives only, the host's). A crew does not notch up by the clock: it watches the ammeter. The Auto Engineer now reads
+  the lead unit's traction motor current, per motor, the same figure as the cab's ammeter, and a step up waits until all of these hold: the notch delay has passed (at a crawl, under 3 mph, at
+  least 5 seconds); the needle has come back to 0.9 of its peak since the last notch, or has not climbed for 4 seconds; the train is under the speed its plan has here; and, with Auto Engineer
+  accelerates gently on for diesels, it is not already gaining speed at that comfortable rate. A step down is never held. The motors' ratings are not a bar of their own: on a grade the current
+  is set by the pull the grade needs and not by the notch, so a bar at a rating would pin a heavy train at the notch it had; a needle that is over its rating and still climbing waits like any
+  climbing needle, and one that has settled may go on. Before, a diesel whose motors load up slowly (Tetz's Locomotive Traction does, many seconds) could be walked up two or three notches a few seconds apart while its pull was still coming on, and outrun the gentle ramp. Where the meter cannot be read (an engine that is
+  not the game's diesel kind, or a motor with no continuous rating) the clock alone decides, as before. Where Locomotive Traction 2.21.2 or later is installed, its own answer for how much of the
+  notch's power the engine has taken up (LoadTakenUp, 0 to 1) is asked of every unit in the consist too: a step up waits until the least loaded unit is at 0.98. With an older Locomotive Traction or
+  none that part is off. The gentle ramp itself is not changed by it: the planner builds its profile when a route is set, not as an engine loads, so a share read then would hold the ramp low after
+  the engine had loaded. The debug log's notch-amps line says why a step up waited (gap, loading, rising, at-target, gaining, patience), with the amps, their peak since the notch, the motors' continuous and
+  short-time ratings, the notch, the mph and the gain in mph a second, at most every 3 seconds. A wait for loading or for a climbing needle ends 20 seconds after the last notch whatever the readings say (the line then says patience), so a unit that never reports loaded or a needle that never settles cannot hold the throttle for ever; the gap, the plan's speed and the train's gain end by themselves. The numbers (0.9, 4 seconds, 5 seconds, 0.98) are first figures: nobody has yet logged a real
+  consist's amps against them. Steam is untouched.
 
 CONSOLE (cheats on, host)
 
@@ -1356,6 +1369,7 @@ Realistic Boiler Power (a data mod by another author, 1.9.4): the two work toget
 The steam plume's change between dark smoke and white steam eases over a few seconds (about 2 going dark, 3 going clear) instead of switching. The targets are the same: a firing, a hard pull, a low boiler and a banked or dead fire look as they did. It is the same whatever the frame rate. The diesel exhaust is as it was.
 
 ## Changes
+1.10.2: Changed: the Auto Engineer notches up like a crew reading the load meter: the next notch only once the amps have dropped back (and, with Tetz's Locomotive Traction 2.21.2 or newer, once the last notch has fully loaded).
 1.10.0: Added: a switch for each steam charging point (Sylva, Whittier, Bryson, Gov Island, Andrews) in Preferences > Mods, all on by default. A site that is off adds nothing to the map there. Added: one line in Player.log when cars are waybilled to a steam plant the map lacks.
 1.9.12: Changed: locomotives that the Electrification mod runs as electrics are left alone: no diesel charge, no auto start-stop. The curves window's Follow tracks the engine in its first box, not the selected engine.
 1.9.11: Text only: the B-65's coal saving from its feedwater heater is up to a fifth, not about a fifth; no Conductor named.

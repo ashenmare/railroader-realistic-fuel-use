@@ -39,6 +39,13 @@ namespace RealisticFuelUse
             internal string Id;                                 // the car's id, noted when the planner asks (for the debug log)
             internal float LoggedT = float.NaN;                 // the change a hold was last logged for
             internal float DownLoggedT = float.NaN;             // The change a down step offered inside the delay was last logged for
+            // the load meter (a diesel's traction motor amps), read each time the planner or the start asks: since the last notch change
+            internal float Peak;                                // the most the needle has shown
+            internal float RiseA, RiseT = float.NegativeInfinity;   // the needle as it last climbed, and when: "steady" is the seconds since
+            internal float SampT = float.NaN, SampV;            // the last speed sample (a second or more old), for the train's own rate of gain
+            internal float Accel;                               // m/s2 over the last such sample
+            internal float AmpsLoggedT = float.NegativeInfinity;   // the last amps hold line
+            internal bool Patient;                              // the last UpHold let a step go because it had waited PatienceS (a loading or rising hold that would not end)
         }
 
         private static ConditionalWeakTable<object, Rec> _recs = new ConditionalWeakTable<object, Rec>();
@@ -110,6 +117,7 @@ namespace RealisticFuelUse
             float prev = first ? float.PositiveInfinity : (float.IsNegativeInfinity(r.T) ? float.PositiveInfinity : now - r.T);
             r.Q = q;
             r.T = first ? float.NegativeInfinity : now;   // the first sighting is the observer's own start-up call, not a change
+            NewNotch(r, now);
             return prev;
         }
 
@@ -120,7 +128,7 @@ namespace RealisticFuelUse
             Rec r = Of(key);
             int q = Quant(throttle01);
             if (r.Q == int.MinValue) { r.Q = q; return float.PositiveInfinity; }
-            if (q != r.Q) { r.Q = q; r.T = now; return 0f; }
+            if (q != r.Q) { r.Q = q; r.T = now; NewNotch(r, now); return 0f; }
             if (float.IsNegativeInfinity(r.T)) return float.PositiveInfinity;
             float s = now - r.T;
             return s < 0f ? float.PositiveInfinity : s;   // a clock that went back is no hold
@@ -144,13 +152,75 @@ namespace RealisticFuelUse
         // throttle in the start loop (a wanted notch at or under the one it is on) is never held: the game's own figure goes through. (The planner's own closes:
         // a plan this timer owns may step down at any replan, CrewHooks.Offer; the game's own clock would gate a close notch by notch too.)
         internal static float StartLimit(float current, float want, float since, float latency) => StartLimit(current, want, since, latency, IntervalSeconds);
-        internal static float StartLimit(float current, float want, float since, float latency, float interval)
+        internal static float StartLimit(float current, float want, float since, float latency, float interval) => StartLimit(current, want, since, latency, interval, false);
+        // ampsHeld: the load meter says wait (UpHold): a step up is refused whatever the clock says. A step down is never refused.
+        internal static float StartLimit(float current, float want, float since, float latency, float interval, bool ampsHeld)
         {
             if (float.IsNaN(want) || float.IsNaN(current)) return want;
             int d = Quant(want) - Quant(current);
             if (d <= 0) return want;
-            if (AllowedAt(since, latency, interval) > 0f) return current;
+            if (ampsHeld || AllowedAt(since, latency, interval) > 0f) return current;
             return current + Eighth;
+        }
+
+        // ---- the load meter ----
+        // A crew does not notch up by the clock. It watches the ammeter: each notch sends the needle up, and the next notch waits until it has come back (the train is
+        // moving, the back voltage is taking the current down) or has settled; and it does not notch up while the train is already gaining speed as fast as it is asked
+        // to. The meter is the game's own: a diesel's per-motor current (IPrimeMover.Amps, the cab's ammeter), read by CrewHooks for the lead unit with the traction motor's ratings
+        // (TractionMotorSpec, shown in the debug line); no meter readable means no hold (the clock alone, as before). The ratings are not a bar of their own: on a grade the current is set by the
+        // pull the grade needs, not by the notch, so a bar at the continuous or the short-time rating would pin a heavy train at the notch it had. An overloaded needle that is still climbing is
+        // held as any climbing needle is, and one that has settled may go on to the next notch (the game's regulator holds the demand to the short-time rating whatever the notch).
+        // FallFrac: the needle has "come back" at this share of its peak since the notch. SteadyS: or it has not climbed this long (a plateau is a settled meter,
+        // so a train that cannot gain speed still gets its notches). RiseFrac and RiseMinA: a climb is more than this over the last steady reading (float noise and the
+        // generator's own lag are no climb). CrawlMps, CrawlGapS: under 3 mph the load comes on slowly (the game's own regulator takes 6.7 s for its whole range, and
+        // a locomotive with a slower load-up many seconds), so the least gap between notches there is the longer one. SampleS: the span the train's rate of gain is taken over.
+        // LoadedEnough: a source that says how much of the notch's power the engine has taken up (LoadState) must say at least this much before the next notch.
+        internal const float LoadedEnough = 0.98f;
+        // PatienceS: a hold for loading or for a climbing needle ends this many seconds after the last notch change whatever the readings say (a unit that never reports loaded, a needle that
+        // oscillates 3 to 10 percent for ever). 20 s: a notch's load-up is done well inside it (the game's regulator takes 6.7 s for its whole range; Locomotive Traction's 28 s is for no load to full, and
+        // the one notch a step adds is a fraction of that), and a crew that has watched a needle for 20 s without it settling goes on. The gap, the plan's speed and the train's gain end by physics and are not bound.
+        internal const float PatienceS = 20f;
+        internal const float FallFrac = 0.9f, SteadyS = 4f, RiseFrac = 1.02f, RiseMinA = 5f, CrawlMps = 1.34f, CrawlGapS = 5f, SampleS = 1f, AmpsLogEveryS = 3f;
+
+        internal static void NewNotch(Rec r, float now) { r.Peak = 0f; r.RiseA = 0f; r.RiseT = now; r.Patient = false; }
+
+        // The meter and the speed, noted at each look (the planner's replan, the start's half second): the peak since the notch, whether the needle is still climbing,
+        // and the train's rate of gain over the last second or more.
+        internal static void Sample(Rec r, float now, float amps, float speedMps)
+        {
+            if (!float.IsNaN(amps) && amps > 0f)
+            {
+                if (amps > r.Peak) r.Peak = amps;
+                if (amps > r.RiseA * RiseFrac + RiseMinA) { r.RiseA = amps; r.RiseT = now; }
+                else if (amps < r.RiseA) r.RiseA = amps;   // coming back: the next climb is measured from here
+            }
+            if (float.IsNaN(speedMps)) return;
+            float dt = now - r.SampT;
+            if (float.IsNaN(r.SampT) || dt < 0f || dt > 5f * SampleS) { r.SampT = now; r.SampV = speedMps; r.Accel = 0f; }
+            else if (dt >= SampleS) { r.Accel = (speedMps - r.SampV) / dt; r.SampT = now; r.SampV = speedMps; }
+        }
+
+        // Why a notch UP waits (null: it may go). q is the notch it is on, in eighths (off idle, the first notch is never held). speedMps the train's, targetMps the plan's speed
+        // here (NaN: no plan, as in the start), capMps2 the gentle-acceleration rate (0: not in force), loaded how much of the notch's power the engine has taken up (LoadState; NaN: unknown, the meter alone). heldS: how long, for the plan's clock (the planner replans every half second, so
+        // only that it is over zero matters). Down is not here: a notch down is never held.
+        internal static string UpHold(Rec r, int q, float since, float now, float amps, float cont, float shortA, float speedMps, float targetMps, float capMps2, float loaded, float interval, out float heldS)
+        {
+            heldS = 0f;
+            if (q <= 0 || r == null || float.IsNaN(amps) || !(cont > 0f)) return null;
+            if (speedMps < CrawlMps)
+            {
+                float need = interval > CrawlGapS ? interval : CrawlGapS;
+                if (since < need) { heldS = need - since; return "gap"; }
+            }
+            heldS = interval;
+            bool patient = since >= PatienceS;   // (+infinity, not known, counts: a hold with no known start is not held for ever)
+            r.Patient = false;
+            if (!float.IsNaN(loaded) && loaded < LoadedEnough) { if (!patient) return "loading"; r.Patient = true; }
+            if (!(amps <= FallFrac * r.Peak || now - r.RiseT >= SteadyS)) { if (!patient) return "rising"; r.Patient = true; }
+            if (!float.IsNaN(targetMps) && targetMps > 0f && speedMps >= targetMps) return "at-target";
+            if (capMps2 > 0f && r.Accel >= capMps2) return "gaining";
+            heldS = 0f;
+            return null;
         }
 
         internal static void Stash(float allowedAt) { _has = true; _stash = allowedAt; LastStash = allowedAt; Stashes++; }

@@ -283,6 +283,25 @@ namespace RealisticFuelUse
             return ae != null && ae.Locomotive != null ? ae.Locomotive.id : null;
         }
 
+        // The least-loaded of the engineer's units (the lead and every unit coupled to it in multiple unit): the train has taken up only what its slowest unit has. NaN: no unit answers.
+        internal static float LeastLoaded(AutoEngineer ae, BaseLocomotive lead)
+        {
+            float least = LoadState.Of(lead);
+            Func<AutoEngineer, IReadOnlyList<BaseLocomotive>> mu = _muLocos;
+            if (mu == null || (object)ae == null) return least;
+            try
+            {
+                IReadOnlyList<BaseLocomotive> units = mu(ae);
+                for (int i = 0; i < units.Count; i++)
+                {
+                    float v = LoadState.Of(units[i]);
+                    if (!float.IsNaN(v) && (float.IsNaN(least) || v < least)) least = v;
+                }
+            }
+            catch (Exception) { }
+            return least;
+        }
+
         private static void Failed(string where, Exception e)
         {
             try

@@ -668,7 +668,7 @@ namespace RealisticFuelUse
                 SettingField.Bool("toolbarMenu", "Toolbar: one ashenmare menu", true, true, "Off: each mod keeps its own toolbar icon.").Mirror(() => HouseToolbar.On ? 1 : 0),
                 SettingField.Bool("whistleFollowsPressure", "Whistle follows boiler pressure", true, true, "Weaker and flat below " + (Burn.WhistleKnee * 100).ToString("0") + "% of working pressure, this computer only."),
                 SettingField.Bool("notchesLikeACrew", "Auto Engineer notches like a crew", true, true, "Diesels: one notch at a time, a delay before each notch up."),
-                SettingField.IntSlider("notchDelaySeconds", "Notch delay (seconds)", 2, 2, 10, 1, true, "Time before a diesel's next notch up. The host sets it.", "2 s", "10 s", "{0} s"),
+                SettingField.IntSlider("notchDelaySeconds", "Notch delay (seconds)", 2, 2, 10, 1, true, "The least time between a diesel's notch ups. The host sets it.", "2 s", "10 s", "{0} s"),
                 SettingField.Choice("smoke", "Diesel smoke", SmokeLevel.Names, SmokeLevel.Default, true, "Diesel exhaust. This computer only."),
                 SettingField.Bool("engineSounds", "Engine sounds from sound packs", true, true, "Needs a 567 audio pack (Nexus mod 1935). This computer only."),
                 SettingField.Int("engineSoundVolume", "Engine sound volume (%)", 100, 10, 150, 10, true, "Percent of the pack's own volume; full is the most."),

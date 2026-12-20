@@ -889,6 +889,7 @@ namespace RealisticFuelUse
             SteamCharger.ResetWorld(); PlantSteam.ResetWorld(); SteamSites.Watch.ResetWorld();
             PaxHeat.ResetWorld();
             Slug.ResetWorld();   // Which units Locomotive Traction says are slugs (asked once a car, kept for the world)
+            LoadState.ResetWorld();   // Whether Tetz's Diesel Traction says how much of a notch's power an engine has taken up (the notch timer and the ramp wait for it)
             LtLoad.ResetWorld();   // Whether Tetz's Diesel Traction counts the generator's loss and the auxiliaries in its load
             Outdoor.ResetWorld();   // Weather: the boiler's air latches and the client's copy of the host's air
             // The weather table is read now, at the world load, from the loaded map's pack or the mod's own folder (the map is active before the mods' world load runs); the host works the heat

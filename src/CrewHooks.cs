@@ -9,6 +9,7 @@ using Model;
 using Model.AI;
 using Model.AI.SpeedControl.Rollout;
 using Model.Definition.Data;
+using Model.DieselSim;
 using Model.Physics;
 using RollingStock;
 using RollingStock.Diesel;
@@ -328,13 +329,18 @@ namespace RealisticFuelUse
                 float since = Notch.Since(key, __0.Throttle01, now);
                 Notch.MarkAe(key, now, loco.id);
                 float allowed = Notch.AllowedAt(since, Latency(), Interval());
-                Notch.Stash(allowed);
-                Notch.StashRec(Notch.Peek(key));
-                if (allowed > 0f && DebugLog.On)
+                Notch.Rec r = Notch.Peek(key);
+                if (allowed > 0f && DebugLog.On && r.LoggedT != r.T) { r.LoggedT = r.T; Dbg.NotchHold(loco, allowed, since); }
+                if (allowed <= 0f)
                 {
-                    Notch.Rec r = Notch.Peek(key);
-                    if (r.LoggedT != r.T) { r.LoggedT = r.T; if (DebugLog.On) Dbg.NotchHold(loco, allowed, since); }
+                    // the clock lets a step up through: the load meter has its say (an up step is held the same way the clock holds it, and the crew's own down step stays offered)
+                    float speed = Math.Abs(__0.SpeedMps);
+                    float held = AmpsHeld(__0.AutoEngineer, (DieselLocomotive)loco, r, Notch.Quant(__0.Throttle01), since, now, speed, TargetMps(in __0), out string why);
+                    if (held > 0f) allowed = held;
                 }
+                else SampleOnly((DieselLocomotive)loco, r, now, Math.Abs(__0.SpeedMps));
+                Notch.Stash(allowed);
+                Notch.StashRec(r);
             }
             catch (Exception e) { Notch.ClearStash(); CrewFailed("the notch timer", e); }
         }
@@ -500,7 +506,11 @@ namespace RealisticFuelUse
                 float now = Now();
                 float since = Notch.Since(loco.locomotiveControl, cur, now);
                 Notch.MarkAe(loco.locomotiveControl, now, loco.id);
-                float r = Notch.StartLimit(cur, game, since, Latency(), Interval());
+                Notch.Rec rec0 = Notch.Peek(loco.locomotiveControl);
+                bool metered = Notch.Quant(game) > Notch.Quant(cur);   // only a step up asks the meter
+                bool ampsHeld = metered && AmpsHeld(ae, loco, rec0, Notch.Quant(cur), since, now, loco.VelocityMphAbs * MphToMps, float.NaN, out string why) > 0f;
+                if (!metered) SampleOnly(loco, rec0, now, loco.VelocityMphAbs * MphToMps);
+                float r = Notch.StartLimit(cur, game, since, Latency(), Interval(), ampsHeld);
                 if (r != game && DebugLog.On)
                 {
                     Notch.Rec rec = Notch.Peek(loco.locomotiveControl);
@@ -509,6 +519,54 @@ namespace RealisticFuelUse
                 return r;
             }
             catch (Exception e) { CrewFailed("the notch timer's start", e); return game; }
+        }
+
+        // ---- the load meter ----
+
+        private const float MphToMps = 0.44704f;
+
+        // The lead unit's meter, as the cab's ammeter shows it: per motor amps (the game's DieselPrimeMover sets Amps to the generator current over the motor paths in use), against
+        // the traction motor's ratings that same simulation was built from. The lead unit, not the worst of the consist: a crew reads the meter in front of it, the units of a
+        // consist share one notch, and each unit is rated by its own motors. Any other prime mover (a slug's, an electric's) or a spec with no continuous rating: no meter.
+        // DieselLocomotive.primeMover is an IPrimeMover with a public float Amps, the cab ammeter's source; DieselPrimeMover.Amps is the motor current its simulation reports (the generator
+        // current over the motor paths in use), and its Simulation (public) holds the spec the simulation was built from: Spec.TractionMotor.ContinuousAmps and ShortTimeAmps, per motor, the same unit as Amps.
+        // Breaks if wrong: no meter reads (the clock alone), or the amps are compared with a rating of another unit.
+        private static bool ReadMeter(DieselLocomotive loco, out float amps, out float cont, out float shortA)
+        {
+            amps = cont = shortA = 0f;
+            if (!(loco.primeMover is DieselPrimeMover pm) || pm.Simulation == null) return false;
+            TractionMotorSpec tm = pm.Simulation.Spec.TractionMotor;
+            amps = pm.Amps; cont = tm.ContinuousAmps; shortA = tm.ShortTimeAmps;
+            return !float.IsNaN(amps) && !float.IsInfinity(amps) && cont > 0f;
+        }
+
+        // The plan's speed where the train is, m/s (NaN: no plan).
+        private static float TargetMps(in RolloutControllerInputs ip) => ip.Profile == null ? float.NaN : ip.Profile.VAt(ip.OdometerM);
+
+        // The gentle-acceleration rate in force for diesels, m/s2 (0: not in force: the cap is off, or not for diesels).
+        private static float CapMps2() => AccelCap.Live && Main.Settings.aeAccelDiesels ? AccelCap.CapMps2(Main.Settings.aeAccelMphps, false) : 0f;
+
+        // Looked at on a tick that asks for no step up: the meter and the speed are still noted, so the peak and the rate are current when one is asked.
+        private static void SampleOnly(DieselLocomotive loco, Notch.Rec r, float now, float speedMps)
+        {
+            if (ReadMeter(loco, out float amps, out _, out _)) Notch.Sample(r, now, amps, speedMps);
+        }
+
+        // How long a step up from notch q (eighths) is held by the meter, seconds (0: it may go). The debug line says why, and with what, at most every few seconds.
+        private static float AmpsHeld(AutoEngineer ae, DieselLocomotive loco, Notch.Rec r, int q, float since, float now, float speedMps, float targetMps, out string why)
+        {
+            why = null;
+            if (!ReadMeter(loco, out float amps, out float cont, out float shortA)) return 0f;
+            Notch.Sample(r, now, amps, speedMps);
+            float held;
+            why = Notch.UpHold(r, q, since, now, amps, cont, shortA, speedMps, targetMps, CapMps2(), AccelCap.LeastLoaded(ae, loco), Interval(), out held);
+            if (why == null)
+            {
+                if (r.Patient && DebugLog.On && now - r.AmpsLoggedT >= Notch.AmpsLogEveryS) { r.AmpsLoggedT = now; Dbg.NotchAmps(loco.id, "patience", amps, r.Peak, cont, shortA, q, speedMps / MphToMps, r.Accel / MphToMps); }
+                return 0f;
+            }
+            if (DebugLog.On && now - r.AmpsLoggedT >= Notch.AmpsLogEveryS) { r.AmpsLoggedT = now; Dbg.NotchAmps(loco.id, why, amps, r.Peak, cont, shortA, q, speedMps / MphToMps, r.Accel / MphToMps); }
+            return held;
         }
 
         // ---- the smoke ----
