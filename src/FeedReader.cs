@@ -57,7 +57,7 @@ namespace RealisticFuelUse
             foreach (BaseLocomotive l in list)
             {
                 if (l is SteamLocomotive s) { if ((object)s.engine != null) locos.Add(WithHeat(SteamEntry(s, c, now), s, false)); }
-                else if (l is DieselLocomotive d && !Slug.Is(d)) locos.Add(WithHeat(DieselEntry(d), d, true));   // A slug of Locomotive Traction is no engine: no row
+                else if (l is DieselLocomotive d && !Slug.Is(d) && !Electric.Is(d)) locos.Add(WithHeat(DieselEntry(d), d, true));   // A slug of Locomotive Traction and an electric of Electrification are no engine here: no row
             }
             AddHeat(answer, tc, now, paxCars);
             AddHeaters(tc, heaters);

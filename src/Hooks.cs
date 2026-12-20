@@ -792,6 +792,9 @@ namespace RealisticFuelUse
             // 27, by itself: the steam charging point, one map water column turned into a steam spout (src/SteamCharger.cs): its own shape check, its own failure handling
             try { SteamCharger.Patch(harmony); }
             catch (Exception e) { SteamCharger.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: the steam charging point is off (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
+            // 27b, by itself: one Player.log line when cars are waybilled to a steam plant the map lacks (src/SteamSites.cs Watch): its own shape check, its own failure handling
+            try { SteamSites.Watch.Patch(harmony); }
+            catch (Exception e) { SteamSites.Watch.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: cars waybilled to a missing steam plant are not counted (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
             // 28, by itself: an engine bought new or used arrives cold and dead, or part-loaded (src/ArrivalHook.cs): its own shape check, its own failure handling
             try { ArrivalHook.Patch(harmony); }
             catch (Exception e) { ArrivalHook.On = false; Main.Log?.Warning("Realistic Steam and Fuel Use: engines arrive as the game makes them (" + PathClean.CleanText(e.Message) + "); the rest of the mod works"); }
@@ -883,7 +886,7 @@ namespace RealisticFuelUse
             try { UnitsSource.Refresh(); } catch (Exception) { }   // the translation mod's units file is read again each world
             try { OilConvert.ResetWorld(); } catch (Exception) { }
             try { PlatformFuel.ResetWorld(); PlatformFuel.LoadPairs(); } catch (Exception) { }   // The fueling's world-load reset and its pairs
-            SteamCharger.ResetWorld(); PlantSteam.ResetWorld();
+            SteamCharger.ResetWorld(); PlantSteam.ResetWorld(); SteamSites.Watch.ResetWorld();
             PaxHeat.ResetWorld();
             Slug.ResetWorld();   // Which units Locomotive Traction says are slugs (asked once a car, kept for the world)
             LtLoad.ResetWorld();   // Whether Tetz's Diesel Traction counts the generator's loss and the auxiliaries in its load
@@ -1170,6 +1173,7 @@ namespace RealisticFuelUse
             catch (Exception e) { Failed("the request check", e); }
         }
 
+        // Left as it is for a locomotive Electrification runs as an electric: 0 is right for it too (it burns no diesel; Electrification meters and bills its own power).
         private static bool BeforeDieselRate(ref float __result)
         {
             if (!Switch.Live || !Cfg.Now.Diesel) return true;

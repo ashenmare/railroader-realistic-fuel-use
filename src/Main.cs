@@ -98,6 +98,12 @@ namespace RealisticFuelUse
         public int arriveDieselFuelPercent = 100;                        // A bought diesel locomotive arrives with this share of its tank (100: the game's full tank, nothing written); the host's
         public bool shareSteam = true;                                   // A hot engine warms or charges the engine coupled to it (Warm); the host's
         public int steamChargeMinutes = Fireless.ChargeMinutesDefault;   // The minutes a full charge takes at the steam charging point (SteamCharger, read as the map loads); the host's
+        // The steam charging points, one switch per site (SteamSites, Scripts/Data.rl reads these keys from settings.json at every map load); on is the earlier versions' map
+        public bool steamSylva = true;
+        public bool steamWhittier = true;
+        public bool steamBryson = true;
+        public bool steamGovIsland = true;
+        public bool steamAndrews = true;
         public bool whistleFollowsPressure = true;                    // a steam whistle is weaker and flat under Burn.WhistleKnee of working pressure (Steam.Blow, Steam.Pitch)
         // The shared debug log's switch (DebugLog.cs): one switch for every ashenmare mod, so this is only this mod's copy of it (this computer's own).
         public bool debugLog = false;
@@ -260,7 +266,7 @@ namespace RealisticFuelUse
             // type at class level, so this is safe here; a refusal (another mod holds the id) is one log line.
             try { if (!PublishFeed()) Log.Warning("Realistic Steam and Fuel Use: another mod already publishes the feed id \"" + Api.Feed + "\", so this one isn't listed"); }
             catch (Exception) { }
-            Log.Info("Realistic Steam and Fuel Use loaded: " + Cfg.From(Settings).Describe());
+            Log.Info("Realistic Steam and Fuel Use loaded: " + Cfg.From(Settings).Describe() + OffNote(Settings));
             if (DebugLog.On) LogSettings("load", Cfg.From(Settings));
             // The shared toolbar's switch, before the settings section reads the file (the copy of it there is made to match first). The
             // registry names no game type; this mod's row goes in with the window (HouseUi.Start below).
@@ -575,6 +581,9 @@ namespace RealisticFuelUse
             s.airLeaks = Burn.AirLeak.Migrated(hasOld, hasOld ? (int)Math.Round((double)old) : 0, hasNew, hasNew ? (bool)nw : s.airLeaks);
         }
 
+        // ", steam charging points off: Whittier, Andrews" for the load line, or nothing when every site is on
+        internal static string OffNote(Settings s) { string o = SteamSites.OffList(s); return o == null ? "" : ", steam charging points off: " + o; }
+
         private static Settings LoadSettings(string path)
         {
             try
@@ -677,6 +686,11 @@ namespace RealisticFuelUse
                 SettingField.Int("superheaterFeeMinimum", "Superheater fee, at least ($)", Superheater.DefaultMinimum, Superheater.MinMinimum, Superheater.MaxMinimum, 50, true, "The least a superheater costs. The host sets it."),
                 SettingField.Int("convertLaborMinimum", "Oil conversion labor, at least ($)", OilTwin.DefaultLaborMinimum, OilTwin.MinLaborMinimum, OilTwin.MaxLaborMinimum, 50, true, "The least a conversion costs. The host sets it."),
                 SettingField.Int("steamChargeMinutes", "Steam charge time (minutes)", Fireless.ChargeMinutesDefault, Fireless.ChargeMinutesMin, Fireless.ChargeMinutesMax, 5, true, "A full charge at the steam charging point. The host sets it."),
+                SettingField.Bool("steamSylva", "Steam charge point: Sylva", true, false, "Takes effect at the next world load. Same on every machine."),
+                SettingField.Bool("steamWhittier", "Steam charge point: Whittier Saw Mill", true, false, "Takes effect at the next world load. Same on every machine."),
+                SettingField.Bool("steamBryson", "Steam charge point: Bryson", true, false, "Takes effect at the next world load. Same on every machine."),
+                SettingField.Bool("steamGovIsland", "Steam charge point: Gov Island", true, false, "Takes effect at the next world load. Same on every machine."),
+                SettingField.Bool("steamAndrews", "Steam charge point: Andrews", true, false, "Takes effect at the next world load. Same on every machine."),
                 SettingField.Bool("arriveCold", "New and used steam engines arrive cold", true, true, "Fire out, no steam. Fireless engines arrive empty. The host sets it."),
                 SettingField.Bool("arrivePartial", "Arrive with partial coal and water", false, true, "A random share of a full load. The host sets it."),
                 SettingField.IntSlider("arriveMinPercent", "Arrival load, least (%)", 10, 0, 100, 5, true, "Of a full load. The host sets it.", "0%", "100%", "{0}%"),

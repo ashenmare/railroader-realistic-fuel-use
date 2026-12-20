@@ -44,7 +44,7 @@ namespace RealisticFuelUse
         private static string[] _mphText = new string[0];   // "0 mph" to "N mph", made once a build, so the slider's text closure makes no string
         private static PlotModel _model;
         private static bool _built;
-        private static bool _follow = true;                // the Follow box: the slider tracks the selected engine's speed; set at each open, cleared by a drag
+        private static bool _follow = true;                // the Follow box: the slider tracks the first box's engine's speed (the selected engine when the box is empty); set at each open, cleared by a drag
         private static UIPanelBuilder _root;
         private static bool _hasRoot;
         private static readonly Action StaleNow = Stale;
@@ -250,9 +250,9 @@ namespace RealisticFuelUse
                 row.AddLabel("Read at").Width(70f);
                 row.AddSlider(() => _mph, () => _mphText[Math.Max(0, Math.Min(_mphText.Length - 1, _mph))], v => Moved((int)Math.Round(v)), 0f, _sliderMax, true).Width(420f);
                 row.Spacer(14f);
-                // `UIPanelBuilder.AddToggle(Func<bool>, Action<bool>)` (its updater sets the box without notice, so only a click calls the action) and `Car.velocity`, read on the selected `BaseLocomotive`
-                row.AddToggle(() => _follow, on => { _follow = on; if (on) FollowStep(); }).Tooltip("Follow", "The slider follows the selected engine's speed. Moving the slider turns this off.");
-                row.AddLabel("Follow").Width(60f).Tooltip("Follow", "The slider follows the selected engine's speed. Moving the slider turns this off.");
+                // `UIPanelBuilder.AddToggle(Func<bool>, Action<bool>)` (its updater sets the box without notice, so only a click calls the action) and `Car.velocity`, read on the first box's `BaseLocomotive` (`TrainController.TryGetCarForId`, else `SelectedCar`)
+                row.AddToggle(() => _follow, on => { _follow = on; if (on) FollowStep(); }).Tooltip("Follow", "The slider follows the speed of the engine in the first box. Moving the slider turns this off.");
+                row.AddLabel("Follow").Width(60f).Tooltip("Follow", "The slider follows the speed of the engine in the first box. Moving the slider turns this off.");
                 row.Spacer();
             });
             _readout = Text(b.AddLabel(""));
@@ -271,7 +271,7 @@ namespace RealisticFuelUse
             if ((object)Graphics[0] != null) Graphics[0].Ticker = true;
         }
 
-        // Follow: the slider goes to the selected engine's speed (the mod's own mph conversion, rounded to the slider's whole steps), through the same Apply a drag ends in; no engine selected: where it is
+        // Follow: the slider goes to the first box's engine's speed (the selected engine's when the box holds none) (the mod's own mph conversion, rounded to the slider's whole steps), through the same Apply a drag ends in; no engine selected: where it is
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static void FollowStep()
         {
@@ -286,12 +286,22 @@ namespace RealisticFuelUse
             catch (Exception e) { Failed("the performance curves follow", e); }
         }
 
+        // The car Follow reads: the engine in the first box (the one graphed first; its own speed is its train's, in a multiple-unit set too: every car of a set gets the set's speed,
+        // PGSIntegrationSet.PositionCarsFromPGS). With no engine in the box, or a library model there (no car), the selected car, as before 1.9.12.
+        private static Car FollowCar(TrainController tc)
+        {
+            string id = PickId[0];
+            Car car;
+            if (id != null && tc.TryGetCarForId(id, out car) && (object)car != null) return car;
+            return tc.SelectedCar;
+        }
+
         // True when the slider's value changed
         private static bool FollowRead()
         {
             if (!_follow) return false;
             TrainController tc = TrainController.Shared;
-            BaseLocomotive loco = (object)tc == null ? null : tc.SelectedCar as BaseLocomotive;
+            BaseLocomotive loco = (object)tc == null ? null : FollowCar(tc) as BaseLocomotive;
             if ((object)loco == null) return false;
             int now = Math.Max(0, Math.Min(_sliderMax, (int)Math.Round(Math.Abs(loco.velocity) * 2.23694)));
             if (now == _mph) return false;

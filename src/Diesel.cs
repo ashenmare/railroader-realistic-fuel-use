@@ -84,6 +84,7 @@ namespace RealisticFuelUse
         internal static bool Engine(DieselLocomotive loco)
         {
             if (Slug.Is(loco)) return false;   // A slug of Locomotive Traction has no engine of its own: nothing to burn, stop, start or show
+            if (Electric.Is(loco)) return false;   // A locomotive the Electrification mod runs as an electric: no diesel to charge, stop, start or show; its air and handling stay a locomotive's
             IPrimeMover pm = loco.primeMover;
             if (pm == null) return false;
             if (pm is DieselPrimeMover) return true;
@@ -248,7 +249,7 @@ namespace RealisticFuelUse
         internal static string StopNote(BaseLocomotive loco)
         {
             Cfg c = Cfg.Now;
-            if (!(loco is DieselLocomotive d) || !c.On || !c.Diesel) return null;
+            if (!(loco is DieselLocomotive d) || !c.On || !c.Diesel || Electric.Is(d)) return null;
             bool off, byAuto, autoOn;
             State.ReadDiesel(d.KeyValueObject, out off, out byAuto, out autoOn);
             return off ? (byAuto ? Text.AutoStopNote : Text.ShutNote) : null;
@@ -264,7 +265,7 @@ namespace RealisticFuelUse
         internal static bool AutoStopped(BaseLocomotive loco)
         {
             Cfg c = Cfg.Now;
-            if (!(loco is DieselLocomotive d) || !c.On || !c.Diesel) return false;
+            if (!(loco is DieselLocomotive d) || !c.On || !c.Diesel || Electric.Is(d)) return false;
             bool off, byAuto, autoOn;
             State.ReadDiesel(d.KeyValueObject, out off, out byAuto, out autoOn);
             if (!off || !byAuto) return false;
@@ -298,6 +299,15 @@ namespace RealisticFuelUse
             {
                 // A slug is no engine here (Slug.Is): not even when it carries the game's own prime mover. The one debug line of the first sight, and its definition is learned for deliveries.
                 if (Slug.Is(loco)) SlugSeen(loco);
+                else if (Electric.Is(loco))
+                {
+                    if (IsShut(pm)) { if (own) SetShut(pm, false); else ApplyOther(pm, false); }   // A diesel this mod had shut down and Electrification then marked: its HasFuel is no longer held false by the prefix (the game's own step sets it from the tank, Electrification's from the wire), and another mod's stopped engine runs again
+                    // Everything this mod had put on the diesel goes back to the game's, the way the mod-off branch below does it: the compressor's own rate (Real air
+                    // pumps scaled it by RPM; an electric's compressor runs off the wire, and the game never rewrites the field), the heat, the sound and the fans. Idempotent.
+                    IdleUp.Off(loco);   // a notch Idle up held goes back, as when the mod is off
+                    Rec e0 = Steam.Find(loco);
+                    if (e0 != null) { if (StateManager.IsHost) Steam.SetAirDiesel(loco, e0, double.NaN, false); PaxHeat.Release(e0); e0.LastT = double.NaN; e0.SoundLatch = SoundEdge.Unknown; SoundPlay.Sync(loco, e0, false); Fans.Sync(loco, e0, false, realDt); }
+                }
                 return;   // another mod's prime mover with no engine (a slug): not ours
             }
             if (!c.On) IdleUp.Off(loco);   // the mod switched off in this world: a held notch goes back

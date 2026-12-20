@@ -312,14 +312,55 @@ func addSylva(data, patch) {
     log.info("[realistic-fuel-use] the steam charging point is on the Sylva Paperboard lead")
 }
 
+// PER-SITE SWITCHES (1.10.0). Preferences > Mods has one switch per charging point, saved in the mod's own settings.json, which sits in this pack's folder and so can be read here (json.load reads
+// any file inside the pack, the same call that reads Data/SteamPoints.json). A site is skipped only when its key says false: the bool false, "false" in any case, or 0, with the key in any case
+// (the way the mod's own read takes a bool). A missing file, a file that will not read, a key that is not there or any other value leaves the site on, as every earlier version had it. The
+// script runs at every map load, so a change applies at the next world load. A skipped site adds nothing, so the map there is the game's. With every site skipped the map is not touched at all.
+let siteKeys = ["steamSylva", "steamWhittier", "steamBryson", "steamGovIsland", "steamAndrews"]
+let siteNames = ["Sylva", "Whittier", "Bryson", "Gov Island", "Andrews"]
+
+func isOffValue(v) {
+    if v == 0 { return true }
+    return "\(v)".toLowerCase() == "false"
+}
+
+// the keys of siteKeys that settings.json switches off, as a dictionary key -> true
+func offSites() {
+    var off = {}
+    try {
+        let s = json.load("settings.json")
+        for k in s.keys() {
+            let low = k.toLowerCase()
+            for key in siteKeys {
+                if low == key.toLowerCase() && isOffValue(s[k]) { off[key] = true }
+            }
+        }
+    } catch err {
+        return {}
+    }
+    return off
+}
+
 func modifyMap(map) {
+    let off = offSites()
+    var skipped = []
+    var kept = 0
+    var i = 0
+    for key in siteKeys {
+        if off.has(key) { skipped.add(siteNames[i]) } else { kept = kept + 1 }
+        i = i + 1
+    }
+    if skipped.count > 0 {
+        log.info("[realistic-fuel-use] steam charging points switched off in the settings: \(skipped.join(", "))")
+    }
+    if kept == 0 { return }
     var patch = json.load("Data/Map.json")
     var sites = json.load(pointsFile)
     map.modify((data) => {
-        addSylva(data, patch)
-        addWhittier(data, sites)
-        addBryson(data, sites)
-        addGovIsland(data, sites)
-        addAndrews(data, sites)
+        if !off.has("steamSylva") { addSylva(data, patch) }
+        if !off.has("steamWhittier") { addWhittier(data, sites) }
+        if !off.has("steamBryson") { addBryson(data, sites) }
+        if !off.has("steamGovIsland") { addGovIsland(data, sites) }
+        if !off.has("steamAndrews") { addAndrews(data, sites) }
     })
 }

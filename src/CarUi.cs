@@ -73,7 +73,7 @@ namespace RealisticFuelUse
         {
             if (car is SteamLocomotive) return 1;
             if (!(car is BaseLocomotive) && HeaterCar.IsHeater(car)) return 4;   // The steam heater car
-            if (car is DieselLocomotive diesel && diesel.primeMover != null) return Slug.Is(diesel) ? 0 : (Diesel.Engine(diesel) ? 2 : 3);   // A slug of Locomotive Traction gets no tab at all (the one-line note tab is for another mod's engine)
+            if (car is DieselLocomotive diesel && diesel.primeMover != null) return Slug.Is(diesel) || Electric.Is(diesel) ? 0 : (Diesel.Engine(diesel) ? 2 : 3);   // A slug of Locomotive Traction, or an electric of Electrification, gets no tab at all (the one-line note tab is for another mod's engine)
             return 0;
         }
 

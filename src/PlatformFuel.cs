@@ -210,6 +210,7 @@ namespace RealisticFuelUse
             {
                 if (!(d.DefinitionInfo.Definition is LocomotiveDefinition ld) || ld.FuelLoadId != loadId) return false;
                 if (Slug.Is(d)) return false;   // A slug has a 1 gallon slot and no engine to feed: the stand never fills it
+                if (Electric.Is(d)) return false;   // An electric of the Electrification mod burns no diesel: the stand never fills its tank
             }
             else if (!HeaterCar.IsHeater(car)) return false;
             if (!car.IsOwnedByPlayer || car.IsInBardo) return false;
