@@ -206,6 +206,7 @@ namespace RealisticFuelUse
         // "wkn", House.Lack), and what this second's tender lacks for a light-up (set by Tick before the step)
         internal double Wake = double.NaN;
         internal int WakeLack, WakeFuel;
+        internal bool WakeDaily;   // the ready-by repeats every day (the saved "wkd")
         // An engine that arrives (host; ArrivalHook): the game second of the order that made it, from its saved data (NaN: not an arrival); used up on its first tick out of the bardo
         internal double ArriveMark = double.NaN;
         // round 4 (host, this session only, never saved): the ready-by of a wake up that was dropped because its time had already
@@ -764,6 +765,7 @@ namespace RealisticFuelUse
             if (r.Fireless) r.S = FirelessState(r.B, r.S);
             r.CanMove = !State.ReadNoMove(kv);
             r.Wake = State.ReadWake(kv, out r.WakeLack);
+            r.WakeDaily = State.ReadDaily(kv);
             r.ArriveMark = ArrivalHook.ReadMark(kv);   // An engine ordered new or used is seated cold on its first tick out of the bardo (ArrivalHook.Seat)
             r.Known = true;
             Warm.Load(loco, r);   // The saved switch, left-over partner figures cleared
@@ -872,7 +874,20 @@ namespace RealisticFuelUse
         internal static void SetWake(SteamLocomotive loco, Rec r, double at, int lack)
         {
             r.Wake = at; r.WakeLack = lack; r.Missed = double.NaN;
-            State.Write(loco.KeyValueObject, d => State.PutWake(d, at, lack));
+            if (double.IsNaN(at)) r.WakeDaily = false;   // no ready-by, no tick
+            bool daily = r.WakeDaily;
+            State.Write(loco.KeyValueObject, d => State.PutWake(d, at, lack, daily));
+        }
+
+        // Wake up (host): a ready-by has come and gone (House.Fired, NotLit or Dropped). One time only: cleared. Every day: moved
+        // on (House.NextWake). Why a fire wasn't lit, or that the time was dropped, stays for the row either way.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void WakeDone(SteamLocomotive loco, Rec r, double now, int fired, int lack, FireMode was)
+        {
+            double at = r.Wake, next = House.NextWake(r.WakeDaily, at, now);
+            SetWake(loco, r, next, lack);
+            if (fired == House.Dropped) r.Missed = at;   // the row says so for the session ("Missed 06:00")
+            if (DebugLog.On && r.WakeDaily) Dbg.WakeNext(loco.id, House.DailyReason(fired, was), at, next);
         }
 
         // Every machine, once a second: what the engine needs to start its train (Move.Need), the train walked every 10 game
@@ -1083,7 +1098,10 @@ namespace RealisticFuelUse
                 if (host) { KeepHold(loco, false); SetAir(loco, r, p0); }   // no tender: no air by itself, no hold
                 // A wake up whose time comes with no tender: a Hot fire is left, any other is not lit, and the ready-by is cleared
                 if (host && c.Fire && charge && r.Known && !double.IsNaN(r.Wake) && !loco.IsInBardo && House.Due(r.B, r.S, now, r.Wake, c.OutMin, c.BankMin))
-                    SetWake(loco, r, double.NaN, House.Decide(r.S.Mode, House.LackTender) == House.NotLit ? House.LackTender : House.LackNone);
+                {
+                    int come = House.Decide(r.S.Mode, House.LackTender);
+                    WakeDone(loco, r, now, come, come == House.NotLit ? House.LackTender : House.LackNone, r.S.Mode);
+                }
                 return true;
             }
             string coalId = loco.LocoDefinition.FuelLoadId;
@@ -1696,12 +1714,7 @@ namespace RealisticFuelUse
                 BoilerState wasWake = r.S;
                 o = House.Step(r.B, ref r.S, x, xl, fdt, TimeWeather.Now.TotalSeconds, r.Wake, r.WakeFuel, c.OutMin, c.BankMin, out int fired);
                 if (DebugLog.On && r.S.Mode != wasWake.Mode) Dbg.FireChange(loco.id, "wake", (int)wasWake.Mode, (int)r.S.Mode, 0, wasWake, r.S, double.NaN, TenderCoal(loco));
-                if (fired != House.Waiting)
-                {
-                    double was = r.Wake;
-                    SetWake(loco, r, double.NaN, fired == House.NotLit ? r.WakeFuel : House.LackNone);
-                    if (fired == House.Dropped) r.Missed = was;   // the row says so for the session ("Missed 06:00")
-                }
+                if (fired != House.Waiting) WakeDone(loco, r, TimeWeather.Now.TotalSeconds, fired, fired == House.NotLit ? r.WakeFuel : House.LackNone, wasWake.Mode);
             }
             if (fdt > 0) r.RateU = Balance.Smooth(r.RateU, (SteamTable.PsigAt(r.S.T) - before) / fdt * 3600.0, fdt);
             r.Last = o;

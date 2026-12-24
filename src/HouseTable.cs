@@ -138,7 +138,7 @@ namespace RealisticFuelUse
             if (!c.Fire)
             {
                 r.RatesFor = null; r.IdleCoal = double.NaN; r.IdleWater = double.NaN; r.BankCoal = double.NaN; r.IdleBed = double.NaN; r.Bed = double.NaN;
-                r.Glass = false; r.Borrowed = 0; r.Using = 0; r.Making = 0; r.RelightCoal = 0; r.RelightHours = 0; r.Wake = double.NaN; r.WakeLack = House.LackNone; r.Missed = double.NaN;
+                r.Glass = false; r.Borrowed = 0; r.Using = 0; r.Making = 0; r.RelightCoal = 0; r.RelightHours = 0; r.Daily = false; r.Wake = double.NaN; r.WakeLack = House.LackNone; r.Missed = double.NaN;
                 return;
             }
             Steam.Outlook(s, can, rec, p, u, out bool _, out double _, out double _, out double relightCoal, out double relightHours);
@@ -159,6 +159,7 @@ namespace RealisticFuelUse
             else { State.ReadDraw(loco.KeyValueObject, out double _, out double _, out double _, out double us, out double mk); r.Using = us; r.Making = mk; }
             r.Wake = State.ReadWake(loco.KeyValueObject, out int lack);
             r.WakeLack = lack;
+            r.Daily = State.ReadDaily(loco.KeyValueObject);
             r.Missed = rec.Missed;   // this computer's own memory of the session (the host drops a stale wake up; a client has none)
         }
 
@@ -211,6 +212,17 @@ namespace RealisticFuelUse
                 Control.Ask(loco, code);
                 sent++;
             }
+        }
+
+        // One row's every day box: its two codes through the same request path. False: not this player's to change.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static bool FlipDaily(HouseRow r)
+        {
+            BaseLocomotive loco = r.Car as BaseLocomotive;
+            if (!r.Seen || (object)loco == null) return false;
+            if (!Control.MayChange(loco)) return false;
+            Control.Ask(loco, r.Daily ? House.DailyOff : House.DailyOn);
+            return true;
         }
 
         // One row's auto start-stop box: the Engine tab's own two codes. False: not this player's to change.
@@ -276,7 +288,7 @@ namespace RealisticFuelUse
                 for (int c = 0; c < cols; c++)
                 {
                     int col = sheet.Cols[c];
-                    bool click = line == 0 || col == House.ColSelect || col == House.ColEngine || col == House.ColAuto;
+                    bool click = line == 0 || col == House.ColSelect || col == House.ColEngine || col == House.ColAuto || col == House.ColWake;
                     TableCellAlign align = col == House.ColSelect || col == House.ColAuto ? TableCellAlign.Center : TableCellAlign.Left;
                     cells.Add(new TableCellEntry(sheet.TextAt(line, c), 1, (byte)(line == 0 ? TableCellBorder.B : 0), line == 0, click ? ClickFor(line, c) : null, align));
                 }
@@ -312,7 +324,25 @@ namespace RealisticFuelUse
                         cell.Tooltip(() => RunTip(ln));
                 }
             }
+            // A Wake up cell with the every day box says on hover what the box does (asked only then; empty otherwise)
+            for (int c = 0; c < cols; c++)
+            {
+                if (sheet.Cols[c] != House.ColWake) continue;
+                for (int line = 1; line < lines; line++)
+                {
+                    int ln = line;
+                    if (made[ln][c] != null && made[ln][c].transform is RectTransform cell)
+                        cell.Tooltip(() => DailyTip(ln));
+                }
+            }
             _cells = made;
+        }
+
+        private static TooltipInfo DailyTip(int line)
+        {
+            HouseSheet sheet = HouseReader.Sheet;
+            bool box = line >= 1 && line <= sheet.View.Count && House.HasDailyBox(sheet.View[line - 1]);
+            return box ? new TooltipInfo(House.DailyTitle, House.DailyTip) : TooltipInfo.Empty;
         }
 
         // the row on line `line` now (the order can change between builds), its note or nothing

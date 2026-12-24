@@ -573,6 +573,7 @@ namespace RealisticFuelUse
             internal const int Notch = 5;                                   // [S] the 5th notch
             internal const double StartPsi = 2.0, HoldPsi = 0.5, MainBelowPsi = 1.0, MainFullPsi = 0.5;
             internal const int ArmTicks = 3;                                // once-a-second looks of the same answer before it starts
+            internal const int PumpOffTicks = 5;                            // held, looks in a row with the pump not working before it lets go
             internal const double StillMps = 0.01, MoveMps = 0.1;           // still (the game's own test), and the speed at which a held notch is let go
             internal const double AeLatchSeconds = 90.0;                    // after the Auto Engineer's loop ends (it is switched off): no new start
             internal const double AeStartSeconds = 90.0;                    // a start sequence that has not reached its reverser by now is over (an aborted start); long enough for its brake wait
@@ -605,13 +606,14 @@ namespace RealisticFuelUse
 
             // One look, once a second per diesel. allowed: the setting, the mod, the fuel rates, no other mod's compressor, the hooks (all stood up); engine: running with fuel;
             // follower: a unit in multiple that follows a lead (the lead decides); kvIdle: the saved throttle is 0 and the saved reverser is 0 (the player's, the Auto Engineer's or
-            // the lead's own); aeLatched: the Auto Engineer is not to be worked with now (its loop ended lately, or it started a departure and is not waiting for the brakes); compressor: its pump is working. why: the reason, for the debug line, when the verdict is Start or Drop.
+            // the lead's own); held, arm counts the looks in a row with the pump not working; aeLatched: the Auto Engineer is not to be worked with now (its loop ended lately, or it started a departure and is not waiting for the brakes); compressor: its pump is working. why: the reason, for the debug line, when the verdict is Start or Drop.
             internal static int Step(bool held, ref int arm, bool allowed, bool engine, bool cutOut, bool follower, bool kvIdle, bool aeLatched, double speedMps, bool compressor, bool airShort, out string why)
             {
                 why = null;
                 if (!allowed) { arm = 0; if (held) { why = "off"; return Drop; } return None; }
                 if (held)
                 {
+                    int off = compressor ? 0 : arm + 1;
                     arm = 0;
                     if (!engine) { why = "engine-off"; return Drop; }
                     if (cutOut || follower) { why = cutOut ? "cut-out" : "follower"; return Drop; }
@@ -619,6 +621,11 @@ namespace RealisticFuelUse
                     if (Math.Abs(speedMps) > MoveMps) { why = "moving"; return Drop; }
                     if (aeLatched) { why = "ae-left"; return Drop; }
                     if (!airShort) { why = "charged"; return Drop; }
+                    // A pump that is not working makes no air at any notch. The game forgets that it was working when it rebuilds a train's air graph (a car on or off the
+                    // set: AirGraphConfigurator.ConfigureLocomotive writes isRunning false), and starts it again only at the cut-in, so a main reservoir caught between the two would
+                    // never reach the cut-out and the notch would be held for good. A few looks, so the governor's own cut out near the end is not a reason; a new start needs the pump working.
+                    if (off >= PumpOffTicks) { why = "pump-off"; return Drop; }
+                    arm = off;
                     return Keep;
                 }
                 if (!engine || cutOut || follower || !kvIdle || aeLatched || Math.Abs(speedMps) > StillMps || !compressor || !airShort) { arm = 0; return None; }

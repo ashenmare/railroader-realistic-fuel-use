@@ -286,6 +286,7 @@ namespace RealisticFuelUse
                 { "hoursToFull", Num(toFull, 2) }, { "hoursToMove", Num(toMove, 2) },
                 { "relightCoalLb", Num(relC, 0) }, { "relightHours", Num(relH, 2) },
                 { "wakeAtSecond", double.IsNaN(wake) ? null : (object)wake },
+                { "wakeDaily", State.ReadDaily(loco.KeyValueObject) },
                 { "wakeNotLit", wakeLack == House.LackCoal ? "noCoal" : (wakeLack == House.LackWater ? "noWater" : (wakeLack == House.LackTender ? "noTender" : null)) },
                 { "boilerTempF", c.Fire ? Num(s.T, 1) : null },
                 { "outsideF", c.Fire && b.Wx.On ? Num(b.Wx.F, 0) : null }, { "feedWaterF", c.Fire && b.Wx.On ? Num(Math.Max(Boiler.TFloor, b.Wx.FeedF), 0) : null },   // Weather, added at api 3

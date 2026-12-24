@@ -98,12 +98,12 @@ namespace RealisticFuelUse
         public int arriveDieselFuelPercent = 100;                        // A bought diesel locomotive arrives with this share of its tank (100: the game's full tank, nothing written); the host's
         public bool shareSteam = true;                                   // A hot engine warms or charges the engine coupled to it (Warm); the host's
         public int steamChargeMinutes = Fireless.ChargeMinutesDefault;   // The minutes a full charge takes at the steam charging point (SteamCharger, read as the map loads); the host's
-        // The steam charging points, one switch per site (SteamSites, Scripts/Data.rl reads these keys from settings.json at every map load); on is the earlier versions' map
-        public bool steamSylva = true;
-        public bool steamWhittier = true;
-        public bool steamBryson = true;
-        public bool steamGovIsland = true;
-        public bool steamAndrews = true;
+        // The steam charging points, one switch per site (SteamSites, Scripts/Data.rl reads these keys from settings.json at every map load); off for a new player; a settings.json without a key keeps that site on, except Whittier (SteamSites.Read)
+        public bool steamSylva = false;
+        public bool steamWhittier = false;
+        public bool steamBryson = false;
+        public bool steamGovIsland = false;
+        public bool steamAndrews = false;
         public bool whistleFollowsPressure = true;                    // a steam whistle is weaker and flat under Burn.WhistleKnee of working pressure (Steam.Blow, Steam.Pitch)
         // The shared debug log's switch (DebugLog.cs): one switch for every ashenmare mod, so this is only this mod's copy of it (this computer's own).
         public bool debugLog = false;
@@ -546,30 +546,41 @@ namespace RealisticFuelUse
             Settings s = JsonConvert.DeserializeObject<Settings>(text) ?? new Settings();
             JObject o = JObject.Parse(text);
             MigrateLeaks(o, s);
+            SteamSites.Read(o, s);   // an existing file without a site's key: on, except Whittier
             s.cylinderBleedPsiMin = Burn.AirLeak.MigrateBleed(HasBleedMarker(o), o.Property("cylinderBleedPsiMin", StringComparison.OrdinalIgnoreCase) != null, s.cylinderBleedPsiMin);   // The load only, never a save in Preferences
             return s;
         }
 
+        // The default of the steam charge point rows other than Whittier's: off, the new player's. On for this load when a settings.json that is there could not be read or
+        // rewritten, so the rows (which show their default for a key the file lacks) say what the map script does with such a file.
+        internal static bool SiteRowDefault;
+
         // The key the file gets once the old bleed default has been moved. The same case-insensitive read the settings class gets.
         internal static bool HasBleedMarker(JObject o) => o.TryGetValue("bleedDefaultMoved", StringComparison.OrdinalIgnoreCase, out _);
 
-        // Writes the marker (and the moved bleed) into the file, atomically, keeping every other key. A file that can't be written is read the same way next load.
+        // Writes the marker (and the moved bleed) and any steam charge point key the file lacks (the file predates the key: SteamSites.OnWhenAbsent) into the file,
+        // atomically, keeping every other key. A file that can't be written is read the same way next load.
         private static void MarkBleed(string path, string text, Settings s)
         {
             try
             {
                 JObject o = JObject.Parse(text);
-                if (HasBleedMarker(o)) return;
-                JProperty bp = o.Property("cylinderBleedPsiMin", StringComparison.OrdinalIgnoreCase);
-                if (bp != null) bp.Value = s.cylinderBleedPsiMin;
-                o["bleedDefaultMoved"] = true;
+                bool added = SteamSites.AddMissing(o);
+                if (!HasBleedMarker(o))
+                {
+                    JProperty bp = o.Property("cylinderBleedPsiMin", StringComparison.OrdinalIgnoreCase);
+                    if (bp != null) bp.Value = s.cylinderBleedPsiMin;
+                    o["bleedDefaultMoved"] = true;
+                }
+                else if (!added) return;
                 string tmp = path + ".tmp";
                 File.WriteAllText(tmp, o.ToString(Formatting.Indented));
                 File.Replace(tmp, path, null);
             }
             catch (Exception e)
             {
-                Log?.Warning("Realistic Steam and Fuel Use: couldn't update settings.json for the new bleed-off default (it applies anyway): " + PathClean.CleanText(e.Message));
+                SiteRowDefault = true;   // the file may still lack keys
+                Log?.Warning("Realistic Steam and Fuel Use: couldn't update settings.json (the new defaults apply anyway): " + PathClean.CleanText(e.Message));
                 try { File.Delete(path + ".tmp"); } catch (Exception) { }
             }
         }
@@ -586,17 +597,27 @@ namespace RealisticFuelUse
 
         private static Settings LoadSettings(string path)
         {
+            SiteRowDefault = false;
+            string text = null;
             try
             {
                 if (File.Exists(path))
                 {
-                    string text = File.ReadAllText(path);
+                    text = File.ReadAllText(path);
                     Settings r = Read(text);
                     MarkBleed(path, text, r);
                     return r;
                 }
             }
-            catch (Exception e) { Log?.Warning("Realistic Steam and Fuel Use: couldn't read settings.json, using the defaults: " + PathClean.CleanText(e.Message)); return new Settings(); }
+            catch (Exception e)
+            {
+                Log?.Warning("Realistic Steam and Fuel Use: couldn't read settings.json, using the defaults: " + PathClean.CleanText(e.Message));
+                // a damaged file is not a new player: the charge points stay as the map script reads that file (a readable key is obeyed; else on, Whittier off)
+                SiteRowDefault = true;   // the file is damaged
+                Settings bad = new Settings();
+                SteamSites.ReadDamaged(text, bad);
+                return bad;
+            }
             // No file yet: write one with the defaults. Never in the zip, so an update can't overwrite someone's choice.
             Settings d = new Settings();
             try
@@ -686,11 +707,11 @@ namespace RealisticFuelUse
                 SettingField.Int("superheaterFeeMinimum", "Superheater fee, at least ($)", Superheater.DefaultMinimum, Superheater.MinMinimum, Superheater.MaxMinimum, 50, true, "The least a superheater costs. The host sets it."),
                 SettingField.Int("convertLaborMinimum", "Oil conversion labor, at least ($)", OilTwin.DefaultLaborMinimum, OilTwin.MinLaborMinimum, OilTwin.MaxLaborMinimum, 50, true, "The least a conversion costs. The host sets it."),
                 SettingField.Int("steamChargeMinutes", "Steam charge time (minutes)", Fireless.ChargeMinutesDefault, Fireless.ChargeMinutesMin, Fireless.ChargeMinutesMax, 5, true, "A full charge at the steam charging point. The host sets it."),
-                SettingField.Bool("steamSylva", "Steam charge point: Sylva", true, false, "Takes effect at the next world load. Same on every machine."),
-                SettingField.Bool("steamWhittier", "Steam charge point: Whittier Saw Mill", true, false, "Takes effect at the next world load. Same on every machine."),
-                SettingField.Bool("steamBryson", "Steam charge point: Bryson", true, false, "Takes effect at the next world load. Same on every machine."),
-                SettingField.Bool("steamGovIsland", "Steam charge point: Gov Island", true, false, "Takes effect at the next world load. Same on every machine."),
-                SettingField.Bool("steamAndrews", "Steam charge point: Andrews", true, false, "Takes effect at the next world load. Same on every machine."),
+                SettingField.Bool("steamSylva", "Steam charge point: Sylva", Main.SiteRowDefault, false, "For fireless engines, not out yet, from the next world load, same for every player."),
+                SettingField.Bool("steamWhittier", "Steam charge point: Whittier Saw Mill", false, false, "For fireless engines, not out yet, from the next world load, same for every player."),
+                SettingField.Bool("steamBryson", "Steam charge point: Bryson", Main.SiteRowDefault, false, "For fireless engines, not out yet, from the next world load, same for every player."),
+                SettingField.Bool("steamGovIsland", "Steam charge point: Gov Island", Main.SiteRowDefault, false, "For fireless engines, not out yet, from the next world load, same for every player."),
+                SettingField.Bool("steamAndrews", "Steam charge point: Andrews", Main.SiteRowDefault, false, "For fireless engines, not out yet, from the next world load, same for every player."),
                 SettingField.Bool("arriveCold", "New and used steam engines arrive cold", true, true, "Fire out, no steam. Fireless engines arrive empty. The host sets it."),
                 SettingField.Bool("arrivePartial", "Arrive with partial coal and water", false, true, "A random share of a full load. The host sets it."),
                 SettingField.IntSlider("arriveMinPercent", "Arrival load, least (%)", 10, 0, 100, 5, true, "Of a full load. The host sets it.", "0%", "100%", "{0}%"),

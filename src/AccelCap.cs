@@ -38,6 +38,7 @@ namespace RealisticFuelUse
     internal static class AccelCap
     {
         internal const float Floor = 0.02f;                   // m/s2: the least b, so a standing start can never plan a flat 0
+        internal const float ClimbPercent = 1f;               // a train standing on a climb steeper than this has no gentle start
         internal const float MphToMps = 0.44704f;             // 1 mph per second in m/s2 (the game uses 0.44703928 for speed; the setting is a plain mph figure)
         internal const float PassengerFactor = 1.5f;          // passenger trains take 1.5 x the rate
         internal const double DefaultMphps = 0.30, MinMphps = 0.10, MaxMphps = 1.50;
@@ -67,7 +68,7 @@ namespace RealisticFuelUse
         internal static MethodInfo MaxAccelM;
         internal static MethodInfo LimitM;
 
-        private sealed class Rec { internal bool Seen, SeedFix; internal float Cap; internal float LastT = float.NegativeInfinity; }
+        private sealed class Rec { internal bool Seen, SeedFix, Climb; internal float Cap; internal float LastT = float.NegativeInfinity; }
         private static ConditionalWeakTable<object, Rec> _recs = new ConditionalWeakTable<object, Rec>();
         private static readonly ConditionalWeakTable<object, Rec>.CreateValueCallback NewRec = _ => new Rec();
 
@@ -208,28 +209,34 @@ namespace RealisticFuelUse
             _pullScale = scale; _cap = cap; _active = true;
             // a stopped engineer's seed is +infinity at the route's origin; the rebuild reuses it, same origin: the speed there was 0. (A) It becomes 0, a ramp, only
             // when the train's own b from a stop is over the cap: otherwise the cap would change nothing but the start (a ramp the train may not be able to follow), and the game's plan stands.
-            bool seedFix = false;
-            if (float.IsPositiveInfinity(seedMps))
+            // (C) on a climb there is no gentle start: a train the cap would slow (the same test) keeps the game's seed and gets no cap, on the first build and on each rebuild while it
+            // still stands on the climb. A light engine outran the ramp at once there, was braked to a stop and started again, over and over. The pull scale and the floor stay, and a
+            // train under the cap is planned as on the level. gradePercent[0] is the average grade under the train, positive DOWN hill (it is added to the pull).
+            bool seedFix = false, climb = false;
+            float grade = gradePercent != null && gradePercent.Length > 0 ? gradePercent[0] : 0f;
+            if (float.IsPositiveInfinity(seedMps) || grade < -ClimbPercent)
             {
-                float raw = AnchorFraction * (plant.MaxAccel(0f) - plant.RollingResistanceAccel(0f) + plant.GradeAccel(gradePercent != null && gradePercent.Length > 0 ? gradePercent[0] : 0f));
-                if (raw > cap) { seedFix = true; seedMps = 0f; }
+                float raw = AnchorFraction * (plant.MaxAccel(0f) - plant.RollingResistanceAccel(0f) + plant.GradeAccel(grade));
+                if (grade < -ClimbPercent) { if (raw > cap) { climb = true; _cap = float.PositiveInfinity; } }
+                else if (raw > cap) { seedFix = true; seedMps = 0f; }
             }
-            if (DebugLog.On) LogChange(plant, passenger, steam, cap, seedFix, seedMps, gradePercent);
+            if (DebugLog.On) LogChange(plant, passenger, steam, cap, seedFix, climb, seedMps, gradePercent);
         }
 
         // Debug log only: one line per train when the cap or the seed fix changes, and at most one every LogEvery seconds; nothing per tick
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void LogChange(ISpeedControlPlant plant, bool passenger, bool steam, float cap, bool seedFix, float seed, float[] gradePercent)
+        private static void LogChange(ISpeedControlPlant plant, bool passenger, bool steam, float cap, bool seedFix, bool climb, float seed, float[] gradePercent)
         {
             Rec r = _recs.GetValue(plant, NewRec);
             float now = CrewHooks.Now();
-            if (r.Seen && r.Cap == cap && r.SeedFix == seedFix) return;
+            if (r.Seen && r.Cap == cap && r.SeedFix == seedFix && r.Climb == climb) return;
             if (now - r.LastT < LogEvery) return;
-            r.Seen = true; r.Cap = cap; r.SeedFix = seedFix; r.LastT = now;
+            r.Seen = true; r.Cap = cap; r.SeedFix = seedFix; r.Climb = climb; r.LastT = now;
             float sd = float.IsPositiveInfinity(seed) ? 0f : seed;
             float raw = 0.7f * (plant.MaxAccel(sd) - plant.RollingResistanceAccel(sd) + plant.GradeAccel(gradePercent != null && gradePercent.Length > 0 ? gradePercent[0] : 0f));
             DebugLog.Event(Main.Id, "accel-cap", "id", IdOf(plant) ?? "", "capMphps", Math.Round(cap / MphToMps, 3), "passenger", passenger, "diesel", !steam,
-                "seedFix", seedFix, "pullScale", Math.Round(_pullScale, 3), "stockBMphps", Math.Round(Math.Max(0f, raw) / MphToMps, 3), "cappedBMphps", Math.Round(Math.Max(Math.Min(raw, cap), Floor) / MphToMps, 3));
+                "seedFix", seedFix, "pullScale", Math.Round(_pullScale, 3), "stockBMphps", Math.Round(Math.Max(0f, raw) / MphToMps, 3), "cappedBMphps", Math.Round(Math.Max(Math.Min(raw, _cap), Floor) / MphToMps, 3),
+                "why", climb ? "climb" : "cap", "gradePct", Math.Round(gradePercent != null && gradePercent.Length > 0 ? -gradePercent[0] : 0f, 2));
         }
 
         // (B) the rollout's pull over the planner's: each locomotive's pull at standstill times its condition multiplier and the game's tractive multiplier, over the pull as the planner sums it

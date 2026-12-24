@@ -33,6 +33,22 @@ namespace RealisticFuelUse
         internal static int WakeCode(int minute) => WakeBase + ((minute % MinutesPerDay) + MinutesPerDay) % MinutesPerDay;
         internal static int MinuteOf(int code) => code - WakeBase;
 
+        // ---- wake up: every day ----
+
+        // A steam engine's own tick on its pending ready-by: on, off.
+        internal const int DailyOn = 11500, DailyOff = 11501;
+        internal static bool IsDaily(int code) => code == DailyOn || code == DailyOff;
+
+        // What is left when a ready-by has come and gone (lit, Hot already, not lit, or dropped as past): nothing for a one time
+        // wake up; for a daily one the same minute of the first day that is after both that ready-by and now. So a fire lit a relight
+        // early moves to tomorrow, and a load or a skip over several days lands on the next time still ahead, once.
+        internal static double NextWake(bool daily, double wake, double now) =>
+            daily ? wake + DaySeconds * (Math.Floor(Math.Max(0.0, now - wake) / DaySeconds) + 1.0) : double.NaN;
+
+        // The debug log's word for why a daily wake up moved on: Step's answer, and the fire as it was before the step.
+        internal static string DailyReason(int fired, FireMode was) =>
+            fired == Dropped ? "skipped" : (fired == NotLit ? "missed" : (was == FireMode.Hot ? "hot" : "lit"));
+
         // The next game second at which the clock reads `minute` of the day, strictly after `now`. The game's day starts at
         // every multiple of 86,400 game seconds (GameDateTime.Hours is its total hours repeated over 24).
         // Whole seconds, worked in doubles from the total seconds (the game's own Hours is a float).
@@ -470,10 +486,10 @@ namespace RealisticFuelUse
             return m;
         }
 
-        // px, for the game's 16 pt table text (the bar is 10 squares at 0.47 em: about 75 px). Wake up is 130: its
-        // widest text, "Missed 00:00", is 6.6 em of the cell font by the font's own advance widths, 106 px at 16, over the 100
-        // it had; what the cell's own padding takes of the rest only the game can show.
-        internal static readonly float[] Widths = { 34f, 230f, 120f, 175f, 175f, 90f, 150f, 60f, 100f, 130f, 100f, 150f, 150f };
+        // px, for the game's 16 pt table text (the bar is 10 squares at 0.47 em: about 75 px). Wake up is 145: its
+        // widest text, "Missed 00:00", is 6.6 em of the cell font by the font's own advance widths, 106 px at 16, and the every day
+        // box and its space before it are about 14 more; what the cell's own padding takes of the rest only the game can show.
+        internal static readonly float[] Widths = { 34f, 230f, 120f, 175f, 175f, 90f, 150f, 60f, 100f, 145f, 100f, 150f, 150f };
 
         internal static string Title(int col, int filter)
         {
@@ -507,7 +523,7 @@ namespace RealisticFuelUse
                 case ColBoiler: return "Green when the engine can start its train.";
                 case ColAuto: return "Auto start-stop.";
                 case ColPerHour: return "Coal or fuel used, the last hour's average.";
-                case ColWake: return "Ready by this time.";
+                case ColWake: return "Ready by this time, every day when ticked.";
                 case ColGlass: return "Water borrowed from the glass.";
                 case ColSteam: return Units.Now.Weight == UMode.Original ? "Steam used and made, lb an hour." : "Steam used and made, " + Units.WeightUnit() + " an hour.";
                 case ColRelight: return "Coal and time to raise steam from now; Out includes the bed it lays.";
@@ -627,10 +643,14 @@ namespace RealisticFuelUse
                     return;
                 case ColWake:
                     if (!r.Fire) return;
+                    // a pending ready-by carries the every day box (ticked: it repeats); with none there is no box
+                    bool pending = !double.IsNaN(r.Wake);
+                    if (pending) sb.Append(Box(r.Daily, r.May)).Append(' ');
                     if (r.WakeLack != LackNone) { sb.Append("<color=#").Append(Red).Append('>').Append(LackText(r.WakeLack)).Append("</color>"); return; }
-                    if (!double.IsNaN(r.Wake)) { sb.Append("by "); TimeOfDay(sb, r.Wake); return; }
-                    // a ready-by that was dropped because its time had passed (the host's, for the session: HouseRow.Missed)
-                    if (!double.IsNaN(r.Missed)) { sb.Append("<color=#").Append(Red).Append('>').Append(MissedText); TimeOfDay(sb, r.Missed); sb.Append("</color>"); }
+                    // a ready-by that was dropped because its time had passed (the host's, for the session: HouseRow.Missed): a
+                    // daily engine has the next one pending, and says it was missed until that one comes
+                    if (!double.IsNaN(r.Missed) && (!pending || r.Daily)) { sb.Append("<color=#").Append(Red).Append('>').Append(MissedText); TimeOfDay(sb, r.Missed); sb.Append("</color>"); return; }
+                    if (pending) { sb.Append("by "); TimeOfDay(sb, r.Wake); }
                     return;
                 case ColGlass:
                     if (!r.Fire || !r.Glass) return;
@@ -757,6 +777,10 @@ namespace RealisticFuelUse
             return refused > 0 ? s + ", " + refused + " not allowed" : s;
         }
 
+        // The Wake up cell's tooltip: only where the cell has the every day box.
+        internal const string DailyTitle = "Every day", DailyTip = "Ready at this time every day.";
+        internal static bool HasDailyBox(HouseRow r) => r != null && r.On && r.Fire && r.Steam && !double.IsNaN(r.Wake);
+
         // The wake up picker: minutes of the day in steps of five; "05:55" for 355.
         internal const int WakeStepMinutes = 5, WakeDefaultMinute = 360;
         internal static string MinuteText(int minute)
@@ -791,6 +815,7 @@ namespace RealisticFuelUse
         internal double Psi, Pmax; internal bool CanMove = true;
         internal bool Glass; internal double Borrowed, Using, Making, RelightCoal, RelightHours;
         internal double Wake = double.NaN; internal int WakeLack;
+        internal bool Daily;                      // the pending ready-by repeats every day
         internal double Missed = double.NaN;      // a dropped wake up's ready-by (the host's memory of this session; not a number: none)
         // for the estimate (not a number: none to give). Steam: the standing burn Hot (coal lb and water gal an hour) and
         // Banked (coal), the coal a settled Hot bed holds and the coal on the grate now (lb); the boiler and tuning they were
@@ -903,10 +928,10 @@ namespace RealisticFuelUse
             return n;
         }
 
-        internal const int Nothing = 0, Done = 1, Jump = 2, Auto = 3;
+        internal const int Nothing = 0, Done = 1, Jump = 2, Auto = 3, EveryDay = 4;
 
         // A click on a cell. Done: the sheet took it (a tick box; a column title: sort by it one way, then the other, then the usual
-        // order; the title of the tick column: all or none). Jump and Auto are the caller's, with the row.
+        // order; the title of the tick column: all or none). Jump, Auto and EveryDay are the caller's, with the row.
         internal int Click(int line, int c, out HouseRow row)
         {
             row = null;
@@ -930,6 +955,7 @@ namespace RealisticFuelUse
             if (col == House.ColSelect) { row.Selected = !row.Selected; return Done; }
             if (col == House.ColEngine) return Jump;
             if (col == House.ColAuto && !row.Steam && row.On) return Auto;
+            if (col == House.ColWake && House.HasDailyBox(row)) return EveryDay;
             return Nothing;
         }
     }

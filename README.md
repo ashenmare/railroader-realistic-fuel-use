@@ -2,7 +2,7 @@
 
 **Nexus Mods** https://www.nexusmods.com/railroader/mods/2184
 
-This is the source of Realistic Steam and Fuel Use 1.10.3. The ready-made zip is on the Nexus page.
+This is the source of Realistic Steam and Fuel Use 1.11.1. The ready-made zip is on the Nexus page.
 
 Steam engines burn coal and water for the work they do, and each keeps one heat balance: the fire, the steam used, the
 boiler's loss and its store of hot water, so the pressure rises and falls as it would. Fires can be banked or let go out.
@@ -324,6 +324,12 @@ pressure, from a steam table (IAPWS-97). Every engine starts Hot at full pressur
   passed when the host next tends the fire is dropped, not lit late: the engine was in transit off the map, or fire states
   or the mod were off, when its time came. Its row reads "Missed by 06:00" on the host until the next wake up or load. Back before the ready-by with the light time past, the fire is lit at once.
   Fire states off: no wake up.
+- Wake up, every day: a steam engine with a ready-by has a box beside its time in the Engine House, off to start with. Ticked,
+  the ready-by moves to the same time the next day each time it comes and goes: when the fire is lit for it, when the fire is
+  Hot already (nothing is done to it), when it is not lit for want of coal, water or a tender, and when it had passed before
+  the host could tend the fire. So there is never more than one pending, and a long skip or a load lands on the next time
+  still ahead. A wake up that was not lit keeps its reason on the row until the next one, or until you change the fire. A new
+  time keeps the tick. Unticking leaves the coming one as a one time wake up. Cancel wake up clears the time and the tick.
 - A locomotive in transit off the map burns nothing and its boiler holds until it is back.
 - The Auto Engineer never lights a fire that is out, and this mod never changes, keeps, restores or ends one of its orders (1.6.12).
   An engine that can't move (its fire is out, it is short of steam, or it is a fireless engine with no steam) is stopped by the
@@ -499,8 +505,9 @@ and speeds up at that rate, and Hook Up hooks the reverser up as it gathers spee
 the full limit from the first foot (1.0.0: this used to be a ramp from zero for every stopped train, and a worn engine that could not follow
 the ramp braked, stopped and started over). A worn engine's pull is counted at its condition when the engineer plans a ramp, as the
 engineer's own throttle control counts it.
-The rate is held to the pull left after the train's rolling resistance and the grade, so a light train on a climb takes the
-same net rate and needs more throttle for it. A light train's standstill is planned from zero, so its plan starts at 0 mph and rises, and the
+On a climb steeper than 1% where the engineer starts planning there is no gentle start: a light engine could outrun the slow ramp
+there, brake to a stop and start over. The engineer plans as the game does until the next plan off the climb. On gentler climbs the
+rate is held to the pull left after the train's rolling resistance and the grade, and a light train needs more throttle for it. A light train's standstill is planned from zero, so its plan starts at 0 mph and rises, and the
 first few seconds ask for little. The planned speed is what changes. Braking, stopping distances and speed limits are the game's own, and the
 engineer still brakes to the same stop points, because the ramp is joined to the game's braking plan. The default is a judgment
 (the game's own comfortable braking is 0.34 mph a second), meant to be tuned in play. Where a plan would be 0 (a train that
@@ -778,6 +785,8 @@ it reads every engine once a second and changes only the cells whose text change
 - Wake up: pick a time (hours and minutes, in steps of 5), tick the steam engines and press Wake up; Cancel wake up clears it.
   The row's Wake up cell shows "by 06:00", the time to be ready by (the fire is lit earlier, by each engine's own relight time),
   or in red why it wasn't lit (No coal, No water, No tender). The rule is under STEAM: THE FIRE.
+- Every day: click a Wake up cell with a time to tick its box (the box fills). That engine is ready at that time every day
+  until you untick it or cancel the wake up. Hover the cell to see what the box is.
 - Fire states off: no fire, boiler, wake up or relight figures and no fire buttons. The mod off in the world: one line saying so.
 - The Help tab is a short guide to all of this, with the numbers of the settings in force. A change to the settings (the host's,
   on a client), or the mod turned on or off in the world, builds the window again at once, the Help tab with it.
@@ -842,7 +851,7 @@ and a change to them reaches every player at once. The host writes each boiler's
 from what the other players carry on with, and whether the engine can start its train.
 - A player with the mod sees the tabs. At or above the host's chosen role they can change fires and engines; the game
   itself checks the role on the host and refuses anyone below it. Below it they see the rows, no buttons.
-- Every player needs this mod, and the Oil Conversion pack too. As of 1.0.0 the mod adds the Sylva Paperboard steam plant to the map (each charging point can be switched off since 1.10.0), the steam charge load and keys on the cars, and fireless engines and the heat state need the mod's code on every machine, so the game refuses a join without it. The host still works everything out; the other players' copies show it.
+- Every player needs this mod, and the Oil Conversion pack too. The mod adds a steam plant to the map for each charging point switched on, the steam charge load and keys on the cars, and fireless engines and the heat state need the mod's code on every machine, so the game refuses a join without it. The host still works everything out; the other players' copies show it.
 - If the host doesn't run the mod, it stays off for everyone: the game matches a joining player's mods to the host's.
   If the host's copy stops for errors mid-session, it turns off for its players too.
 - Wake up and the Engine House's Auto box need the host on 0.5.0. With a host on 0.4.2 a 0.5.0 player's wake up is not taken
@@ -1030,7 +1039,8 @@ each engine pumps what its real pumps did.
   twice its idle rate, and a 1,500 hp unit burns about 5.8 gal an hour against 3.5 at idle. Short means the brake pipe more than
   2 psi under the feed valve's setting, or the main reservoir more than 1 psi under the compressor's cut-in. It lets go when
   the pipe is within 0.5 psi of its setting and the main reservoir is within 0.5 psi of the compressor's cut-out, so it does not
-  stop and start again at the cut-in. It waits for three seconds of short air before it starts, so a lever passed through
+  stop and start again at the cut-in. It also lets go when the pump has not been working for five seconds: the game can stop a
+  pump early when a train's cars change, and then no notch makes air. It waits for three seconds of short air before it starts, so a lever passed through
   neutral does not start it. A train that only makes up its leaks never reads short (except in the Auto Engineer's wait, below). With the debug log on, a line idle-up-skip says which condition stopped it when the air was short or the Auto Engineer was waiting. The brake pipe it reads is the lead
   unit's own, which sits close to its setting while the main reservoir feeds it: the main reservoir is what shows a long train is
   still drawing air.
@@ -1121,6 +1131,8 @@ classes and its own hand brake count.
 
 ## Fireless engines (1.0.0)
 
+No fireless engine is out yet. This section is for when one is, and for pack authors. It needs a charging point switched on (below).
+
 A fireless engine has no fire, no coal and no tender. It carries a tank of hot water that a plant's boiler charges with steam, and it runs on that stored steam until the pressure falls to about 20 psi. The engine's fuel slot holds the charge in pounds of usable steam, so the Fire tab shows Charge, Boiler and Steam rows instead of the fire rows, and the exhaust is steam only. The Charge row is about the charge alone: how long it lasts at the recent draw ("2 h 3 m left"), "measuring" until there is an average, "no draw" when nothing is drawn, and at the charging point "charging, full in 12 m" (the room left in the slot and the tank over the rate it is filling at, which the mod reads from the slot's own rises: two steps within a few seconds, so a single jump from a test command is no fill). The draw is on the Steam row. The Boiler row reads rising while the charging point or a hose fills it. A hose's fill shows "charging" with no time, since it stops at the donor's pressure.
 
 Everyone in a multiplayer game needs this mod, as for every other part of it. The game allows a steam engine with no tender only if its fuel slot is coal, so the mod answers "ashenmare/hp-steam" for an engine whose own data says it is fireless. That means no tender and exactly two load slots, one rr/water and one ashenmare/hp-steam (pounds). The load is in this mod's Definitions.json. Without this mod loaded, the game refuses such an engine when its pack loads.
@@ -1150,11 +1162,18 @@ How the store works, for pack authors and curious players.
 
 ## Steam charging points (optional, per site) (1.10.0)
 
-Each steam charging point has a switch in Preferences > Mods, "Steam charge point: <place>": Sylva, Whittier Saw Mill, Bryson, Gov Island and Andrews. All are on by default, so nothing changes until you switch one off.
+The charging points are for fireless engines, which are not out yet, so they start switched off. A fireless engine will need one switched on. A point that is on also lets a cold steam engine warm from its plant's steam (STEAM FROM A HOT ENGINE, below).
+
+Each steam charging point has a switch in Preferences > Mods, "Steam charge point: <place>": Sylva, Whittier Saw Mill, Bryson, Gov Island and Andrews.
+- A new install starts with all five off.
+- If you already had the mod, Sylva, Bryson, Gov Island and Andrews stay as they were. The Whittier Saw Mill point is off if your settings are from before 1.10.0, because many players have a mod that changes the sawmill. If your settings say it is on, it stays on until you switch it off.
+- "Reset to defaults" switches all five off.
+- A steam plant needs coal and never orders any. Waybill a coal car to it yourself.
+- Deleting the mod's folder and installing again counts as a new install.
 - A site that is off adds nothing to the map: no Steam Charge column, no steam plant industry, no spans. The track, the mill or works and every stock industry there are the game's own, exactly as without this mod. With every site off the mod does not touch the map at all.
 - A switch applies at the next world load: Save in Preferences, then load the game again or return to the menu and load. The map script reads the saved settings.json each time a map loads, so only a saved switch counts.
 - Bryson is one switch for both of its places (the engine service, or the Bryson Steam Electric Plant's terminal when that mod is installed). Gov Island does nothing when the Gov Island Steel Works mod is not installed.
-- The map is built on each machine from its own settings, as the mod's map patch always was. In multiplayer every player should set the switches the same as the host; a joiner whose switches differ builds a different map from the host's.
+- The map is built on each machine from its own settings, as the mod's map patch always was. In multiplayer every player must set the switches the same as the host, and a new install starts with them all off; a joiner whose switches differ builds a different map from the host's.
 - A save that used a site: switch it off and load. The column and the plant are gone. Coal cars waybilled to that plant (and cars that came from it) have a destination the map no longer has, so the game itself clears the waybill of a car you own and reroutes another railroad's car to an interchange, one message per car in its message list. This mod adds one line to Player.log with the count. Send or re-waybill your cars first to avoid it.
 - The plant's coal pile and steam stay in the save under their old names (the game keeps saved data it cannot place); switch the site on again and the plant finds them. This is read from the game's code, not tried.
 - Fireless engines keep their charge. With a site off there is one less place to charge them; with every site off there is none.
@@ -1369,6 +1388,9 @@ Realistic Boiler Power (a data mod by another author, 1.9.4): the two work toget
 The steam plume's change between dark smoke and white steam eases over a few seconds (about 2 going dark, 3 going clear) instead of switching. The targets are the same: a firing, a hard pull, a low boiler and a banked or dead fire look as they did. It is the same whatever the frame rate. The diesel exhaust is as it was.
 
 ## Changes
+1.11.1: Fixed: a parked diesel could stay revved up for good while pumping air. It now goes back to idle when its pump stops. Fixed: each steam charging point's coal has its own name in a waybill list; they all read Steam Plant Coal.
+1.11.0: Added: Every day, a tick box beside an engine's wake-up time in the Engine House. The engine is ready at that time every day until you cancel it.
+1.10.4: Fixed: a light engine starting up a steep hill could start and brake over and over. Changed: the sawmill's charging point is off for new installs and for settings from before 1.10.0; if your settings say it is on, it stays on. Switched off, a coal car waybilled to its plant is cleared or rerouted by the game, or reported if it can't be. Changed: new installs start with every steam charging point off; in multiplayer, set them the same as the host.
 1.10.3: Fixed: the Auto Engineer waits on the load meter only when starting from a stop, so a train that slows on a grade notches back up promptly.
 1.10.2: Changed: the Auto Engineer notches up like a crew reading the load meter: the next notch only once the amps have dropped back (and, with Tetz's Locomotive Traction 2.21.2 or newer, once the last notch has fully loaded).
 1.10.0: Added: a switch for each steam charging point (Sylva, Whittier, Bryson, Gov Island, Andrews) in Preferences > Mods, all on by default. A site that is off adds nothing to the map there. Added: one line in Player.log when cars are waybilled to a steam plant the map lacks.

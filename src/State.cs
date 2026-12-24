@@ -28,9 +28,11 @@ namespace RealisticFuelUse
     //                                    (absent: none), fw: lb of coal a sq ft of grate on the grate (absent: worked out),
     //                                    fw0: an Out bed's start, ob: true while an Out bed burns (the tab's shape; absent: none),
     //                                    wk: steam, the game second the engine is to be at working pressure by (wake up; Int,
-    //                                    whole seconds; absent: none; the host lights the fire a relight before it and clears it),
+    //                                    whole seconds; absent: none; the host lights the fire a relight before it and clears it,
+    //                                    or moves it on a day when wkd is set),
     //                                    wkn: why the last wake up didn't light it, 1 no coal 2 no water 3 no tender (House.Lack;
-    //                                    absent: none; cleared by the next wake up or fire change) }
+    //                                    absent: none; cleared by the next wake up or fire change),
+    //                                    wkd: true while wk repeats every day (Bool; absent: one time only; written with wk) }
     //                                  "auto" is the whole of a diesel's auto start-stop (the railroad-wide setting is gone):
     //                                  absent or true is on, false is off
     //   DrawKey    (host writes only)  { c: coal lb/h, w: water gal/h, f: diesel gal/h, s: steam used lb/h, m: steam the fire
@@ -325,10 +327,20 @@ namespace RealisticFuelUse
             return Has(d, "wk", out v) && v.Type == KeyValue.Runtime.ValueType.Int && v.IntValue > 0 ? v.IntValue : double.NaN;
         }
 
-        internal static void PutWake(Dictionary<string, Value> d, double at, int lack)
+        // Wake up: whether the pending ready-by repeats every day. Never without one: a "wkd" left by an older version that
+        // used the ready-by up means nothing.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static bool ReadDaily(IKeyValueProperties kv)
+        {
+            Value v;
+            return !double.IsNaN(ReadWake(kv, out int _)) && Has(Read(kv), "wkd", out v) && v.Type == KeyValue.Runtime.ValueType.Bool && v.BoolValue;
+        }
+
+        internal static void PutWake(Dictionary<string, Value> d, double at, int lack, bool daily)
         {
             if (double.IsNaN(at) || !(at > 0)) d.Remove("wk");
             else d["wk"] = Value.Int((int)Math.Min(int.MaxValue, Math.Floor(at)));
+            if (daily && d.ContainsKey("wk")) d["wkd"] = Value.Bool(true); else d.Remove("wkd");
             if (lack == House.LackNone) d.Remove("wkn");
             else d["wkn"] = Value.Int(lack);
         }

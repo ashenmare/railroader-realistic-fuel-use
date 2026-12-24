@@ -313,9 +313,11 @@ func addSylva(data, patch) {
 }
 
 // PER-SITE SWITCHES (1.10.0). Preferences > Mods has one switch per charging point, saved in the mod's own settings.json, which sits in this pack's folder and so can be read here (json.load reads
-// any file inside the pack, the same call that reads Data/SteamPoints.json). A site is skipped only when its key says false: the bool false, "false" in any case, or 0, with the key in any case
-// (the way the mod's own read takes a bool). A missing file, a file that will not read, a key that is not there or any other value leaves the site on, as every earlier version had it. The
-// script runs at every map load, so a change applies at the next world load. A skipped site adds nothing, so the map there is the game's. With every site skipped the map is not touched at all.
+// any file inside the pack, the same call that reads Data/SteamPoints.json). A key that is there is obeyed: the site is off when it says false (the bool false, "false" in any case, or 0, with the
+// key in any case, the way the mod's own read takes a bool) and on with any other value. No settings.json at all (json.load's own error names json.load): every site off, a new player; the mod
+// writes that file, every key false, when it first loads, which is before any map loads (src/Main.cs LoadSettings). A file that lacks a key (an older version's) or will not read: that site is on,
+// except Whittier, which is off until switched on (most players have a mod that changes the sawmill). The script runs at every map load, so a change applies at the next world load. A skipped site
+// adds nothing, so the map there is the game's. With every site skipped the map is not touched at all.
 let siteKeys = ["steamSylva", "steamWhittier", "steamBryson", "steamGovIsland", "steamAndrews"]
 let siteNames = ["Sylva", "Whittier", "Bryson", "Gov Island", "Andrews"]
 
@@ -324,20 +326,26 @@ func isOffValue(v) {
     return "\(v)".toLowerCase() == "false"
 }
 
-// the keys of siteKeys that settings.json switches off, as a dictionary key -> true
+// the keys of siteKeys that are off, as a dictionary key -> true
 func offSites() {
     var off = {}
+    var there = {}
     try {
         let s = json.load("settings.json")
         for k in s.keys() {
             let low = k.toLowerCase()
             for key in siteKeys {
-                if low == key.toLowerCase() && isOffValue(s[k]) { off[key] = true }
+                if low == key.toLowerCase() {
+                    there[key] = true
+                    if isOffValue(s[k]) { off[key] = true }
+                }
             }
         }
     } catch err {
-        return {}
+        if "\(err)".startsWith("json.load") { return {"steamSylva": true, "steamWhittier": true, "steamBryson": true, "steamGovIsland": true, "steamAndrews": true} }
+        return {"steamWhittier": true}
     }
+    if !there.has("steamWhittier") { off["steamWhittier"] = true }
     return off
 }
 

@@ -93,6 +93,7 @@ namespace RealisticFuelUse
                 if (FuelOil.IsFireless(steam.LocoDefinition)) return Requests.WhyWrongEngine;
                 // Wake up: its codes are outside Requests (House), tested first; with fire states off there is no fire to light
                 if (House.IsWake(code)) { if (!c.Fire) return Requests.WhyFireOff; Wake(steam, code); return Requests.WhyApplied; }
+                if (House.IsDaily(code)) { if (!c.Fire) return Requests.WhyFireOff; return Daily(steam, code == House.DailyOn); }
                 if (!Requests.ValidFor(true, code)) return Requests.ValidFor(false, code) ? Requests.WhyWrongEngine : Requests.WhyRefused;
                 if (code == Requests.SuperheatOn || code == Requests.SuperheatOff)
                 {
@@ -194,7 +195,23 @@ namespace RealisticFuelUse
             Rec rec = Steam.RecFor(steam);
             if (!rec.Known) return;   // the saved boiler isn't read yet (the clock still at zero during a load): nothing to set a time against
             double at = code == House.WakeCancel ? double.NaN : House.NextAt(TimeWeather.Now.TotalSeconds, House.MinuteOf(code));
+            bool daily = rec.WakeDaily;   // a new time keeps the tick; a cancel takes it (Steam.SetWake)
             Steam.SetWake(steam, rec, at, House.LackNone);
+            if (DebugLog.On && daily && !rec.WakeDaily) Dbg.WakeDaily(steam.id, false, at);
+        }
+
+        // Wake up, every day, host: the tick on a pending ready-by. With none there is nothing to repeat: a tick is refused.
+        // Unticked, the pending one stays as a one time wake up.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static string Daily(SteamLocomotive steam, bool on)
+        {
+            Rec rec = Steam.RecFor(steam);
+            if (double.IsNaN(rec.Wake)) return on ? Requests.WhyRefused : Requests.WhySame;
+            if (rec.WakeDaily == on) return Requests.WhySame;
+            rec.WakeDaily = on;
+            Steam.SetWake(steam, rec, rec.Wake, rec.WakeLack);
+            if (DebugLog.On) Dbg.WakeDaily(steam.id, on, rec.Wake);
+            return Requests.WhyApplied;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

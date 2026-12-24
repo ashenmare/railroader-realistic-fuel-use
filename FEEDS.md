@@ -1,4 +1,4 @@
-# Realistic Steam and Fuel Use feed (RealisticFuelUse.Api), Realistic Steam and Fuel Use 1.10.3
+# Realistic Steam and Fuel Use feed (RealisticFuelUse.Api), Realistic Steam and Fuel Use 1.11.1
 
 Realistic Steam and Fuel Use publishes a read-only feed: `RealisticFuelUse.Api` in `RealisticFuelUse.dll`. Another mod can read it by reflection, with no reference and no load order, to show each locomotive's fire or engine state, boiler pressure, fuel rates and how long the fuel lasts. This file gives the ashenmare feed convention first, then this feed's schema.
 
@@ -218,7 +218,8 @@ Each steam entry (`kind` is `"steam"`):
 | `relightCoalLb` | double or null | Coal a relight to Hot would burn from now, lb: the heat the store still needs (45 lb a sq ft of grate takes a cold store to full; a lit, banked fire 0.7 of that per BTU) plus the loss and blower meanwhile; 0 at working pressure; `null` with fire states off. It does not include the bed the fire then lays (a C-25 about 300 lb), which the tender pays too. Listed in `changed`. |
 | `relightHours` | double or null | Game hours that relight takes; `null` with fire states off. |
 | `wakeAtSecond` | double or null | Wake up (0.5.0): the game second this engine is to be at working pressure by (the host lights it a relight before, `relightHours`), a whole number; `null` when none is set. Saved with the engine (`wk`), the same on host and client. Added in 0.5.0, `api` stays 2. |
-| `wakeNotLit` | string or null | Why the last wake up did not light the fire: `"noCoal"`, `"noWater"` or `"noTender"`; `null` otherwise. Cleared by the next ready-by or fire change. Added in 0.5.0. |
+| `wakeNotLit` | string or null | Why the last wake up did not light the fire: `"noCoal"`, `"noWater"` or `"noTender"`; `null` otherwise. Cleared by the next ready-by or fire change. An engine that wakes every day (`wakeDaily`) keeps it beside tomorrow's `wakeAtSecond`. Added in 0.5.0. |
+| `wakeDaily` | bool | Wake up, every day (1.11.0): `true` while the pending ready-by repeats, so `wakeAtSecond` moves on a day each time it comes. `false` for one time only or none. Saved with the engine (`wkd`). Added in 1.11.0, `api` stays 3. |
 | `boilerTempF` | double or null | The boiler's store temperature, F (from the host's last write on a client); `null` with fire states off. |
 | `outsideF` | double or null | The air the boiler works in, F, whole degrees: the passenger heat's own daily weather table (the loaded map's, or the shipped one). `null` with fire states off and where there is no weather (the boiler then works at 70 F). On a client, the host's last publish. Added in 1.0.0, `api` stays 3. |
 | `feedWaterF` | double or null | The tender water's temperature the injector feeds, F: the mean air of the day before, never under 33 F; `null` as for `outsideF`. Added in 1.0.0. |
@@ -312,7 +313,7 @@ Example (shortened):
       "coalLb": 11960.0, "waterGal": 4870.0, "coalCapacityLb": 16000.0, "waterCapacityGal": 8000.0, "coalLbPerHour": 586.3, "waterGalPerHour": 505.6,
       "coalHoursLeft": 20.4, "waterHoursLeft": 9.63, "steamUsingLbPerHour": 4210.0, "steamMakingLbPerHour": 4210.0,
       "hoursToFull": null, "hoursToMove": null, "relightCoalLb": 0.0, "relightHours": 0.0,
-      "wakeAtSecond": null, "wakeNotLit": null },
+      "wakeAtSecond": null, "wakeDaily": false, "wakeNotLit": null },
     { "id": "c3d4", "name": "BCR 60", "kind": "diesel", "engine": "shutDown", "stoppedBy": "auto",
       "autoStartStopHere": true, "fuelGal": 640.0, "fuelCapacityGal": 1200.0, "fuelGalPerHour": 0.0, "fuelHoursLeft": null }
   ],

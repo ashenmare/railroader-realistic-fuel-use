@@ -67,7 +67,7 @@ namespace RealisticFuelUse
 
                 "Wake up",
                 "Pick a time and press Wake up: the host lights each ticked steam engine a relight before it, so it is at working pressure by then, also through a Sleep. "
-                + "With no coal, water or tender the fire is not lit and the row says why.",
+                + "With no coal, water or tender the fire is not lit and the row says why. Tick the box beside a wake-up time and the engine is ready at that time every day.",
 
                 "Multiplayer",
                 "The host runs every fire and engine, and the host's settings apply. A player at or above the host's chosen role can use the buttons; an engine they may not change is skipped.",

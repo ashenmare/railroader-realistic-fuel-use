@@ -7,11 +7,14 @@ using Game.State;
 using KeyValue.Runtime;
 using Model;
 using Model.Ops;
+using Newtonsoft.Json.Linq;
 
 namespace RealisticFuelUse
 {
-    // THE STEAM CHARGING POINTS ARE OPTIONAL, PER SITE. Each site (Sylva, Whittier, Bryson, Gov Island, Andrews) has one switch in Preferences > Mods, saved in settings.json under
-    // SwitchKeys. The map patch (Scripts/Data.rl) reads settings.json itself at every map load and adds nothing for a site whose key is false, so a site that is off leaves the map the game's own;
+    // THE STEAM CHARGING POINTS ARE OPTIONAL, PER SITE, and off for a new player. Each site (Sylva, Whittier, Bryson, Gov Island, Andrews) has one switch in Preferences > Mods, saved in settings.json under
+    // SwitchKeys. The map patch (Scripts/Data.rl) reads settings.json itself at every map load and adds nothing for a site whose key is false, so a site that is off leaves the map the game's own. No settings.json: every site is off (the mod
+    // writes one, every site false, before any map loads). A file that lacks a key (an older version's): that site is on, except Whittier, which is off for everyone until switched on
+    // (OnWhenAbsent), and the mod adds the missing keys that way;
     // the change applies at the next world load. This file holds the names, the keys and the plant ids (game-free: tools' LogicCheck reads them), the line that names the sites that are off,
     // and one patch that says so when cars are waybilled to a plant the map no longer has.
     internal static class SteamSites
@@ -32,6 +35,57 @@ namespace RealisticFuelUse
                 case 4: return s.steamAndrews;
                 default: return true;
             }
+        }
+
+        internal static void Set(Settings s, int i, bool on)
+        {
+            switch (i)
+            {
+                case 0: s.steamSylva = on; break;
+                case 1: s.steamWhittier = on; break;
+                case 2: s.steamBryson = on; break;
+                case 3: s.steamGovIsland = on; break;
+                case 4: s.steamAndrews = on; break;
+            }
+        }
+
+        // What a settings.json that lacks a site's key means: on, except Whittier (most players have a mod that changes the sawmill).
+        internal static bool OnWhenAbsent(int i) => i != 1;
+
+        // The map script's own rule (Scripts/Data.rl offSites), on the parsed file: a site whose key is there is off only when it (in any case) is false, "false" in any case
+        // or 0, and on with any other value. No key: OnWhenAbsent.
+        internal static void Read(JObject o, Settings s)
+        {
+            for (int i = 0; i < SwitchKeys.Length; i++)
+            {
+                bool there = false, off = false;
+                foreach (JProperty p in o.Properties())
+                    if (string.Equals(p.Name, SwitchKeys[i], StringComparison.OrdinalIgnoreCase)) { there = true; if (SaysOff(p.Value)) off = true; }
+                Set(s, i, there ? !off : OnWhenAbsent(i));
+            }
+        }
+
+        private static bool SaysOff(JToken v)
+        {
+            if (v.Type == JTokenType.Integer || v.Type == JTokenType.Float) return (double)v == 0.0;
+            return (v.Type == JTokenType.Boolean || v.Type == JTokenType.String) && string.Equals(v.ToString(), "false", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // The sites for a file that is there and the mod could not read as settings (text null: it could not be opened). The script still reads such a file if it is JSON.
+        internal static void ReadDamaged(string text, Settings s)
+        {
+            JObject o = null;
+            try { if (text != null) o = JObject.Parse(text); } catch (Exception) { }
+            Read(o ?? new JObject(), s);
+        }
+
+        // Every site key the file lacks is added as OnWhenAbsent says (the file is from a version before the key). True when it added one.
+        internal static bool AddMissing(JObject o)
+        {
+            bool added = false;
+            for (int i = 0; i < SwitchKeys.Length; i++)
+                if (!o.TryGetValue(SwitchKeys[i], StringComparison.OrdinalIgnoreCase, out _)) { o[SwitchKeys[i]] = OnWhenAbsent(i); added = true; }
+            return added;
         }
 
         // The names of the sites switched off, "Whittier, Andrews", or null when every site is on (the load line says it only then).

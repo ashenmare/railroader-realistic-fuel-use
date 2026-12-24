@@ -289,6 +289,21 @@ namespace RealisticFuelUse
             }
             catch (Exception) { }
         }
+        // Wake up, every day: the tick changed; and a daily ready-by that came and went moved on (why: lit, hot,
+        // missed, skipped). Times are game seconds ("-": none).
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void WakeDaily(string id, bool on, double wake)
+        {
+            try { DebugLog.Event(Main.Id, "wake-daily", "id", id, "on", on, "wake", Fin(wake)); }
+            catch (Exception) { }
+        }
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void WakeNext(string id, string why, double was, double next)
+        {
+            try { DebugLog.Event(Main.Id, "wake-next", "id", id, "why", why, "was", Fin(was), "next", Fin(next)); }
+            catch (Exception) { }
+        }
+
         // a figure for the line: rounded, and "-" for a bed not known yet (NaN) or no tender
         private static object Fin(double v) => double.IsNaN(v) || double.IsInfinity(v) ? (object)"-" : Math.Round(v, 3);
 
@@ -811,7 +826,8 @@ namespace RealisticFuelUse
                                "rpm", (object)pm != null ? Math.Round(pm.Rpms, 0) : double.NaN, "psiS", (object)air != null ? Math.Round(air.compressorRate, 2) : double.NaN,
                                "mainPsi", (object)air != null ? Math.Round(air.MainReservoir.Pressure, 1) : double.NaN, "cutInPsi", (object)air != null ? air.compressorLimitLower : double.NaN, "cutOutPsi", (object)air != null ? air.compressorLimitUpper : double.NaN,
                                "pipePsi", (object)air != null ? Math.Round(air.BrakeLine.Pressure, 1) : double.NaN,
-                               "targetPsi", (object)air != null ? Math.Round(Math.Min(air.LapTrainBrakePressure, air.brakeFeedValvePressure), 1) : double.NaN);
+                               "targetPsi", (object)air != null ? Math.Round(Math.Min(air.LapTrainBrakePressure, air.brakeFeedValvePressure), 1) : double.NaN,
+                               "compressor", (object)air != null && air.compressorRunning);
             }
             catch (Exception) { }
         }

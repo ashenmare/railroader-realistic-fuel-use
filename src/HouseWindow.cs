@@ -336,6 +336,7 @@ namespace RealisticFuelUse
             if (row != null && !row.Seen) { HouseTable.Tick(); return; }
             if (what == HouseSheet.Jump) { Jump(row); return; }
             if (what == HouseSheet.Auto && !HouseReader.FlipAuto(row)) _status = House.BulkLine("Auto start-stop", 0, 1);
+            if (what == HouseSheet.EveryDay && !HouseReader.FlipDaily(row)) _status = House.BulkLine(House.DailyTitle, 0, 1);
             HouseTable.Tick();
         });
 
