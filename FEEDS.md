@@ -1,4 +1,4 @@
-# Realistic Steam and Fuel Use feed (RealisticFuelUse.Api), Realistic Steam and Fuel Use 1.11.1
+# Realistic Steam and Fuel Use feed (RealisticFuelUse.Api), Realistic Steam and Fuel Use 1.12.2
 
 Realistic Steam and Fuel Use publishes a read-only feed: `RealisticFuelUse.Api` in `RealisticFuelUse.dll`. Another mod can read it by reflection, with no reference and no load order, to show each locomotive's fire or engine state, boiler pressure, fuel rates and how long the fuel lasts. This file gives the ashenmare feed convention first, then this feed's schema.
 
@@ -135,7 +135,7 @@ Added in 1.0.0 (`api` stays 3), in each `locomotives` entry: `heatOn` (bool, fal
 
 ## Steam heater cars (added in 1.1.0, `api` stays 3)
 
-The steam heater cars (definition ids `ashenmare/rfu-steam-heater-car`, the boxcar, and, from 1.2.0, `ashenmare/rfu-f7b-steam-generator-car`, the F7B hull) heat the passenger cars coupled to them, like a diesel's generator, and each carries its own water and diesel in two load slots (the boxcar's: water 0, diesel 1; the F7B car's: diesel 0, water 1; find a tank by its load id). Every key here is new, so nothing changed meaning. An entry of `heaterCars`; the steam and the cars are the host's (a client reads them from what the host saved on the car), the tanks are the car's own slots and read the same on every machine. A car heated by one is in `passengerCars` as usual with `heatedBy` the heater car's id and `heatSource` `"engine"`. Mod Feeds columns for a car: Heater steam, Heater water, Heater diesel and Heater state.
+The steam heater cars (definition ids `ashenmare/rfu-steam-heater-car`, the boxcar, from 1.2.0 `ashenmare/rfu-f7b-steam-generator-car`, the F7B hull, and from 1.12.2 `ashenmare/rfu-baggage-steam-heater-car`, the baggage car) heat the passenger cars coupled to them, like a diesel's generator, and each carries its own water and diesel in two load slots (the boxcar's and the baggage car's: water 0, diesel 1; the F7B car's: diesel 0, water 1; find a tank by its load id). Every key here is new, so nothing changed meaning. An entry of `heaterCars`; the steam and the cars are the host's (a client reads them from what the host saved on the car), the tanks are the car's own slots and read the same on every machine. A car heated by one is in `passengerCars` as usual with `heatedBy` the heater car's id and `heatSource` `"engine"`. Mod Feeds columns for a car: Heater steam, Heater water, Heater diesel and Heater state.
 
 | Key | Type | Meaning |
 | --- | --- | --- |
@@ -160,7 +160,7 @@ The steam heater cars (definition ids `ashenmare/rfu-steam-heater-car`, the boxc
 | `waterGalPerHour` | double | The water the steam uses now, gallons an hour (a gallon is 8.34 lb). |
 | `fuelGalPerHour` | double | The diesel the steam burns now, gallons an hour. |
 
-Filling the car (for other mods). The tanks are ordinary load slots, so a mod fills them the way the game's own loaders do and the mod reads them every second, never keeping a level of its own: find each by its load, never by position: the boxcar car has `rr/water` (4,000 gal, `LoadUnits.Gallons`) in slot 0 and `rr/diesel-fuel` (500 gal) in slot 1, the F7B car the reverse (diesel 1,200 gal in slot 0, water 1,800 gal in slot 1). Write with `Car.SetLoadInfo(slot, new CarLoadInfo(loadId, quantity))`, never above the slot's `MaximumCapacity`. A heater car is any entry in `heaterCars`. The slot orders are frozen, and the water and the diesel each have a LoadTarget for a station's loader. Nothing needs to be written to the feed or asked of this mod. A bought car arrives with both tanks empty.
+Filling the car (for other mods). The tanks are ordinary load slots, so a mod fills them the way the game's own loaders do and the mod reads them every second, never keeping a level of its own: find each by its load, never by position: the boxcar car and the baggage car have `rr/water` (4,000 gal, `LoadUnits.Gallons`) in slot 0 and `rr/diesel-fuel` (500 gal) in slot 1, the F7B car the reverse (diesel 1,200 gal in slot 0, water 1,800 gal in slot 1). Write with `Car.SetLoadInfo(slot, new CarLoadInfo(loadId, quantity))`, never above the slot's `MaximumCapacity`. A heater car is any entry in `heaterCars`. The slot orders are frozen, and the water and the diesel each have a LoadTarget for a station's loader. Nothing needs to be written to the feed or asked of this mod. A bought car arrives with both tanks empty.
 
 ## A diesel's generator tank (for other mods, added in 1.1.0)
 

@@ -7,7 +7,7 @@
     <RootNamespace>RealisticFuelUse</RootNamespace>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>1.11.1</Version>
+    <Version>1.12.2</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Realistic Steam and Fuel Use</Product>
     <Company>ashenmare</Company>

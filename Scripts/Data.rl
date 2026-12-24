@@ -1,4 +1,4 @@
-// Realistic Steam and Fuel Use: the steam charging point for fireless engines, the steam heater car, and the F7B steam generator car.
+// Realistic Steam and Fuel Use: the steam charging point for fireless engines, the two steam heater cars (boxcar and baggage), and the F7B steam generator car.
 //
 // THE STEAM CHARGING POINTS. Sylva's is described here; Whittier's, Bryson's and Gov Island's (1.9.4) and Andrews' (1.9.9) further down, above their code.
 // modifyMap adds, at Sylva, one steam plant (an industry, data only) and one
@@ -92,7 +92,7 @@ let f7bLocoParts = ["compressor", "dieselexhaust-front", "dieselexhaust-rear"]
 
 func f7bDefinition(obj) {
     obj["metadata"]["name"] = "F7B Steam Generator Car"
-    obj["metadata"]["description"] = "An F7B hull with two steam generators and no engine. Heats the passenger cars behind it. Carries its own water and diesel."
+    obj["metadata"]["description"] = "An F7B hull with two steam generators and no engine. Heats the passenger cars in its train. Carries its own water and diesel."
     var def = obj["definition"]
     def["kind"] = "Car"
     // explicit: a mod that runs before this one (Locomotive Gearing) hides the stock F7B with visibleInPlacer false, and modifyAs would copy that
@@ -110,10 +110,48 @@ func f7bDefinition(obj) {
     def["components"]["rfu-water-loadtarget"] = heaterTarget(1, "Heater Water LoadTarget", 3.0)
 }
 
+// THE BAGGAGE STEAM HEATER CAR. A third car of the same kind, to match a passenger train: the game's baggage car (rr/cbs-baggage01, pack rr/cbs-baggage01, required by Info.json) made a heater car with
+// modifyAs, as the boxcar was, so the clone is filed under the baggage car's pack and "./baggage01", the trucks, the bag racks, the six doors and the lettering are the stock ones.
+//   Car type SG, the boxcar's: a CBS type would be ordered for mail. Slot 0 water (4,000 gal), slot 1 diesel (500 gal), the boxcar's order, frozen once shipped. The stock mail slot is replaced,
+//   not added to. The stock definition has no component that belongs to the mail load (no LoadTarget, no load model), so none is removed.
+//   Weight: weightEmpty 75,000 lb is an ESTIMATE: about the stock 60,000 lb plus the same 15,100 lb of tanks, generators and piping as the boxcar's.
+//   Price: $4,700, the boxcar's sum on this car: the $3,500 Passenger Classes sells the stock baggage car for (its src/Logic.cs, BaggagePrice) plus the game's tender rule for 4,000 gal of water, $1,200. The boxcar's $2,150 is
+//   its own $950 plus the same $1,200. That puts it over the F7B car's $3,000. The stock price is 0, and the shop does not sell a car priced 0.
+//   Load targets: as the boxcar's, one either side of the middle of the 18 m car.
+//   Paint: the game's car-styles schemes that name CBS cars, cloned to name ours (the car is no longer a CBS, so their filter would not offer them).
+let baggageId = "ashenmare/rfu-baggage-steam-heater-car"
+let baggageStyles = [
+    ["rr/style-heavyweight-green", "ashenmare/style-rfu-baggage-heater-heavyweight-green"],
+    ["rr/style-pullman-green", "ashenmare/style-rfu-baggage-heater-pullman-green"],
+    ["rr/style-pullman-green-alt", "ashenmare/style-rfu-baggage-heater-pullman-green-alt"],
+    ["rr/style-passenger-maroon", "ashenmare/style-rfu-baggage-heater-passenger-maroon"],
+    ["rr/style-prr-tuscan", "ashenmare/style-rfu-baggage-heater-prr-tuscan"],
+    ["rr/style-sou-green", "ashenmare/style-rfu-baggage-heater-sou-green"],
+    ["rr/style-bo-blue", "ashenmare/style-rfu-baggage-heater-bo-blue"]
+]
+
+func baggageDefinition(obj) {
+    obj["metadata"]["name"] = "Steam Heater Car (Baggage)"
+    obj["metadata"]["description"] = "Two steam generators heat the passenger cars in its train. Carries its own water and diesel."
+    var def = obj["definition"]
+    // explicit: another mod hiding the stock baggage car must not hide this car
+    def["visibleInPlacer"] = true
+    def["carType"] = "SG"
+    def["weightEmpty"] = 75000
+    def["basePrice"] = 4700
+    def["builderPhoto"] = "rr/cbs-baggage01--bp0"
+    def["loadSlots"] = [
+        { "maximumCapacity": 4000.0, "loadUnits": "Gallons", "requiredLoadIdentifier": "rr/water" },
+        { "maximumCapacity": 500.0, "loadUnits": "Gallons", "requiredLoadIdentifier": "rr/diesel-fuel" }
+    ]
+    def["components"]["rfu-water-loadtarget"] = heaterTarget(0, "Heater Water LoadTarget", 3.0)
+    def["components"]["rfu-fuel-loadtarget"] = heaterTarget(1, "Heater Diesel LoadTarget", -3.0)
+}
+
 func modifyDefinitions(context) {
     context.modifyAs("rr/xm-1937-aar-40ft", heaterId, (obj) => {
         obj["metadata"]["name"] = "Steam Heater Car (40ft)"
-        obj["metadata"]["description"] = "Two steam generators heat the passenger cars behind it. Carries its own water and diesel."
+        obj["metadata"]["description"] = "Two steam generators heat the passenger cars in its train. Carries its own water and diesel."
         // explicit: another mod hiding the stock boxcar must not hide this car
         obj["definition"]["visibleInPlacer"] = true
         obj["definition"]["carType"] = "SG"
@@ -137,6 +175,14 @@ func modifyDefinitions(context) {
         context.modifyAs(pair[0], pair[1], (obj) => {
             obj["definition"]["carTypeFilter"] = ""
             obj["definition"]["carIdentifiers"] = [heaterId]
+        })
+    }
+    // the baggage car last: if another mod takes away its base car or one of its schemes, the script stops here with the older cars and their paint already made
+    context.modifyAs("rr/cbs-baggage01", baggageId, baggageDefinition)
+    for pair in baggageStyles {
+        context.modifyAs(pair[0], pair[1], (obj) => {
+            obj["definition"]["carTypeFilter"] = ""
+            obj["definition"]["carIdentifiers"] = [baggageId]
         })
     }
 }

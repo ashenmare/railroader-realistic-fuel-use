@@ -1,6 +1,6 @@
 {
   "identifier": "ashenmare/realistic-fuel-use",
-  "version": "1.11.1",
+  "version": "1.12.2",
   "name": "Realistic Steam and Fuel Use",
   "author": "ashenmare",
   "scope": "unscoped",
@@ -12,13 +12,15 @@
       "rr/game >=0.6.3",
       "rr/xm-1937-aar-40ft",
       "rr/car-styles",
-      "rr/ld-f7"
+      "rr/ld-f7",
+      "rr/cbs-baggage01"
     ],
     "optional": [
       "ashenmare/whittier-sawmill-yard",
       "ashenmare/bryson-power",
-      "ashenmare/gov-island-steel"
+      "ashenmare/gov-island-steel",
+      "mh/train-lights"
     ]
   },
-  "description": "Coal, water and diesel fuel used by the work done, standing fires, Hot / Banked / Out fires with boiler pressure, diesel shut down with auto start-stop, steam engines converted to oil at a repair track with the Oil Conversion pack, support for fireless steam engines (none out yet), and steam heater cars (a boxcar and an F7B) that heat passenger cars from their own water and diesel. A Fire or Engine tab in the car window. The host runs it; every player needs it."
+  "description": "Coal, water and diesel fuel used by the work done, standing fires, Hot / Banked / Out fires with boiler pressure, diesel shut down with auto start-stop, steam engines converted to oil at a repair track with the Oil Conversion pack, support for fireless steam engines (none out yet), and steam heater cars (a boxcar, a baggage car and an F7B) that heat passenger cars from their own water and diesel. A Fire or Engine tab in the car window. The host runs it; every player needs it."
 }

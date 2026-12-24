@@ -3,7 +3,7 @@ using System;
 namespace RealisticFuelUse
 {
     // The steam heater car, the game-free half: the car's numbers, what a step of its two tanks does, and its Generator row. The game side is src/HeaterCar.cs; the heat it gives is
-    // Heat.Serve through PaxHeat.Step like a diesel's generator; this file only works the tanks, which are the car's REAL load slots (the boxcar's water slot 0, diesel slot 1; the F7B car's the other way round, found by load id), so a stop, a stand or another
+    // Heat.Serve through PaxHeat.Step like a diesel's generator; this file only works the tanks, which are the car's REAL load slots (the boxcar's and the baggage car's water slot 0, diesel slot 1; the F7B car's the other way round, found by load id), so a stop, a stand or another
     // mod's car can fill them and the game counts their weight itself.
     // The numbers are estimates: two generators of the 2,500 lb/h class (the F7's figure in Heat.GeneratorCapLbH), 4,000 gal of water and 500 gal of diesel, from the one car with documented
     // tanks (CN 15444: four 500 gal water tanks a generator, two 250 gal fuel tanks) and the 10.4 gal of diesel per 1,000 lb of steam the diesel generators use.
@@ -11,6 +11,7 @@ namespace RealisticFuelUse
     {
         internal const string DefId = "ashenmare/rfu-steam-heater-car";   // the 40 ft boxcar
         internal const string F7bId = "ashenmare/rfu-f7b-steam-generator-car";   // the F7B hull: the same generators, its own tanks (diesel 1,200 gal in slot 0, water 1,800 gal in slot 1)
+        internal const string BaggageId = "ashenmare/rfu-baggage-steam-heater-car";   // the baggage car: the boxcar's tanks in the boxcar's order, frozen once shipped
         internal const string CarType = "SG";
         internal const string WaterLoad = "rr/water", FuelLoad = "rr/diesel-fuel";
         internal const int WaterSlot = 0, FuelSlot = 1;   // the boxcar's, frozen once shipped: a saved load is keyed by its slot
@@ -22,7 +23,7 @@ namespace RealisticFuelUse
         internal const int WhyNoFuel = 4;
 
         // Whether a definition id is a heater car. The tanks are found by load id, never by slot, so a car with the slots in the other order works the same.
-        internal static bool IsHeaterId(string id) => string.Equals(id, DefId, StringComparison.Ordinal) || string.Equals(id, F7bId, StringComparison.Ordinal);
+        internal static bool IsHeaterId(string id) => string.Equals(id, DefId, StringComparison.Ordinal) || string.Equals(id, BaggageId, StringComparison.Ordinal) || string.Equals(id, F7bId, StringComparison.Ordinal);
 
         // The diesel a steam rate burns, gallons an hour, and the hours a level lasts at it (infinite when none is drawn).
         internal static double FuelHoursLeft(double gal, double lbPerH)
